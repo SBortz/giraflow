@@ -706,18 +706,18 @@ function fireEvent(e7, name, detail) {
   }));
 }
 
-// node_modules/hachure-fill/bin/hachure.js
+// node_modules/wired-elements/node_modules/roughjs/bin/geometry.js
 function rotatePoints(points, center, degrees) {
   if (points && points.length) {
     const [cx, cy] = center;
     const angle = Math.PI / 180 * degrees;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
-    for (const p2 of points) {
+    points.forEach((p2) => {
       const [x2, y2] = p2;
       p2[0] = (x2 - cx) * cos - (y2 - cy) * sin + cx;
       p2[1] = (x2 - cx) * sin + (y2 - cy) * cos + cy;
-    }
+    });
   }
 }
 function rotateLines(lines, center, degrees) {
@@ -725,43 +725,101 @@ function rotateLines(lines, center, degrees) {
   lines.forEach((line3) => points.push(...line3));
   rotatePoints(points, center, degrees);
 }
-function areSamePoints(p1, p2) {
-  return p1[0] === p2[0] && p1[1] === p2[1];
+function lineLength(line3) {
+  const p1 = line3[0];
+  const p2 = line3[1];
+  return Math.sqrt(Math.pow(p1[0] - p2[0], 2) + Math.pow(p1[1] - p2[1], 2));
 }
-function hachureLines(polygons, hachureGap, hachureAngle, hachureStepOffset = 1) {
-  const angle = hachureAngle;
-  const gap = Math.max(hachureGap, 0.1);
-  const polygonList = polygons[0] && polygons[0][0] && typeof polygons[0][0] === "number" ? [polygons] : polygons;
-  const rotationCenter = [0, 0];
-  if (angle) {
-    for (const polygon3 of polygonList) {
-      rotatePoints(polygon3, rotationCenter, angle);
+function lineIntersection(a3, b2, c3, d3) {
+  const a1 = b2[1] - a3[1];
+  const b1 = a3[0] - b2[0];
+  const c1 = a1 * a3[0] + b1 * a3[1];
+  const a22 = d3[1] - c3[1];
+  const b22 = c3[0] - d3[0];
+  const c22 = a22 * c3[0] + b22 * c3[1];
+  const determinant = a1 * b22 - a22 * b1;
+  return determinant ? [(b22 * c1 - b1 * c22) / determinant, (a1 * c22 - a22 * c1) / determinant] : null;
+}
+function isPointInPolygon(points, x2, y2) {
+  const vertices = points.length;
+  if (vertices < 3) {
+    return false;
+  }
+  const extreme = [Number.MAX_SAFE_INTEGER, y2];
+  const p2 = [x2, y2];
+  let count = 0;
+  for (let i5 = 0; i5 < vertices; i5++) {
+    const current = points[i5];
+    const next = points[(i5 + 1) % vertices];
+    if (doIntersect(current, next, p2, extreme)) {
+      if (orientation(current, p2, next) === 0) {
+        return onSegment(current, p2, next);
+      }
+      count++;
     }
   }
-  const lines = straightHachureLines(polygonList, gap, hachureStepOffset);
+  return count % 2 === 1;
+}
+function onSegment(p2, q, r4) {
+  return q[0] <= Math.max(p2[0], r4[0]) && q[0] >= Math.min(p2[0], r4[0]) && q[1] <= Math.max(p2[1], r4[1]) && q[1] >= Math.min(p2[1], r4[1]);
+}
+function orientation(p2, q, r4) {
+  const val = (q[1] - p2[1]) * (r4[0] - q[0]) - (q[0] - p2[0]) * (r4[1] - q[1]);
+  if (val === 0) {
+    return 0;
+  }
+  return val > 0 ? 1 : 2;
+}
+function doIntersect(p1, q1, p2, q2) {
+  const o1 = orientation(p1, q1, p2);
+  const o22 = orientation(p1, q1, q2);
+  const o32 = orientation(p2, q2, p1);
+  const o42 = orientation(p2, q2, q1);
+  if (o1 !== o22 && o32 !== o42) {
+    return true;
+  }
+  if (o1 === 0 && onSegment(p1, p2, q1)) {
+    return true;
+  }
+  if (o22 === 0 && onSegment(p1, q2, q1)) {
+    return true;
+  }
+  if (o32 === 0 && onSegment(p2, p1, q2)) {
+    return true;
+  }
+  if (o42 === 0 && onSegment(p2, q1, q2)) {
+    return true;
+  }
+  return false;
+}
+
+// node_modules/wired-elements/node_modules/roughjs/bin/fillers/scan-line-hachure.js
+function polygonHachureLines(points, o6) {
+  const rotationCenter = [0, 0];
+  const angle = Math.round(o6.hachureAngle + 90);
   if (angle) {
-    for (const polygon3 of polygonList) {
-      rotatePoints(polygon3, rotationCenter, -angle);
-    }
+    rotatePoints(points, rotationCenter, angle);
+  }
+  const lines = straightHachureLines(points, o6);
+  if (angle) {
+    rotatePoints(points, rotationCenter, -angle);
     rotateLines(lines, rotationCenter, -angle);
   }
   return lines;
 }
-function straightHachureLines(polygons, gap, hachureStepOffset) {
-  const vertexArray = [];
-  for (const polygon3 of polygons) {
-    const vertices = [...polygon3];
-    if (!areSamePoints(vertices[0], vertices[vertices.length - 1])) {
-      vertices.push([vertices[0][0], vertices[0][1]]);
-    }
-    if (vertices.length > 2) {
-      vertexArray.push(vertices);
-    }
+function straightHachureLines(points, o6) {
+  const vertices = [...points];
+  if (vertices[0].join(",") !== vertices[vertices.length - 1].join(",")) {
+    vertices.push([vertices[0][0], vertices[0][1]]);
   }
   const lines = [];
-  gap = Math.max(gap, 0.1);
-  const edges = [];
-  for (const vertices of vertexArray) {
+  if (vertices && vertices.length > 2) {
+    let gap = o6.hachureGap;
+    if (gap < 0) {
+      gap = o6.strokeWidth * 4;
+    }
+    gap = Math.max(gap, 0.1);
+    const edges = [];
     for (let i5 = 0; i5 < vertices.length - 1; i5++) {
       const p1 = vertices[i5];
       const p2 = vertices[i5 + 1];
@@ -775,58 +833,55 @@ function straightHachureLines(polygons, gap, hachureStepOffset) {
         });
       }
     }
-  }
-  edges.sort((e1, e22) => {
-    if (e1.ymin < e22.ymin) {
-      return -1;
-    }
-    if (e1.ymin > e22.ymin) {
-      return 1;
-    }
-    if (e1.x < e22.x) {
-      return -1;
-    }
-    if (e1.x > e22.x) {
-      return 1;
-    }
-    if (e1.ymax === e22.ymax) {
-      return 0;
-    }
-    return (e1.ymax - e22.ymax) / Math.abs(e1.ymax - e22.ymax);
-  });
-  if (!edges.length) {
-    return lines;
-  }
-  let activeEdges = [];
-  let y2 = edges[0].ymin;
-  let iteration = 0;
-  while (activeEdges.length || edges.length) {
-    if (edges.length) {
-      let ix = -1;
-      for (let i5 = 0; i5 < edges.length; i5++) {
-        if (edges[i5].ymin > y2) {
-          break;
-        }
-        ix = i5;
+    edges.sort((e1, e22) => {
+      if (e1.ymin < e22.ymin) {
+        return -1;
       }
-      const removed = edges.splice(0, ix + 1);
-      removed.forEach((edge) => {
-        activeEdges.push({ s: y2, edge });
-      });
-    }
-    activeEdges = activeEdges.filter((ae) => {
-      if (ae.edge.ymax <= y2) {
-        return false;
+      if (e1.ymin > e22.ymin) {
+        return 1;
       }
-      return true;
-    });
-    activeEdges.sort((ae1, ae2) => {
-      if (ae1.edge.x === ae2.edge.x) {
+      if (e1.x < e22.x) {
+        return -1;
+      }
+      if (e1.x > e22.x) {
+        return 1;
+      }
+      if (e1.ymax === e22.ymax) {
         return 0;
       }
-      return (ae1.edge.x - ae2.edge.x) / Math.abs(ae1.edge.x - ae2.edge.x);
+      return (e1.ymax - e22.ymax) / Math.abs(e1.ymax - e22.ymax);
     });
-    if (hachureStepOffset !== 1 || iteration % gap === 0) {
+    if (!edges.length) {
+      return lines;
+    }
+    let activeEdges = [];
+    let y2 = edges[0].ymin;
+    while (activeEdges.length || edges.length) {
+      if (edges.length) {
+        let ix = -1;
+        for (let i5 = 0; i5 < edges.length; i5++) {
+          if (edges[i5].ymin > y2) {
+            break;
+          }
+          ix = i5;
+        }
+        const removed = edges.splice(0, ix + 1);
+        removed.forEach((edge) => {
+          activeEdges.push({ s: y2, edge });
+        });
+      }
+      activeEdges = activeEdges.filter((ae) => {
+        if (ae.edge.ymax <= y2) {
+          return false;
+        }
+        return true;
+      });
+      activeEdges.sort((ae1, ae2) => {
+        if (ae1.edge.x === ae2.edge.x) {
+          return 0;
+        }
+        return (ae1.edge.x - ae2.edge.x) / Math.abs(ae1.edge.x - ae2.edge.x);
+      });
       if (activeEdges.length > 1) {
         for (let i5 = 0; i5 < activeEdges.length; i5 = i5 + 2) {
           const nexti = i5 + 1;
@@ -841,44 +896,29 @@ function straightHachureLines(polygons, gap, hachureStepOffset) {
           ]);
         }
       }
+      y2 += gap;
+      activeEdges.forEach((ae) => {
+        ae.edge.x = ae.edge.x + gap * ae.edge.islope;
+      });
     }
-    y2 += hachureStepOffset;
-    activeEdges.forEach((ae) => {
-      ae.edge.x = ae.edge.x + hachureStepOffset * ae.edge.islope;
-    });
-    iteration++;
   }
   return lines;
 }
 
-// node_modules/roughjs/bin/fillers/scan-line-hachure.js
-function polygonHachureLines(polygonList, o6) {
-  var _a;
-  const angle = o6.hachureAngle + 90;
-  let gap = o6.hachureGap;
-  if (gap < 0) {
-    gap = o6.strokeWidth * 4;
-  }
-  gap = Math.round(Math.max(gap, 0.1));
-  let skipOffset = 1;
-  if (o6.roughness >= 1) {
-    if ((((_a = o6.randomizer) === null || _a === void 0 ? void 0 : _a.next()) || Math.random()) > 0.7) {
-      skipOffset = gap;
-    }
-  }
-  return hachureLines(polygonList, gap, angle, skipOffset || 1);
-}
-
-// node_modules/roughjs/bin/fillers/hachure-filler.js
+// node_modules/wired-elements/node_modules/roughjs/bin/fillers/hachure-filler.js
 var HachureFiller = class {
   constructor(helper) {
     this.helper = helper;
   }
-  fillPolygons(polygonList, o6) {
-    return this._fillPolygons(polygonList, o6);
+  fillPolygon(points, o6) {
+    return this._fillPolygon(points, o6);
   }
-  _fillPolygons(polygonList, o6) {
-    const lines = polygonHachureLines(polygonList, o6);
+  _fillPolygon(points, o6, connectEnds = false) {
+    let lines = polygonHachureLines(points, o6);
+    if (connectEnds) {
+      const connectingLines = this.connectingLines(points, lines);
+      lines = lines.concat(connectingLines);
+    }
     const ops = this.renderLines(lines, o6);
     return { type: "fillSketch", ops };
   }
@@ -889,46 +929,87 @@ var HachureFiller = class {
     }
     return ops;
   }
-};
-
-// node_modules/roughjs/bin/geometry.js
-function lineLength(line3) {
-  const p1 = line3[0];
-  const p2 = line3[1];
-  return Math.sqrt(Math.pow(p1[0] - p2[0], 2) + Math.pow(p1[1] - p2[1], 2));
-}
-
-// node_modules/roughjs/bin/fillers/zigzag-filler.js
-var ZigZagFiller = class extends HachureFiller {
-  fillPolygons(polygonList, o6) {
-    let gap = o6.hachureGap;
-    if (gap < 0) {
-      gap = o6.strokeWidth * 4;
-    }
-    gap = Math.max(gap, 0.1);
-    const o22 = Object.assign({}, o6, { hachureGap: gap });
-    const lines = polygonHachureLines(polygonList, o22);
-    const zigZagAngle = Math.PI / 180 * o6.hachureAngle;
-    const zigzagLines = [];
-    const dgx = gap * 0.5 * Math.cos(zigZagAngle);
-    const dgy = gap * 0.5 * Math.sin(zigZagAngle);
-    for (const [p1, p2] of lines) {
-      if (lineLength([p1, p2])) {
-        zigzagLines.push([
-          [p1[0] - dgx, p1[1] + dgy],
-          [...p2]
-        ], [
-          [p1[0] + dgx, p1[1] - dgy],
-          [...p2]
-        ]);
+  connectingLines(polygon3, lines) {
+    const result = [];
+    if (lines.length > 1) {
+      for (let i5 = 1; i5 < lines.length; i5++) {
+        const prev = lines[i5 - 1];
+        if (lineLength(prev) < 3) {
+          continue;
+        }
+        const current = lines[i5];
+        const segment = [current[0], prev[1]];
+        if (lineLength(segment) > 3) {
+          const segSplits = this.splitOnIntersections(polygon3, segment);
+          result.push(...segSplits);
+        }
       }
     }
-    const ops = this.renderLines(zigzagLines, o6);
-    return { type: "fillSketch", ops };
+    return result;
+  }
+  midPointInPolygon(polygon3, segment) {
+    return isPointInPolygon(polygon3, (segment[0][0] + segment[1][0]) / 2, (segment[0][1] + segment[1][1]) / 2);
+  }
+  splitOnIntersections(polygon3, segment) {
+    const error = Math.max(5, lineLength(segment) * 0.1);
+    const intersections = [];
+    for (let i5 = 0; i5 < polygon3.length; i5++) {
+      const p1 = polygon3[i5];
+      const p2 = polygon3[(i5 + 1) % polygon3.length];
+      if (doIntersect(p1, p2, ...segment)) {
+        const ip = lineIntersection(p1, p2, segment[0], segment[1]);
+        if (ip) {
+          const d0 = lineLength([ip, segment[0]]);
+          const d1 = lineLength([ip, segment[1]]);
+          if (d0 > error && d1 > error) {
+            intersections.push({
+              point: ip,
+              distance: d0
+            });
+          }
+        }
+      }
+    }
+    if (intersections.length > 1) {
+      const ips = intersections.sort((a3, b2) => a3.distance - b2.distance).map((d3) => d3.point);
+      if (!isPointInPolygon(polygon3, ...segment[0])) {
+        ips.shift();
+      }
+      if (!isPointInPolygon(polygon3, ...segment[1])) {
+        ips.pop();
+      }
+      if (ips.length <= 1) {
+        if (this.midPointInPolygon(polygon3, segment)) {
+          return [segment];
+        } else {
+          return [];
+        }
+      }
+      const spoints = [segment[0], ...ips, segment[1]];
+      const slines = [];
+      for (let i5 = 0; i5 < spoints.length - 1; i5 += 2) {
+        const subSegment = [spoints[i5], spoints[i5 + 1]];
+        if (this.midPointInPolygon(polygon3, subSegment)) {
+          slines.push(subSegment);
+        }
+      }
+      return slines;
+    } else if (this.midPointInPolygon(polygon3, segment)) {
+      return [segment];
+    } else {
+      return [];
+    }
   }
 };
 
-// node_modules/roughjs/bin/math.js
+// node_modules/wired-elements/node_modules/roughjs/bin/fillers/zigzag-filler.js
+var ZigZagFiller = class extends HachureFiller {
+  fillPolygon(points, o6) {
+    return this._fillPolygon(points, o6, true);
+  }
+};
+
+// node_modules/wired-elements/node_modules/roughjs/bin/math.js
 var Random = class {
   constructor(seed) {
     this.seed = seed;
@@ -942,7 +1023,7 @@ var Random = class {
   }
 };
 
-// node_modules/roughjs/bin/renderer.js
+// node_modules/wired-elements/node_modules/roughjs/bin/renderer.js
 function line(x1, y1, x2, y2, o6) {
   return { type: "path", ops: _doubleLine(x1, y1, x2, y2, o6) };
 }
@@ -980,7 +1061,7 @@ function ellipse(x2, y2, width, height, o6) {
 }
 function generateEllipseParams(width, height, o6) {
   const psq = Math.sqrt(Math.PI * 2 * Math.sqrt((Math.pow(width / 2, 2) + Math.pow(height / 2, 2)) / 2));
-  const stepCount = Math.ceil(Math.max(o6.curveStepCount, o6.curveStepCount / Math.sqrt(200) * psq));
+  const stepCount = Math.max(o6.curveStepCount, o6.curveStepCount / Math.sqrt(200) * psq);
   const increment = Math.PI * 2 / stepCount;
   let rx = Math.abs(width / 2);
   let ry = Math.abs(height / 2);
@@ -992,7 +1073,7 @@ function generateEllipseParams(width, height, o6) {
 function ellipseWithParams(x2, y2, o6, ellipseParams) {
   const [ap1, cp1] = _computeEllipsePoints(ellipseParams.increment, x2, y2, ellipseParams.rx, ellipseParams.ry, 1, ellipseParams.increment * _offset(0.1, _offset(0.4, 1, o6), o6), o6);
   let o1 = _curve(ap1, null, o6);
-  if (!o6.disableMultiStroke && o6.roughness !== 0) {
+  if (!o6.disableMultiStroke) {
     const [ap2] = _computeEllipsePoints(ellipseParams.increment, x2, y2, ellipseParams.rx, ellipseParams.ry, 1.5, 0, o6);
     const o22 = _curve(ap2, null, o6);
     o1 = o1.concat(o22);
@@ -1130,64 +1211,38 @@ function _curve(points, closePoint, o6) {
       ]
     });
   } else if (len === 2) {
-    ops.push(..._line(points[0][0], points[0][1], points[1][0], points[1][1], o6, true, true));
+    ops.push(..._doubleLine(points[0][0], points[0][1], points[1][0], points[1][1], o6));
   }
   return ops;
 }
 function _computeEllipsePoints(increment, cx, cy, rx, ry, offset, overlap, o6) {
-  const coreOnly = o6.roughness === 0;
   const corePoints = [];
   const allPoints = [];
-  if (coreOnly) {
-    increment = increment / 4;
-    allPoints.push([
-      cx + rx * Math.cos(-increment),
-      cy + ry * Math.sin(-increment)
-    ]);
-    for (let angle = 0; angle <= Math.PI * 2; angle = angle + increment) {
-      const p2 = [
-        cx + rx * Math.cos(angle),
-        cy + ry * Math.sin(angle)
-      ];
-      corePoints.push(p2);
-      allPoints.push(p2);
-    }
-    allPoints.push([
-      cx + rx * Math.cos(0),
-      cy + ry * Math.sin(0)
-    ]);
-    allPoints.push([
-      cx + rx * Math.cos(increment),
-      cy + ry * Math.sin(increment)
-    ]);
-  } else {
-    const radOffset = _offsetOpt(0.5, o6) - Math.PI / 2;
-    allPoints.push([
-      _offsetOpt(offset, o6) + cx + 0.9 * rx * Math.cos(radOffset - increment),
-      _offsetOpt(offset, o6) + cy + 0.9 * ry * Math.sin(radOffset - increment)
-    ]);
-    const endAngle = Math.PI * 2 + radOffset - 0.01;
-    for (let angle = radOffset; angle < endAngle; angle = angle + increment) {
-      const p2 = [
-        _offsetOpt(offset, o6) + cx + rx * Math.cos(angle),
-        _offsetOpt(offset, o6) + cy + ry * Math.sin(angle)
-      ];
-      corePoints.push(p2);
-      allPoints.push(p2);
-    }
-    allPoints.push([
-      _offsetOpt(offset, o6) + cx + rx * Math.cos(radOffset + Math.PI * 2 + overlap * 0.5),
-      _offsetOpt(offset, o6) + cy + ry * Math.sin(radOffset + Math.PI * 2 + overlap * 0.5)
-    ]);
-    allPoints.push([
-      _offsetOpt(offset, o6) + cx + 0.98 * rx * Math.cos(radOffset + overlap),
-      _offsetOpt(offset, o6) + cy + 0.98 * ry * Math.sin(radOffset + overlap)
-    ]);
-    allPoints.push([
-      _offsetOpt(offset, o6) + cx + 0.9 * rx * Math.cos(radOffset + overlap * 0.5),
-      _offsetOpt(offset, o6) + cy + 0.9 * ry * Math.sin(radOffset + overlap * 0.5)
-    ]);
+  const radOffset = _offsetOpt(0.5, o6) - Math.PI / 2;
+  allPoints.push([
+    _offsetOpt(offset, o6) + cx + 0.9 * rx * Math.cos(radOffset - increment),
+    _offsetOpt(offset, o6) + cy + 0.9 * ry * Math.sin(radOffset - increment)
+  ]);
+  for (let angle = radOffset; angle < Math.PI * 2 + radOffset - 0.01; angle = angle + increment) {
+    const p2 = [
+      _offsetOpt(offset, o6) + cx + rx * Math.cos(angle),
+      _offsetOpt(offset, o6) + cy + ry * Math.sin(angle)
+    ];
+    corePoints.push(p2);
+    allPoints.push(p2);
   }
+  allPoints.push([
+    _offsetOpt(offset, o6) + cx + rx * Math.cos(radOffset + Math.PI * 2 + overlap * 0.5),
+    _offsetOpt(offset, o6) + cy + ry * Math.sin(radOffset + Math.PI * 2 + overlap * 0.5)
+  ]);
+  allPoints.push([
+    _offsetOpt(offset, o6) + cx + 0.98 * rx * Math.cos(radOffset + overlap),
+    _offsetOpt(offset, o6) + cy + 0.98 * ry * Math.sin(radOffset + overlap)
+  ]);
+  allPoints.push([
+    _offsetOpt(offset, o6) + cx + 0.9 * rx * Math.cos(radOffset + overlap * 0.5),
+    _offsetOpt(offset, o6) + cy + 0.9 * ry * Math.sin(radOffset + overlap * 0.5)
+  ]);
   return [allPoints, corePoints];
 }
 

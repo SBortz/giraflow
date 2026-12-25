@@ -21,6 +21,12 @@ const MIME_TYPES: Record<string, string> = {
   '.json': 'application/json',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.pdf': 'application/pdf',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
@@ -107,7 +113,7 @@ export function createServer(options: ServerOptions): {
 
   function serveStaticFile(res: http.ServerResponse, filePath: string): boolean {
     try {
-      const ext = path.extname(filePath);
+      const ext = path.extname(filePath).toLowerCase();
       const mimeType = MIME_TYPES[ext] || 'application/octet-stream';
       const content = fs.readFileSync(filePath);
       res.writeHead(200, { 'Content-Type': mimeType });
@@ -172,6 +178,34 @@ export function createServer(options: ServerOptions): {
 
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       res.end('Asset Not Found');
+      return;
+    }
+
+    // Attachments (images and files of commands and states), relative to the model file
+    if (url.pathname.startsWith('/attachments/')) {
+      let requested: string;
+      try {
+        requested = path.normalize(decodeURIComponent(url.pathname.slice('/attachments/'.length)));
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        res.end('Bad Request');
+        return;
+      }
+
+      // Only files the model refers to: the folder may contain more than the model wants to show
+      const attached = (currentModel?.timeline ?? []).some(
+        element =>
+          'attachments' in element &&
+          element.attachments?.some(a => a.path && path.normalize(a.path) === requested)
+      );
+      const modelDir = filePath ? path.resolve(path.dirname(filePath)) : null;
+      const absolutePath = modelDir ? path.resolve(modelDir, requested) : null;
+      const inside = modelDir && absolutePath?.startsWith(modelDir + path.sep);
+
+      if (attached && inside && serveStaticFile(res, absolutePath!)) return;
+
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('Attachment Not Found');
       return;
     }
 
