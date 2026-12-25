@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.7] - 2026-12-25
+
+### Fixed
+
+- **Attachments**: images and files attached to commands and states are shown by the installed version. The server did not know the `/attachments/` route, only the development mode did. Only files the model refers to are served.
+- **Wireframes**: `wired-progress`, `wired-spinner`, `wired-toggle`, `wired-fab`, `wired-item` and filled `wired-card` no longer crash. They need roughjs 4.4, a newer version had been installed.
+
 ## [0.4.1] - 2025-02-01
 
 - **Add Giraflow from web interface**: Added a button to the web interface to add a new giraflow model. This will create a new giraflow model in the current directory.
