@@ -1,5 +1,6 @@
-/** Tells a timeline step by step, in words that come from the model */
+/** Tells a timeline step by step */
 
+import { getDetailLines } from './card-text';
 import type { Connection, TimelineItem } from './models';
 import type { TimelineElement } from './types';
 
@@ -8,13 +9,11 @@ export interface StoryStep {
   element: TimelineElement;
   /** From where an arrow leads here, the nearest first */
   sources: string[];
-  /** Around the name: "Grill sees GrillBoard and sends GrillPatties" */
-  text: StoryPart[];
-  /** How long it takes to read, without hurry */
+  /** Only what cannot be seen anyway: what somebody has written about the step, or what has changed. Often nothing */
+  text: string;
+  /** How long it takes to look at it, without hurry */
   duration: number;
 }
-
-export type StoryPart = string | { name: string; type: TimelineElement['type'] };
 
 const MAX_VALUES = 4;
 
@@ -26,51 +25,15 @@ export function tellStory(items: TimelineItem[], connections: Connection[]): Sto
       .filter(c => c.to === id && order.has(c.from))
       .map(c => c.from)
       .sort((a, b) => order.get(b)! - order.get(a)!);
-    const text = element.note ? [element.note] : describe(element, shownBefore);
-    if (element.type === 'state') shownBefore.set(element.name, element.example);
-    const letters = text.map(part => (typeof part === 'string' ? part : part.name)).join('').length;
-    return { id, element, sources, text, duration: 2600 + letters * 45 };
+    let text = element.note ?? '';
+    if (element.type === 'state') {
+      if (!text && shownBefore.has(element.name)) text = listChanges(shownBefore.get(element.name), element.example);
+      shownBefore.set(element.name, element.example);
+    }
+    const hasScreen = element.type === 'actor' && !!element.wireframes?.length;
+    const lines = getDetailLines(element, 8).length;
+    return { id, element, sources, text, duration: 2400 + lines * 350 + text.length * 45 + (hasScreen ? 1500 : 0) };
   });
-}
-
-function describe(element: TimelineElement, shownBefore: Map<string, unknown>): StoryPart[] {
-  const me = { name: element.name, type: element.type };
-  switch (element.type) {
-    case 'actor': {
-      const sees = element.readsView.flatMap((name, i): StoryPart[] => [i > 0 ? ' and ' : ' sees ', { name, type: 'state' }]);
-      const sends: StoryPart[] = element.sendsCommand
-        ? [sees.length > 0 ? ', and sends ' : ' sends ', { name: element.sendsCommand, type: 'command' }]
-        : [];
-      return [me, ...sees, ...sends, '.'];
-    }
-    case 'command': {
-      const values = listValues(element.example);
-      return [me, values ? ` with ${values}.` : ' is on its way.'];
-    }
-    case 'event': {
-      const values = listValues(element.example);
-      const from = element.system ? ` It comes from ${element.system}.` : '';
-      return [me, values ? ` has happened: ${values}.` : ' has happened.', from].filter(part => part !== '');
-    }
-    case 'state': {
-      if (shownBefore.has(element.name)) {
-        const changes = listChanges(shownBefore.get(element.name), element.example);
-        return [me, changes ? ` changes: ${changes}.` : ' stays as it was.'];
-      }
-      const values = listValues(element.example);
-      return [me, values ? ` shows ${values}.` : ' is still empty.'];
-    }
-  }
-}
-
-/** "table 2, burgers 1" */
-function listValues(example: unknown): string {
-  if (example === undefined || example === null) return '';
-  if (typeof example !== 'object') return short(example);
-  if (Array.isArray(example)) return example.length === 0 ? '' : short(example);
-  const entries = Object.entries(example);
-  const shown = entries.slice(0, MAX_VALUES).map(([key, value]) => `${key} ${short(value)}`);
-  return shown.join(', ') + (entries.length > MAX_VALUES ? ' and more' : '');
 }
 
 /** "pattiesToGrill 1 → 0" */

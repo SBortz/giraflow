@@ -1,13 +1,18 @@
 import { Box3, MathUtils, PerspectiveCamera, Vector3 } from 'three';
 
-/** How much of the picture is used, across and up. Some space stays free around */
-const USED = { x: 0.94, y: 0.86 };
+/** A part of the picture, from -1 (left, bottom) to 1 (right, top) */
+export interface Area {
+  x: [number, number];
+  y: [number, number];
+}
+
+const ALMOST_ALL: Area = { x: [-0.94, 0.94], y: [-0.86, 0.86] };
 
 /**
  * Where to stand to see a box, as near as possible, with the same space left and right, and above and below.
  * @param angle From the box to the camera
  */
-export function frameBox(box: Box3, angle: Vector3, fov: number, aspect: number) {
+export function frameBox(box: Box3, angle: Vector3, fov: number, aspect: number, area = ALMOST_ALL) {
   const { min, max } = box;
   const corners = [min.x, max.x].flatMap(x => [min.y, max.y].flatMap(y => [min.z, max.z].map(z => new Vector3(x, y, z))));
   const direction = angle.clone().normalize();
@@ -25,15 +30,20 @@ export function frameBox(box: Box3, angle: Vector3, fov: number, aspect: number)
     const offset = corner.sub(target);
     return { x: offset.dot(right), y: offset.dot(up), near: offset.dot(direction) };
   });
-  const fit = (axis: 'x' | 'y', tangent: number) => {
-    // A corner is inside if |position - middle| <= tangent * (distance - near), which are two straight lines
-    const high = Math.max(...seen.map(s => s[axis] + tangent * s.near));
-    const low = Math.min(...seen.map(s => s[axis] - tangent * s.near));
-    return { middle: (high + low) / 2, distance: (high - low) / 2 / tangent };
+  const measure = (axis: 'x' | 'y', tangent: number) => {
+    const [low, high] = area[axis].map(edge => edge * tangent);
+    // A corner is inside if low * (distance - near) <= position - middle <= high * (distance - near). So the middle is
+    // between two lines, which meet at the shortest distance
+    const above = Math.max(...seen.map(s => s[axis] + high * s.near));
+    const below = Math.min(...seen.map(s => s[axis] + low * s.near));
+    return {
+      distance: (above - below) / (high - low),
+      middleAt: (distance: number) => (above - high * distance + below - low * distance) / 2,
+    };
   };
-  const across = fit('x', slope * aspect * USED.x);
-  const upwards = fit('y', slope * USED.y);
-  target.addScaledVector(right, across.middle).addScaledVector(up, upwards.middle);
+  const across = measure('x', slope * aspect);
+  const upwards = measure('y', slope);
   const distance = Math.max(across.distance, upwards.distance);
+  target.addScaledVector(right, across.middleAt(distance)).addScaledVector(up, upwards.middleAt(distance));
   return { target, distance, position: target.clone().addScaledVector(direction, distance) };
 }

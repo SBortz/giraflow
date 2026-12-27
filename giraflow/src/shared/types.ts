@@ -63,7 +63,7 @@ export interface Event {
   type: 'event';
   name: string;
   tick: number;
-  /** What to say about it when the story is told */
+  /** Something that cannot be seen anyway, for example why it matters. The story shows it */
   note?: string;
   producedBy?: string;
   system?: string;
@@ -74,7 +74,7 @@ export interface StateView {
   type: 'state';
   name: string;
   tick: number;
-  /** What to say about it when the story is told */
+  /** Something that cannot be seen anyway, for example why it matters. The story shows it */
   note?: string;
   sourcedFrom: string[];
   example?: unknown;
@@ -85,7 +85,7 @@ export interface Actor {
   type: 'actor';
   name: string;
   tick: number;
-  /** What to say about it when the story is told */
+  /** Something that cannot be seen anyway, for example why it matters. The story shows it */
   note?: string;
   /** One or more in the file, always a list here (see readModel) */
   readsView: string[];
@@ -99,7 +99,7 @@ export interface Command {
   type: 'command';
   name: string;
   tick: number;
-  /** What to say about it when the story is told */
+  /** Something that cannot be seen anyway, for example why it matters. The story shows it */
   note?: string;
   example?: unknown;
   attachments?: Attachment[];

@@ -208,7 +208,7 @@
         },
         "note": {
           "type": "string",
-          "description": "What to say about this step when the story is told. Without it, Giraflow says what is in the model"
+          "description": "Something about this step that cannot be seen anyway, for example why it matters. The story shows it"
         },
         "producedBy": {
           "type": "string",
@@ -243,7 +243,7 @@
         },
         "note": {
           "type": "string",
-          "description": "What to say about this step when the story is told. Without it, Giraflow says what is in the model"
+          "description": "Something about this step that cannot be seen anyway, for example why it matters. The story shows it"
         },
         "sourcedFrom": {
           "type": "array",
@@ -287,7 +287,7 @@
         },
         "note": {
           "type": "string",
-          "description": "What to say about this step when the story is told. Without it, Giraflow says what is in the model"
+          "description": "Something about this step that cannot be seen anyway, for example why it matters. The story shows it"
         },
         "readsView": {
           "oneOf": [
@@ -331,7 +331,7 @@
         },
         "note": {
           "type": "string",
-          "description": "What to say about this step when the story is told. Without it, Giraflow says what is in the model"
+          "description": "Something about this step that cannot be seen anyway, for example why it matters. The story shows it"
         },
         "example": {
           "description": "Example payload of the command"
