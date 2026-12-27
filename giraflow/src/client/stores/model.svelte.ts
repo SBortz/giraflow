@@ -73,6 +73,9 @@ class ModelStore {
   /** Where each view was when another one was opened */
   private places = new Map<ViewMode, string>();
 
+  /** What the timeline is limited to (see findParts). Empty for everything */
+  timelineFilter = $state.raw<ReadonlySet<string>>(new Set());
+
   /** The text in the editor. All views show it, saved or not */
   rawJson = $state('');
 
@@ -139,6 +142,7 @@ class ModelStore {
   private forget() {
     this.editorId++;
     this.places.clear();
+    this.timelineFilter = new Set();
     this.model = null;
     this.slices = null;
     this.error = null;

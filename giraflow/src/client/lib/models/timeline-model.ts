@@ -45,7 +45,7 @@ export interface TimelineViewModel {
  * Build the lane configuration from the model.
  * Extracts unique systems from events and roles from actors.
  */
-export function buildLaneConfig(model: GiraflowModel | null): LaneConfig {
+export function buildLaneConfig(model: Pick<GiraflowModel, 'timeline'> | null): LaneConfig {
   const laneWidth = 24;
 
   if (!model) {
@@ -185,4 +185,56 @@ export function buildTimelineViewModel(model: GiraflowModel | null): TimelineVie
     count: items.length,
     laneConfig,
   };
+}
+
+/** Some of the items, in only the lanes they need */
+export function arrangeItems(items: TimelineItem[]): TimelineViewModel {
+  const laneConfig = buildLaneConfig({ timeline: items.map((i) => i.element) });
+  return {
+    items: items.map((i) => ({ ...i, laneIndex: getElementLaneIndex(i.element, laneConfig) })),
+    count: items.length,
+    laneConfig,
+  };
+}
+
+export interface TimelineColumn {
+  tick: number;
+  /** Counted in places, which are as wide as one card */
+  start: number;
+  width: number;
+  /** With the place within the column. Not a whole number if the lane has fewer items than another one */
+  items: (TimelineItem & { place: number })[];
+}
+
+/** Items with the same tick and in the same lane stand side by side, so a tick can be several places wide */
+export function buildColumns(items: TimelineItem[]): TimelineColumn[] {
+  const ticks = new Map<number, TimelineItem[]>();
+  for (const item of items) {
+    const column = ticks.get(item.element.tick);
+    if (column) column.push(item);
+    else ticks.set(item.element.tick, [item]);
+  }
+  let start = 0;
+  return Array.from(ticks, ([tick, column]) => {
+    const laneOf = (item: TimelineItem) => `${item.position}-${item.laneIndex}`;
+    const perLane = new Map<string, number>();
+    const placed = column.map((item) => {
+      const place = perLane.get(laneOf(item)) ?? 0;
+      perLane.set(laneOf(item), place + 1);
+      return { item, place };
+    });
+    const width = Math.max(...perLane.values());
+    const result = {
+      tick,
+      start,
+      width,
+      // Lanes with fewer items are centered
+      items: placed.map(({ item, place }) => ({
+        ...item,
+        place: place + (width - perLane.get(laneOf(item))!) / 2,
+      })),
+    };
+    start += width;
+    return result;
+  });
 }

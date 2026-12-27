@@ -1,24 +1,37 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { modelStore } from "../../stores/model.svelte";
+  import { onMount, type Snippet } from 'svelte';
   import { isActor } from "../../lib/types";
   import type { TimelineElement } from "../../lib/types";
-  import { buildTimelineViewModel, type TimelineItem } from "../../lib/models";
-  import ElementDetails from "../shared/ElementDetails.svelte";
+  import { buildColumns, type Connection, type TimelineItem, type TimelineViewModel } from "../../lib/models";
+  import { getExampleFields } from "../../lib/card-text";
+  import { findRoutes, toSvgPath, type Way } from "../../lib/routes";
+  import ElementPanel from "../shared/ElementPanel.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
 
   // Props
+  interface Props {
+    /** What is shown */
+    viewModel: TimelineViewModel;
+    allItems: TimelineItem[];
+    connections: Connection[];
+    /** Shows an item, also if it is filtered out until then */
+    goTo: (item: TimelineItem, show: () => void) => void;
+    controls: Snippet;
+    activeTick: number | null;
+    zoomLevel: number;
+    wheelMode: 'zoom' | 'scroll';
+  }
+
   let {
-    activeTick = $bindable<number | null>(null),
-    orientation = $bindable<'vertical' | 'horizontal'>('horizontal'),
-    zoomLevel = $bindable(1),
-    wheelMode = $bindable<'zoom' | 'scroll'>('zoom')
-  }: {
-    activeTick?: number | null,
-    orientation?: 'vertical' | 'horizontal',
-    zoomLevel?: number,
-    wheelMode?: 'zoom' | 'scroll'
-  } = $props();
+    viewModel,
+    allItems,
+    connections,
+    goTo,
+    controls,
+    activeTick = $bindable(),
+    zoomLevel = $bindable(),
+    wheelMode = $bindable(),
+  }: Props = $props();
 
   const symbols: Record<string, string> = {
     event: "●",
@@ -32,7 +45,6 @@
   const ZOOM_MAX = 2.0;
   const ZOOM_STEP = 0.1;
 
-  let viewModel = $derived(buildTimelineViewModel(modelStore.model));
   let timelineItems = $derived(viewModel.items);
   let laneConfig = $derived(viewModel.laneConfig);
 
@@ -98,44 +110,14 @@
     }
   }
 
-  // Group items by tick. Elements in the same lane stand side by side, so a tick can be several places wide
-  let tickColumns = $derived.by(() => {
-    const tickMap = new Map<number, typeof timelineItems>();
-    for (const item of timelineItems) {
-      const tick = item.element.tick;
-      if (!tickMap.has(tick)) {
-        tickMap.set(tick, []);
-      }
-      tickMap.get(tick)!.push(item);
-    }
-    let start = 0;
-    return Array.from(tickMap.entries(), ([tick, items]) => {
-      const perLane = new Map<string, number>();
-      const placed = items.map(item => {
-        const lane = `${item.position}-${item.laneIndex}`;
-        const place = perLane.get(lane) ?? 0;
-        perLane.set(lane, place + 1);
-        return { ...item, place, lane };
-      });
-      const width = Math.max(...perLane.values());
-      const column = {
-        tick,
-        start,
-        width,
-        // Lanes with fewer elements are centered
-        items: placed.map(item => ({ ...item, place: item.place + (width - perLane.get(item.lane)!) / 2 })),
-      };
-      start += width;
-      return column;
-    });
-  });
+  let tickColumns = $derived(buildColumns(timelineItems));
   let placeCount = $derived(tickColumns.reduce((sum, column) => sum + column.width, 0));
 
   // Layout — scaled by zoom
   const LABEL_WIDTH = 28;
   const LANES_TOP = 24; // Space above lanes for tick labels
-  const BASE_TICK_WIDTH = 200;
-  const BASE_LANE_HEIGHT = 100;
+  const BASE_TICK_WIDTH = 224; // With room for lines between the cards
+  const BASE_LANE_HEIGHT = 104;
   const BASE_BOX_WIDTH = 180;
   const BASE_BOX_HEIGHT = 84;
 
@@ -144,30 +126,6 @@
   let BOX_WIDTH = $derived(Math.round(BASE_BOX_WIDTH * zoomLevel));
   let BOX_HEIGHT = $derived(Math.round(BASE_BOX_HEIGHT * zoomLevel));
   const MAX_FIELDS = 3;
-  const MAX_VALUE_LENGTH = 15;
-
-  // Format a value for display
-  function formatValue(value: any): string {
-    if (value === null) return 'null';
-    if (value === undefined) return 'undefined';
-    if (Array.isArray(value)) return `[${value.length}]`;
-    if (typeof value === 'object') return '{...}';
-    if (typeof value === 'string') {
-      return value.length > MAX_VALUE_LENGTH 
-        ? value.slice(0, MAX_VALUE_LENGTH) + '…' 
-        : value;
-    }
-    return String(value);
-  }
-
-  // Get example fields with values from element
-  function getExampleFields(el: TimelineElement): string[] {
-    const example = (el as any).example;
-    if (!example || typeof example !== 'object') return [];
-    return Object.entries(example).map(([key, value]) => {
-      return `${key}: ${formatValue(value)}`;
-    });
-  }
 
   // Calculate lane Y positions
   // Order: Actors (top) → Commands/States (middle) → Events (bottom)
@@ -183,6 +141,34 @@
       return LANES_TOP + (actorLaneCount + 1 + laneIndex) * LANE_HEIGHT + LANE_HEIGHT / 2;
     }
   }
+
+  /** Lines between the cards of what is selected and what it is connected with */
+  let lines = $derived.by(() => {
+    if (!selectedElement || !selected) return [];
+    const places = new Map(
+      tickColumns.flatMap(({ start, items }) =>
+        items.map(({ id, place, position, laneIndex }) => [
+          id,
+          { x: (start + place + 0.5) * TICK_WIDTH, y: getLaneY(position, laneIndex), z: 0 },
+        ])
+      )
+    );
+    const known = connections.filter(
+      ({ from, to }) => (from === selected!.id || to === selected!.id) && places.has(from) && places.has(to)
+    );
+    const ways = known.map(({ from, to }) => ({ from: places.get(from)!, to: places.get(to)! }));
+    // Along the border of the lane that a line leads to, on the side where it comes from
+    const border = ({ from, to }: Way) => to.y + (Math.sign(from.y - to.y) * LANE_HEIGHT) / 2;
+    const room = {
+      width: BOX_WIDTH,
+      height: BOX_HEIGHT,
+      gap: TICK_WIDTH - BOX_WIDTH,
+      spacing: 4 * zoomLevel,
+      free: (LANE_HEIGHT - BOX_HEIGHT) / 2 - 2,
+    };
+    const routes = findRoutes(ways, border, room, 9);
+    return known.map(({ from, to, type }, i) => ({ key: `${from} ${to}`, type, path: toSvgPath(routes[i]) }));
+  });
 
   // Total height
   let totalHeight = $derived(
@@ -289,9 +275,11 @@
     zoomTo(Math.floor(Math.min(1, height, width >= 0.6 ? width : 1) * 100) / 100);
   }
 
-  function goTo({ id, element }: TimelineItem) {
-    selectElement(id, element);
-    scrollToTick(element.tick, true);
+  function select(item: TimelineItem) {
+    goTo(item, () => {
+      selectElement(item.id, item.element);
+      scrollToTick(item.element.tick, true);
+    });
   }
 
   function closeDetails() {
@@ -305,14 +293,14 @@
     if (!step) return;
     e.preventDefault();
     const next = timelineItems[timelineItems.findIndex(i => i.element === selectedElement) + step];
-    if (next) goTo(next);
+    if (next) select(next);
   }
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="horizontal-timeline">
-  <TimelineHeader count={timelineItems.length} countLabel="elements">
+  <TimelineHeader count={timelineItems.length} totalCount={allItems.length} countLabel="elements">
     <div class="toggle-group">
       <button class="ctrl-btn" onclick={() => zoomTo(zoomLevel - ZOOM_STEP)} title="Smaller" disabled={zoomLevel <= ZOOM_MIN}>−</button>
       <button class="ctrl-btn zoom-level" onclick={() => zoomTo(1)} title="Back to 100%">{Math.round(zoomLevel * 100)}%</button>
@@ -335,28 +323,7 @@
         </svg>
       {/if}
     </button>
-    <div class="toggle-group">
-      <button
-        class="ctrl-btn"
-        class:active={orientation === 'vertical'}
-        onclick={() => orientation = 'vertical'}
-        title="Vertical (time runs down)"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 4v16M8 16l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <button
-        class="ctrl-btn"
-        class:active={orientation === 'horizontal'}
-        onclick={() => orientation = 'horizontal'}
-        title="Horizontal (time runs right)"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 12h16M16 8l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-    </div>
+    {@render controls()}
   </TimelineHeader>
 
   <div class="ht-container">
@@ -399,7 +366,20 @@
             <div class="ht-lane-bg event" style="top: {LANES_TOP + (laneConfig.actorRoles.length + 1 + i) * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
           {/each}
 
-          <!-- Tick columns - click updates route but doesn't open panel -->
+          <svg class="ht-lines" width={placeCount * TICK_WIDTH + 50} height={totalHeight} aria-hidden="true">
+          <defs>
+            {#each ['event', 'state', 'command', 'actor'] as type}
+              <marker id="arrow-{type}" class={type} viewBox="0 0 8 8" refX="2" refY="4" markerWidth="4" markerHeight="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 z" />
+              </marker>
+            {/each}
+          </defs>
+          {#each lines as { key, type, path } (key)}
+            <path d={path} class={type} marker-end="url(#arrow-{type})" />
+          {/each}
+        </svg>
+
+        <!-- Tick columns - click updates route but doesn't open panel -->
           {#each tickColumns as { tick, start, width, items } (tick)}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -468,22 +448,7 @@
     </div>
     <!-- What is selected, next to the timeline. On a phone in front of it -->
     {#if selectedElement}
-      <aside class="ht-detail-panel">
-        <div class="ht-detail-header">
-          <div class="ht-detail-title">
-            <span class="ht-detail-symbol {selectedElement.type}">{symbols[selectedElement.type]}</span>
-            <span class="ht-detail-name">{selectedElement.name}</span>
-            <span class="ht-detail-tick">@{selectedElement.tick}</span>
-          </div>
-          <div class="ht-detail-actions">
-            <span class="ht-esc-hint">esc</span>
-            <button class="ht-detail-close" onclick={closeDetails} title="Close (Esc)" aria-label="Close">✕</button>
-          </div>
-        </div>
-        <div class="ht-detail-content">
-          <ElementDetails element={selectedElement} items={timelineItems} onGo={goTo} />
-        </div>
-      </aside>
+      <ElementPanel element={selectedElement} items={allItems} onGo={select} onClose={closeDetails} />
     {/if}
   </div>
 </div>
@@ -594,6 +559,34 @@
   .ht-lane-bg.actor { background: rgba(107, 114, 128, 0.05); }
   .ht-lane-bg.center { background: rgba(107, 114, 128, 0.1); }
   .ht-lane-bg.event { background: rgba(249, 115, 22, 0.05); }
+
+  /* Under the cards, so that they can still be read where a line passes */
+  .ht-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .ht-lines > path {
+    fill: none;
+    stroke-width: 2.5;
+  }
+
+  .ht-lines .event { stroke: var(--text-event); }
+  .ht-lines .state { stroke: var(--text-state); }
+  .ht-lines .command { stroke: var(--text-command); }
+  .ht-lines .actor { stroke: var(--text-secondary); }
+
+  .ht-lines marker {
+    stroke: none !important;
+  }
+
+  .ht-lines marker.event { fill: var(--text-event); }
+  .ht-lines marker.state { fill: var(--text-state); }
+  .ht-lines marker.command { fill: var(--text-command); }
+  .ht-lines marker.actor { fill: var(--text-secondary); }
 
   .ht-tick-column {
     position: absolute;
@@ -750,110 +743,6 @@
     transform: scale(1.1);
     box-shadow: 0 0 0 3px var(--color-command), 0 4px 12px rgba(0, 0, 0, 0.2);
     z-index: 10;
-  }
-
-  .ht-detail-panel {
-    flex-shrink: 0;
-    width: clamp(20rem, 34vw, 40rem);
-    overflow-y: auto;
-    z-index: 21;
-    background: var(--bg-card);
-    box-shadow: 0 0 1.5rem rgba(26, 29, 38, 0.12);
-  }
-
-  @media (max-width: 900px) {
-    .ht-detail-panel {
-      position: fixed;
-      inset: 0;
-      z-index: 110;
-      width: auto;
-    }
-  }
-
-  .ht-detail-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 1.5rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-secondary);
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-
-  .ht-detail-title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    flex: 1;
-    overflow: hidden;
-  }
-
-  .ht-detail-symbol {
-    font-size: 1.1rem;
-  }
-
-  .ht-detail-symbol.event { color: var(--text-event); }
-  .ht-detail-symbol.state { color: var(--text-state); }
-  .ht-detail-symbol.command { color: var(--text-command); }
-  .ht-detail-symbol.actor { color: var(--text-secondary); }
-
-  .ht-detail-name {
-    font-weight: 600;
-    font-size: 1rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .ht-detail-tick {
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-  }
-
-  .ht-detail-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .ht-esc-hint {
-    font-size: 0.65rem;
-    color: var(--text-secondary);
-    opacity: 0.6;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  @media (max-width: 900px) {
-    .ht-esc-hint {
-      display: none;
-    }
-  }
-
-  .ht-detail-close {
-    width: 2rem;
-    height: 2rem;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 1.25rem;
-    cursor: pointer;
-    border-radius: 0.25rem;
-    transition: all 0.15s;
-  }
-
-  .ht-detail-close:hover {
-    background: var(--bg-primary);
-    color: var(--text-primary);
-  }
-
-  .ht-detail-content {
-    padding: 1rem 1.5rem;
-    overflow-x: hidden;
-    word-break: break-word;
   }
 
   .ht-wireframe-indicator {

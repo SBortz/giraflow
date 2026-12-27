@@ -134,11 +134,7 @@
 
   <!-- Mobile overlay backdrop -->
   {#if sidePanelOpen}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="panel-overlay"
-      onclick={() => sidePanelOpen = false}
-    ></div>
+    <button class="panel-overlay" onclick={() => sidePanelOpen = false} aria-label="Close the list"></button>
   {/if}
 
   <aside class="sidebar" class:open={sidePanelOpen}>
@@ -1012,6 +1008,7 @@
 
     .panel-overlay {
       display: block;
+      border: none;
       position: fixed;
       inset: 0;
       top: var(--page-header-height);

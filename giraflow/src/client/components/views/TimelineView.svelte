@@ -1,11 +1,22 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { modelStore } from "../../stores/model.svelte";
   import { isEvent, isState, isCommand, isActor } from "../../lib/types";
-  import type { Event, Actor } from "../../lib/types";
-  import { buildTimelineViewModel, type TimelineItem } from "../../lib/models";
+  import type { Orientation } from "../../lib/types";
+  import {
+    arrangeItems,
+    buildConnections,
+    buildTimelineViewModel,
+    filterItems,
+    findParts,
+    partKey,
+    type TimelineItem,
+  } from "../../lib/models";
   import ElementDetails from "../shared/ElementDetails.svelte";
   import TimelineHorizontalView from "./TimelineHorizontalView.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
+  import TimelineFilter from "../shared/TimelineFilter.svelte";
+  import OrientationToggle from "../shared/OrientationToggle.svelte";
 
   const symbols: Record<string, string> = {
     event: "●",
@@ -17,10 +28,10 @@
   // Orientation toggle: vertical (default) or horizontal
   // Restore from localStorage if available
   const savedOrientation = typeof localStorage !== 'undefined' 
-    ? localStorage.getItem('giraflow-timeline-orientation') as 'vertical' | 'horizontal' | null
+    ? localStorage.getItem('giraflow-timeline-orientation') as Orientation | null
     : null;
-  let orientation = $state<'vertical' | 'horizontal'>(savedOrientation || 'vertical');
-  let prevOrientation = $state<'vertical' | 'horizontal'>(savedOrientation || 'vertical');
+  let orientation = $state<Orientation>(savedOrientation || 'vertical');
+  let prevOrientation = $state<Orientation>(savedOrientation || 'vertical');
   
   // Wheel mode: 'zoom' (default) or 'scroll'
   const savedWheelMode = typeof localStorage !== 'undefined'
@@ -58,16 +69,8 @@
   // Mobile side panel state
   let sidePanelOpen = $state(false);
 
-  // Filter state - sets contain systems/roles to HIDE
-  let hiddenSystems = $state(new Set<string>());
-  let hiddenRoles = $state(new Set<string>());
-  let filterDropdownOpen = $state(false);
-
   // Hovered lane state for full-column highlight
   let hoveredLane = $state<{ type: 'event' | 'actor' | 'center'; index: number } | null>(null);
-
-  // Check if any filters are active
-  let hasActiveFilters = $derived(hiddenSystems.size > 0 || hiddenRoles.size > 0);
 
   // Check if lane header should be shown (multiple lanes or named lanes)
   let shouldShowLaneHeader = $derived(() => {
@@ -78,92 +81,16 @@
     return hasMultipleSystems || hasMultipleRoles || hasNamedSystem || hasNamedRole;
   });
 
-  // Toggle functions - clicking toggles visibility (visible by default)
-  function toggleSystem(system: string) {
-    if (hiddenSystems.has(system)) {
-      hiddenSystems.delete(system);
-    } else {
-      hiddenSystems.add(system);
-    }
-    hiddenSystems = new Set(hiddenSystems);
-  }
-
-  function toggleRole(role: string) {
-    if (hiddenRoles.has(role)) {
-      hiddenRoles.delete(role);
-    } else {
-      hiddenRoles.add(role);
-    }
-    hiddenRoles = new Set(hiddenRoles);
-  }
-
-  function clearAllFilters() {
-    hiddenSystems = new Set();
-    hiddenRoles = new Set();
-  }
-
-  // Close dropdown when clicking outside
-  function handleClickOutside(event: MouseEvent) {
-    const target = event.target as HTMLElement;
-    if (!target.closest('.tl-filter-dropdown')) {
-      filterDropdownOpen = false;
-    }
-  }
-
-  // Build view model from raw data
-  let viewModel = $derived(buildTimelineViewModel(modelStore.model));
+  // The filter chooses among all items, and the lanes are those that are needed then
+  let all = $derived(buildTimelineViewModel(modelStore.model));
+  let connections = $derived(buildConnections(all.items));
+  let parts = $derived(findParts(all.items));
+  let viewModel = $derived.by(() => {
+    const chosen = new Set(parts.map(partKey).filter((key) => modelStore.timelineFilter.has(key)));
+    return chosen.size > 0 ? arrangeItems(filterItems(all.items, connections, chosen)) : all;
+  });
   let timelineItems = $derived(viewModel.items);
   let laneConfig = $derived(viewModel.laneConfig);
-
-  // Filtered lane config - excludes hidden systems/roles
-  let filteredLaneConfig = $derived(() => {
-    const visibleSystems = laneConfig.eventSystems.filter(s => !hiddenSystems.has(s));
-    const visibleRoles = laneConfig.actorRoles.filter(r => !hiddenRoles.has(r));
-    const eventLaneCount = Math.max(1, visibleSystems.length);
-    const actorLaneCount = Math.max(1, visibleRoles.length);
-    return {
-      eventSystems: visibleSystems,
-      actorRoles: visibleRoles,
-      eventLaneCount,
-      actorLaneCount,
-      totalLanes: eventLaneCount + 1 + actorLaneCount, // +1 for center lane
-      laneWidth: laneConfig.laneWidth,
-    };
-  });
-
-  // Filtered items with recalculated lane indices
-  let filteredItems = $derived(
-    timelineItems
-      .filter(item => {
-        if (item.element.type === 'event') {
-          const event = item.element as Event;
-          return !hiddenSystems.has(event.system || '');
-        }
-        if (item.element.type === 'actor') {
-          const actor = item.element as Actor;
-          return !hiddenRoles.has(actor.role || '');
-        }
-        return true; // Always show commands and states
-      })
-      .map(item => {
-        // Recalculate laneIndex based on filtered lane config
-        if (item.element.type === 'event') {
-          const event = item.element as Event;
-          const system = event.system || '';
-          const newLaneIndex = filteredLaneConfig().eventSystems.indexOf(system);
-          return { ...item, laneIndex: newLaneIndex >= 0 ? newLaneIndex : 0 };
-        }
-        if (item.element.type === 'actor') {
-          const actor = item.element as Actor;
-          const role = actor.role || '';
-          const newLaneIndex = filteredLaneConfig().actorRoles.indexOf(role);
-          return { ...item, laneIndex: newLaneIndex >= 0 ? newLaneIndex : 0 };
-        }
-        return item;
-      })
-  );
-
-  let filteredCount = $derived(filteredItems.length);
 
   // As high as the longest name needs
   let laneLabelHeight = $derived(() => {
@@ -173,12 +100,12 @@
     return Math.min(9, Math.max(3, 1.5 + maxLength * 0.5));
   });
 
-  // Calculate total width for the lane area (using filtered config)
-  let totalLaneWidth = $derived(filteredLaneConfig().totalLanes * filteredLaneConfig().laneWidth);
+  // Calculate total width for the lane area
+  let totalLaneWidth = $derived(laneConfig.totalLanes * laneConfig.laneWidth);
 
-  // Calculate symbol padding based on position and lane index (using filtered config)
+  // Calculate symbol padding based on position and lane index
   function getSymbolPadding(position: string, laneIndex: number): number {
-    const config = filteredLaneConfig();
+    const config = laneConfig;
     const laneWidth = config.laneWidth;
     if (position === 'left') {
       // Events: lane 0 is outermost (leftmost), higher lanes are more to the right
@@ -192,9 +119,9 @@
     }
   }
 
-  // Generate CSS for dynamic lane backgrounds (using filtered config)
+  // Generate CSS for dynamic lane backgrounds
   function generateLaneBackgroundCSS(): string {
-    const config = filteredLaneConfig();
+    const config = laneConfig;
     const laneWidth = config.laneWidth;
     const eventLanes = config.eventLaneCount;
     const actorLanes = config.actorLaneCount;
@@ -241,7 +168,7 @@
 
   // Generate CSS for faded lane backgrounds and lines in the header area
   function generateLaneLinesFadeCSS(): string {
-    const config = filteredLaneConfig();
+    const config = laneConfig;
     const laneWidth = config.laneWidth;
     const eventLanes = config.eventLaneCount;
     const actorLanes = config.actorLaneCount;
@@ -309,10 +236,12 @@
     }
   }
 
-  function goTo({ id, element }: TimelineItem) {
+  /** @param show How this kind of the timeline goes to an item */
+  async function goTo({ id, element }: TimelineItem, show = () => scrollToDetail(id, element.tick)) {
     // It may be filtered out
-    if (!document.getElementById(id)) clearAllFilters();
-    requestAnimationFrame(() => scrollToDetail(id, element.tick));
+    if (!timelineItems.some((i) => i.id === id)) modelStore.timelineFilter = new Set();
+    await tick();
+    show();
   }
 
   /** Up and down in the list */
@@ -320,8 +249,8 @@
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const index = filteredItems.findIndex(i => i.id === activeId);
-    const next = filteredItems[Math.max(0, Math.min(filteredItems.length - 1, index + step))];
+    const index = timelineItems.findIndex(i => i.id === activeId);
+    const next = timelineItems[Math.max(0, Math.min(timelineItems.length - 1, index + step))];
     if (!next) return;
     scrollToDetail(next.id, next.element.tick);
     document.querySelector<HTMLElement>(`.tl-master-item[data-id="${next.id}"]`)?.focus({ preventScroll: true });
@@ -453,34 +382,18 @@
   });
 </script>
 
+{#snippet controls()}
+  <TimelineFilter {parts} />
+  <OrientationToggle bind:orientation />
+{/snippet}
+
 {#if orientation === 'horizontal'}
-  <TimelineHorizontalView bind:activeTick bind:orientation bind:zoomLevel bind:wheelMode />
+  <TimelineHorizontalView {viewModel} allItems={all.items} {connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
 {:else}
-<TimelineHeader sticky count={filteredCount} totalCount={viewModel.count} countLabel="elements">
-  <div class="toggle-group">
-    <button
-      class="ctrl-btn"
-      class:active={orientation === 'vertical'}
-      onclick={() => orientation = 'vertical'}
-      title="Vertical (time runs down)"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M12 4v16M8 16l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </button>
-    <button
-      class="ctrl-btn"
-      onclick={() => orientation = 'horizontal'}
-      title="Horizontal (time runs right)"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M4 12h16M16 8l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </button>
-  </div>
+<TimelineHeader sticky count={viewModel.count} totalCount={all.count} countLabel="elements">
+  {@render controls()}
 </TimelineHeader>
-<!-- svelte-ignore a11y_click_events_have_key_events -->
-<div class="timeline-master-detail" role="presentation" onclick={handleClickOutside}>
+<div class="timeline-master-detail">
   <!-- Mobile toggle button -->
   <button
     class="tl-panel-toggle"
@@ -492,11 +405,7 @@
 
   <!-- Mobile overlay backdrop -->
   {#if sidePanelOpen}
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div
-      class="tl-panel-overlay"
-      onclick={() => sidePanelOpen = false}
-    ></div>
+    <button class="tl-panel-overlay" onclick={() => sidePanelOpen = false} aria-label="Close the list"></button>
   {/if}
 
   <!-- Master: Compact timeline on the left -->
@@ -513,14 +422,14 @@
             {#if hoveredLane}
               <div
                 class="tl-lane-highlight-header {hoveredLane.type}"
-                style="left: {(hoveredLane.type === 'event' ? hoveredLane.index : hoveredLane.type === 'center' ? filteredLaneConfig().eventLaneCount : filteredLaneConfig().eventLaneCount + 1 + hoveredLane.index) * filteredLaneConfig().laneWidth}px; width: {filteredLaneConfig().laneWidth}px;"
+                style="left: {(hoveredLane.type === 'event' ? hoveredLane.index : hoveredLane.type === 'center' ? laneConfig.eventLaneCount : laneConfig.eventLaneCount + 1 + hoveredLane.index) * laneConfig.laneWidth}px; width: {laneConfig.laneWidth}px;"
               ></div>
             {/if}
-            {#each filteredLaneConfig().eventSystems as system, i}
+            {#each laneConfig.eventSystems as system, i}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <div
                 class="tl-lane-label event"
-                style="left: {i * filteredLaneConfig().laneWidth}px; width: {filteredLaneConfig().laneWidth}px;"
+                style="left: {i * laneConfig.laneWidth}px; width: {laneConfig.laneWidth}px;"
                 onmouseenter={() => hoveredLane = { type: 'event', index: i }}
                 onmouseleave={() => hoveredLane = null}
               >
@@ -534,7 +443,7 @@
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <div
               class="tl-lane-label center"
-              style="left: {filteredLaneConfig().eventLaneCount * filteredLaneConfig().laneWidth}px; width: {filteredLaneConfig().laneWidth}px;"
+              style="left: {laneConfig.eventLaneCount * laneConfig.laneWidth}px; width: {laneConfig.laneWidth}px;"
               onmouseenter={() => hoveredLane = { type: 'center' as any, index: 0 }}
               onmouseleave={() => hoveredLane = null}
             >
@@ -542,11 +451,11 @@
                 <span class="tl-lane-tooltip-name">Commands and views</span>
               </div>
             </div>
-            {#each filteredLaneConfig().actorRoles as role, i}
+            {#each laneConfig.actorRoles as role, i}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
               <div
                 class="tl-lane-label actor"
-                style="left: {(filteredLaneConfig().eventLaneCount + 1 + i) * filteredLaneConfig().laneWidth}px; width: {filteredLaneConfig().laneWidth}px;"
+                style="left: {(laneConfig.eventLaneCount + 1 + i) * laneConfig.laneWidth}px; width: {laneConfig.laneWidth}px;"
                 onmouseenter={() => hoveredLane = { type: 'actor', index: i }}
                 onmouseleave={() => hoveredLane = null}
               >
@@ -559,62 +468,6 @@
             {/each}
           </div>
           </div>
-          {#if laneConfig.eventSystems.length > 1 || laneConfig.actorRoles.length > 1}
-            <div class="tl-filter-dropdown">
-              <button
-                class="tl-filter-trigger"
-                class:has-filters={hasActiveFilters}
-                onclick={() => filterDropdownOpen = !filterDropdownOpen}
-              >
-                <span class="tl-filter-icon">⚙</span>
-                <span class="tl-filter-text">Filter</span>
-                {#if hasActiveFilters}
-                  <span class="tl-filter-badge">{hiddenSystems.size + hiddenRoles.size}</span>
-                {/if}
-              </button>
-              {#if filterDropdownOpen}
-                <div class="tl-filter-panel">
-                  {#if laneConfig.eventSystems.length > 1}
-                    <div class="tl-filter-group">
-                      <span class="tl-filter-label">Systems</span>
-                      <div class="tl-filter-chips">
-                        {#each laneConfig.eventSystems as system}
-                          <button
-                            class="tl-filter-chip event"
-                            class:hidden={hiddenSystems.has(system)}
-                            onclick={() => toggleSystem(system)}
-                          >
-                            {system || 'Default'}
-                          </button>
-                        {/each}
-                      </div>
-                    </div>
-                  {/if}
-                  {#if laneConfig.actorRoles.length > 1}
-                    <div class="tl-filter-group">
-                      <span class="tl-filter-label">Roles</span>
-                      <div class="tl-filter-chips">
-                        {#each laneConfig.actorRoles as role}
-                          <button
-                            class="tl-filter-chip actor"
-                            class:hidden={hiddenRoles.has(role)}
-                            onclick={() => toggleRole(role)}
-                          >
-                            {role || 'Default'}
-                          </button>
-                        {/each}
-                      </div>
-                    </div>
-                  {/if}
-                  {#if hasActiveFilters}
-                    <button class="tl-filter-clear" onclick={clearAllFilters}>
-                      Reset
-                    </button>
-                  {/if}
-                </div>
-              {/if}
-            </div>
-          {/if}
         </div>
       {/if}
       <div
@@ -624,11 +477,11 @@
         {#if hoveredLane}
           <div
             class="tl-lane-highlight {hoveredLane.type}"
-            style="left: {(hoveredLane.type === 'event' ? hoveredLane.index : hoveredLane.type === 'center' ? filteredLaneConfig().eventLaneCount : filteredLaneConfig().eventLaneCount + 1 + hoveredLane.index) * filteredLaneConfig().laneWidth}px; width: {filteredLaneConfig().laneWidth}px;"
+            style="left: {(hoveredLane.type === 'event' ? hoveredLane.index : hoveredLane.type === 'center' ? laneConfig.eventLaneCount : laneConfig.eventLaneCount + 1 + hoveredLane.index) * laneConfig.laneWidth}px; width: {laneConfig.laneWidth}px;"
           ></div>
         {/if}
       </div>
-      {#each filteredItems as { id, element: el, position, laneIndex } (id)}
+      {#each timelineItems as { id, element: el, position, laneIndex } (id)}
         <button
           class="tl-master-item"
           class:active={activeId === id}
@@ -653,7 +506,7 @@
 
   <!-- Detail: Continuous stream on the right -->
   <main class="timeline-detail" bind:this={detailContainer}>
-    {#each filteredItems as { id, element: el, position } (id)}
+    {#each timelineItems as { id, element: el, position } (id)}
       <section
         class="tl-detail-item tl-{position}"
         {id}
@@ -675,7 +528,7 @@
           {/if}
         </div>
         <div class="tl-detail-content">
-          <ElementDetails element={el} items={timelineItems} onGo={goTo} />
+          <ElementDetails element={el} items={all.items} onGo={(item) => goTo(item)} />
         </div>
       </section>
     {/each}
@@ -1101,172 +954,6 @@
     }
   }
 
-  /* Filter dropdown styles */
-  .tl-filter-dropdown {
-    position: relative;
-    flex-shrink: 0;
-    align-self: flex-end;
-    margin-bottom: 0.25rem;
-  }
-
-  .tl-filter-trigger {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    width: auto;
-    height: 2rem;
-    padding: 0 0.75rem;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    border-radius: 0.375rem;
-    font-size: 0.85rem;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.15s;
-    color: var(--text-secondary);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    box-sizing: content-box;
-  }
-
-  .tl-filter-trigger:hover {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-  }
-
-  .tl-filter-icon {
-    font-size: 0.85rem;
-  }
-
-  .tl-filter-text {
-    font-size: 0.75rem;
-    font-weight: 500;
-  }
-
-  .tl-filter-trigger.has-filters {
-    border-color: var(--text-command);
-    color: var(--text-command);
-  }
-
-  .tl-filter-badge {
-    position: absolute;
-    top: -0.35rem;
-    right: -0.35rem;
-    background: var(--text-command);
-    color: white;
-    font-size: 0.55rem;
-    min-width: 1rem;
-    height: 1rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 0.25rem;
-    border-radius: 0.5rem;
-    font-weight: 600;
-  }
-
-  .tl-filter-panel {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    margin-top: 0.25rem;
-    min-width: 10rem;
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: 0.375rem;
-    box-shadow: var(--shadow-card);
-    z-index: 100;
-    padding: 0.5rem;
-  }
-
-  .tl-filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .tl-filter-group + .tl-filter-group {
-    margin-top: 0.5rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--border);
-  }
-
-  .tl-filter-label {
-    font-size: 0.6rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    text-transform: uppercase;
-    letter-spacing: 0.025em;
-  }
-
-  .tl-filter-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-  }
-
-  .tl-filter-chip {
-    padding: 0.25rem 0.5rem;
-    border-radius: 1rem;
-    font-size: 0.7rem;
-    font-family: inherit;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.15s;
-    border: 1px solid transparent;
-  }
-
-  .tl-filter-chip.event {
-    background: rgba(249, 115, 22, 0.15);
-    color: var(--text-event);
-    border-color: rgba(249, 115, 22, 0.3);
-  }
-
-  .tl-filter-chip.event:hover {
-    background: rgba(249, 115, 22, 0.25);
-  }
-
-  .tl-filter-chip.actor {
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    border-color: var(--border);
-  }
-
-  .tl-filter-chip.actor:hover {
-    background: var(--bg-secondary);
-  }
-
-  .tl-filter-chip.hidden {
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    border-color: var(--border);
-    opacity: 0.6;
-    text-decoration: line-through;
-  }
-
-  .tl-filter-chip.hidden:hover {
-    opacity: 0.8;
-  }
-
-  .tl-filter-clear {
-    margin-top: 0.5rem;
-    padding: 0.3rem 0.5rem;
-    border: 1px solid var(--border);
-    border-radius: 0.25rem;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 0.65rem;
-    font-family: inherit;
-    cursor: pointer;
-    transition: all 0.15s;
-    align-self: flex-start;
-  }
-
-  .tl-filter-clear:hover {
-    border-color: var(--text-secondary);
-    color: var(--text-primary);
-  }
-
   /* Mobile panel toggle button - hidden by default on desktop */
   .tl-panel-toggle {
     display: none;
@@ -1279,16 +966,6 @@
 
   /* Mobile responsive styles */
   @media (max-width: 900px) {
-    .tl-filter-text {
-      display: none;
-    }
-
-    .tl-filter-trigger {
-      width: 1.75rem;
-      height: 1.75rem;
-      padding: 0;
-    }
-
     .timeline-master {
       position: fixed;
       left: 0;
@@ -1312,6 +989,7 @@
 
     .tl-panel-overlay {
       display: block;
+      border: none;
       position: fixed;
       inset: 0;
       top: calc(var(--page-header-height) + 45px);
