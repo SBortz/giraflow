@@ -18,6 +18,8 @@ const TYPES = ['event', 'state', 'actor', 'command'];
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const objects = (value: unknown) => (Array.isArray(value) ? value.filter(isObject) : []);
+const strings = (value: unknown) =>
+  Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
 const text = (value: unknown, otherwise: string) =>
   typeof value === 'string' && value !== '' ? value : otherwise;
 
@@ -41,10 +43,11 @@ export function readModel(content: string): ReadModel {
         ...element,
         name: text(element.name, '(no name)'),
         tick: typeof element.tick === 'number' ? element.tick : 0,
+        ...('attachments' in element && { attachments: objects(element.attachments) }),
+        ...('wireframes' in element && { wireframes: strings(element.wireframes) }),
       };
       if (element.type === 'state') {
-        const sourcedFrom = Array.isArray(element.sourcedFrom) ? element.sourcedFrom : [];
-        return { ...common, sourcedFrom: sourcedFrom.filter(name => typeof name === 'string') };
+        return { ...common, sourcedFrom: strings(element.sourcedFrom) };
       }
       if (element.type === 'actor') return { ...common, readsView: element.readsView ?? '' };
       return common;

@@ -10,11 +10,7 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { readModel } from '../shared/read-model.js';
-import {
-  buildSliceViewModel,
-  exportSlicesToJson,
-  type SliceViewModel,
-} from '../shared/slice-builder.js';
+import { buildSliceViewModel, exportSlicesToJson } from '../shared/slice-builder.js';
 import type { GiraflowModel } from '../shared/types.js';
 
 const EXTENSION = '.giraflow.json';
@@ -237,16 +233,16 @@ export class Workspace {
     const { model, error } = readModel(raw);
     // While somebody is typing in another editor, the last good state stays visible
     this.current = { watchedFile, raw, version, model: model ?? before?.model ?? null, error };
-    if (model) this.writeSlices(buildSliceViewModel(model));
+    if (model) this.writeSlices(model);
     return true;
   }
 
-  private writeSlices({ slices }: SliceViewModel): void {
+  private writeSlices(model: GiraflowModel): void {
     const folder = this.assetFolder;
     if (!folder) return;
     const file = path.join(folder, 'slices.json');
-    const content = exportSlicesToJson(slices);
     try {
+      const content = exportSlicesToJson(buildSliceViewModel(model).slices);
       if (fs.existsSync(file) && fs.readFileSync(file, 'utf-8') === content) return;
       fs.mkdirSync(folder, { recursive: true });
       fs.writeFileSync(file, content);

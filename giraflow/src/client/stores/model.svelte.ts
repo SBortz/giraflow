@@ -121,8 +121,12 @@ class ModelStore {
     this.error = error;
     // While somebody is typing, the last good state stays visible
     if (!model) return;
-    this.model = model;
-    this.slices = buildSliceViewModel(model);
+    try {
+      this.slices = buildSliceViewModel(model);
+      this.model = model;
+    } catch (error) {
+      this.error = message(error);
+    }
   }
 
   /** Before another model replaces this one */

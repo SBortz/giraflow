@@ -1,3 +1,4 @@
+import * as fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { readModel } from '../src/shared/read-model.js';
 import { buildSliceViewModel } from '../src/shared/slice-builder.js';
@@ -41,6 +42,29 @@ describe('readModel', () => {
       { name: 'S', type: 'state', scenarios: [{ name: '(no name)', steps: [] }] },
     ]);
     expect(() => buildSliceViewModel(model!)).not.toThrow();
+  });
+
+  it('copes with a wrong value in any place', () => {
+    const example = fs.readFileSync('../example-giraflows/coloring-wishlist.giraflow.json', 'utf-8');
+    const wrong = [undefined, null, 5, 'text', [], {}, [null], [5]];
+    const spoil = (place: any) => {
+      for (const key of Object.keys(place)) {
+        const right = place[key];
+        for (const value of wrong) {
+          place[key] = value;
+          const { model, error } = readModel(JSON.stringify(root));
+          if (model) buildSliceViewModel(model);
+          else expect(error).toBeTruthy();
+        }
+        place[key] = right;
+        // The first two of a list are enough
+        if (typeof right === 'object' && right !== null && (!Array.isArray(place) || Number(key) < 2)) spoil(right);
+      }
+    };
+    const root = JSON.parse(example);
+    root.timeline = root.timeline.filter((el: any, i: number, all: any[]) => all.findIndex(o => o.type === el.type) === i);
+    root.timeline[0].attachments = [{ type: 'note', label: 'a', content: 'b' }];
+    spoil(root);
   });
 
   it('keeps everything it does not know', () => {
