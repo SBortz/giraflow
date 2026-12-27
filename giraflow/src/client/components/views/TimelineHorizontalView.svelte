@@ -2,8 +2,10 @@
   import { onMount, type Snippet } from 'svelte';
   import { isActor } from "../../lib/types";
   import type { TimelineElement } from "../../lib/types";
-  import type { Connection, TimelineItem, TimelineViewModel } from "../../lib/models";
-  import ElementDetails from "../shared/ElementDetails.svelte";
+  import { buildColumns, type Connection, type TimelineItem, type TimelineViewModel } from "../../lib/models";
+  import { getExampleFields } from "../../lib/card-text";
+  import { findRoutes, toSvgPath, type Way } from "../../lib/routes";
+  import ElementPanel from "../shared/ElementPanel.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
 
   // Props
@@ -108,44 +110,14 @@
     }
   }
 
-  // Group items by tick. Elements in the same lane stand side by side, so a tick can be several places wide
-  let tickColumns = $derived.by(() => {
-    const tickMap = new Map<number, typeof timelineItems>();
-    for (const item of timelineItems) {
-      const tick = item.element.tick;
-      if (!tickMap.has(tick)) {
-        tickMap.set(tick, []);
-      }
-      tickMap.get(tick)!.push(item);
-    }
-    let start = 0;
-    return Array.from(tickMap.entries(), ([tick, items]) => {
-      const perLane = new Map<string, number>();
-      const placed = items.map(item => {
-        const lane = `${item.position}-${item.laneIndex}`;
-        const place = perLane.get(lane) ?? 0;
-        perLane.set(lane, place + 1);
-        return { ...item, place, lane };
-      });
-      const width = Math.max(...perLane.values());
-      const column = {
-        tick,
-        start,
-        width,
-        // Lanes with fewer elements are centered
-        items: placed.map(item => ({ ...item, place: item.place + (width - perLane.get(item.lane)!) / 2 })),
-      };
-      start += width;
-      return column;
-    });
-  });
+  let tickColumns = $derived(buildColumns(timelineItems));
   let placeCount = $derived(tickColumns.reduce((sum, column) => sum + column.width, 0));
 
   // Layout — scaled by zoom
   const LABEL_WIDTH = 28;
   const LANES_TOP = 24; // Space above lanes for tick labels
-  const BASE_TICK_WIDTH = 200;
-  const BASE_LANE_HEIGHT = 100;
+  const BASE_TICK_WIDTH = 224; // With room for lines between the cards
+  const BASE_LANE_HEIGHT = 104;
   const BASE_BOX_WIDTH = 180;
   const BASE_BOX_HEIGHT = 84;
 
@@ -154,30 +126,6 @@
   let BOX_WIDTH = $derived(Math.round(BASE_BOX_WIDTH * zoomLevel));
   let BOX_HEIGHT = $derived(Math.round(BASE_BOX_HEIGHT * zoomLevel));
   const MAX_FIELDS = 3;
-  const MAX_VALUE_LENGTH = 15;
-
-  // Format a value for display
-  function formatValue(value: any): string {
-    if (value === null) return 'null';
-    if (value === undefined) return 'undefined';
-    if (Array.isArray(value)) return `[${value.length}]`;
-    if (typeof value === 'object') return '{...}';
-    if (typeof value === 'string') {
-      return value.length > MAX_VALUE_LENGTH 
-        ? value.slice(0, MAX_VALUE_LENGTH) + '…' 
-        : value;
-    }
-    return String(value);
-  }
-
-  // Get example fields with values from element
-  function getExampleFields(el: TimelineElement): string[] {
-    const example = (el as any).example;
-    if (!example || typeof example !== 'object') return [];
-    return Object.entries(example).map(([key, value]) => {
-      return `${key}: ${formatValue(value)}`;
-    });
-  }
 
   // Calculate lane Y positions
   // Order: Actors (top) → Commands/States (middle) → Events (bottom)
@@ -201,28 +149,26 @@
       tickColumns.flatMap(({ start, items }) =>
         items.map(({ id, place, position, laneIndex }) => [
           id,
-          { x: (start + place + 0.5) * TICK_WIDTH, y: getLaneY(position, laneIndex) },
+          { x: (start + place + 0.5) * TICK_WIDTH, y: getLaneY(position, laneIndex), z: 0 },
         ])
       )
     );
-    return connections
-      .filter(({ from, to }) => from === selected!.id || to === selected!.id)
-      .flatMap(({ from, to, type }) => {
-        const [a, b] = [places.get(from), places.get(to)];
-        return a && b ? [{ key: `${from} ${to}`, type, path: lineBetween(a, b) }] : [];
-      });
+    const known = connections.filter(
+      ({ from, to }) => (from === selected!.id || to === selected!.id) && places.has(from) && places.has(to)
+    );
+    const ways = known.map(({ from, to }) => ({ from: places.get(from)!, to: places.get(to)! }));
+    // Along the border of the lane that a line leads to, on the side where it comes from
+    const border = ({ from, to }: Way) => to.y + (Math.sign(from.y - to.y) * LANE_HEIGHT) / 2;
+    const room = {
+      width: BOX_WIDTH,
+      height: BOX_HEIGHT,
+      gap: TICK_WIDTH - BOX_WIDTH,
+      spacing: 4 * zoomLevel,
+      free: (LANE_HEIGHT - BOX_HEIGHT) / 2 - 2,
+    };
+    const routes = findRoutes(ways, border, room, 9);
+    return known.map(({ from, to, type }, i) => ({ key: `${from} ${to}`, type, path: toSvgPath(routes[i]) }));
   });
-
-  /** From the right side of a card to the left side of the other, or straight up and down in the same column */
-  function lineBetween(a: { x: number; y: number }, b: { x: number; y: number }): string {
-    if (b.x - a.x < BOX_WIDTH) {
-      const side = Math.sign(b.y - a.y) || 1;
-      return `M${a.x},${a.y + (side * BOX_HEIGHT) / 2} L${b.x},${b.y - (side * BOX_HEIGHT) / 2 - side * 6}`;
-    }
-    const [x1, x2] = [a.x + BOX_WIDTH / 2, b.x - BOX_WIDTH / 2 - 6];
-    const bend = Math.max(TICK_WIDTH / 3, Math.min((x2 - x1) / 2, TICK_WIDTH));
-    return `M${x1},${a.y} C${x1 + bend},${a.y} ${x2 - bend},${b.y} ${x2},${b.y}`;
-  }
 
   // Total height
   let totalHeight = $derived(
@@ -502,22 +448,7 @@
     </div>
     <!-- What is selected, next to the timeline. On a phone in front of it -->
     {#if selectedElement}
-      <aside class="ht-detail-panel">
-        <div class="ht-detail-header">
-          <div class="ht-detail-title">
-            <span class="ht-detail-symbol {selectedElement.type}">{symbols[selectedElement.type]}</span>
-            <span class="ht-detail-name">{selectedElement.name}</span>
-            <span class="ht-detail-tick">@{selectedElement.tick}</span>
-          </div>
-          <div class="ht-detail-actions">
-            <span class="ht-esc-hint">esc</span>
-            <button class="ht-detail-close" onclick={closeDetails} title="Close (Esc)" aria-label="Close">✕</button>
-          </div>
-        </div>
-        <div class="ht-detail-content">
-          <ElementDetails element={selectedElement} items={allItems} onGo={select} />
-        </div>
-      </aside>
+      <ElementPanel element={selectedElement} items={allItems} onGo={select} onClose={closeDetails} />
     {/if}
   </div>
 </div>
@@ -812,110 +743,6 @@
     transform: scale(1.1);
     box-shadow: 0 0 0 3px var(--color-command), 0 4px 12px rgba(0, 0, 0, 0.2);
     z-index: 10;
-  }
-
-  .ht-detail-panel {
-    flex-shrink: 0;
-    width: clamp(20rem, 34vw, 40rem);
-    overflow-y: auto;
-    z-index: 21;
-    background: var(--bg-card);
-    box-shadow: 0 0 1.5rem rgba(26, 29, 38, 0.12);
-  }
-
-  @media (max-width: 900px) {
-    .ht-detail-panel {
-      position: fixed;
-      inset: 0;
-      z-index: 110;
-      width: auto;
-    }
-  }
-
-  .ht-detail-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 1.5rem;
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-secondary);
-    position: sticky;
-    top: 0;
-    z-index: 1;
-  }
-
-  .ht-detail-title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-    flex: 1;
-    overflow: hidden;
-  }
-
-  .ht-detail-symbol {
-    font-size: 1.1rem;
-  }
-
-  .ht-detail-symbol.event { color: var(--text-event); }
-  .ht-detail-symbol.state { color: var(--text-state); }
-  .ht-detail-symbol.command { color: var(--text-command); }
-  .ht-detail-symbol.actor { color: var(--text-secondary); }
-
-  .ht-detail-name {
-    font-weight: 600;
-    font-size: 1rem;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .ht-detail-tick {
-    color: var(--text-secondary);
-    font-size: 0.85rem;
-  }
-
-  .ht-detail-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .ht-esc-hint {
-    font-size: 0.65rem;
-    color: var(--text-secondary);
-    opacity: 0.6;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-
-  @media (max-width: 900px) {
-    .ht-esc-hint {
-      display: none;
-    }
-  }
-
-  .ht-detail-close {
-    width: 2rem;
-    height: 2rem;
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 1.25rem;
-    cursor: pointer;
-    border-radius: 0.25rem;
-    transition: all 0.15s;
-  }
-
-  .ht-detail-close:hover {
-    background: var(--bg-primary);
-    color: var(--text-primary);
-  }
-
-  .ht-detail-content {
-    padding: 1rem 1.5rem;
-    overflow-x: hidden;
-    word-break: break-word;
   }
 
   .ht-wireframe-indicator {

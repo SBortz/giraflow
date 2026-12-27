@@ -120,3 +120,14 @@ it('the slices next to the examples are up to date', () => {
     expect(fs.readFileSync(`${folder}${name}/slices.json`, 'utf-8'), name).toBe(exportSlicesToJson(slices));
   }
 });
+
+it('the wireframes of the examples exist', () => {
+  const folder = '../example-giraflows/';
+  const missing = fs.readdirSync(folder).filter(f => f.endsWith('.json')).flatMap(file =>
+    readModel(fs.readFileSync(folder + file, 'utf-8')).model!.timeline
+      .flatMap(e => (e.type === 'actor' ? (e.wireframes ?? []) : []))
+      .filter(wireframe => !fs.existsSync(`${folder}${file.replace('.json', '')}/${wireframe}`))
+      .map(wireframe => `${file}: ${wireframe}`)
+  );
+  expect(missing).toEqual([]);
+});
