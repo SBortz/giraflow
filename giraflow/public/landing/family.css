@@ -195,3 +195,26 @@ footer .family a { color: var(--text); }
   .numbers span { text-align: left; }
   footer { margin-top: 72px; }
 }
+
+/* The conversation */
+.talk-hero { padding: 88px 0 0; }
+.talk { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); margin: 56px 0 14px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--surface); box-shadow: 0 24px 70px rgba(5, 9, 20, 0.55); }
+.chat { position: relative; list-style: none; padding: 24px 20px; overflow: hidden; height: 0; min-height: 100%; scroll-behavior: smooth; }
+.chat li { width: fit-content; max-width: 92%; margin-bottom: 14px; padding: 10px 14px; border-radius: 14px; background: var(--raised); font-size: 16px; line-height: 1.45; transition: opacity 0.4s, transform 0.4s; }
+.chat li.you { margin-left: auto; background: var(--accent); color: var(--ground); }
+.chat li span { display: block; margin-bottom: 2px; font-size: 12px; opacity: 0.75; }
+.chat li.later { opacity: 0; transform: translateY(8px); }
+.talk .picture { position: relative; background: #f8f9fb; }
+.talk video { display: block; width: 100%; height: auto; }
+.talk .pause { position: absolute; right: 12px; bottom: 12px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(15, 23, 42, 0.65); color: #fff; font-size: 12px; cursor: pointer; }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 40px; list-style: none; counter-reset: way; }
+.ways li { counter-increment: way; }
+.ways li::before { content: counter(way); display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 18px; border-radius: 50%; background: var(--accent); color: var(--ground); font: 700 20px/1 var(--title); }
+.ways h3 { font-size: 22px; } .ways p { margin-top: 8px; color: var(--muted); }
+.in-text { color: var(--state); }
+@media (max-width: 860px) {
+  .talk { grid-template-columns: 1fr; }
+  .talk .picture { order: -1; }
+  .chat { height: 210px; min-height: 0; }
+  .ways { grid-template-columns: 1fr; gap: 32px; }
+}

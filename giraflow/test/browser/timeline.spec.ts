@@ -110,6 +110,21 @@ test('references lead to the element, and arrow keys to the next one', async ({ 
   await expect(active).toContainText('Event1');
 });
 
+test('the card that is clicked stays in sight next to its details', async ({ page, open }) => {
+  await open({ [FILE]: text(board) });
+  await page.getByTitle(/^Horizontal/).click();
+  const area = page.locator('.ht-scroll-area');
+  await area.evaluate(el => (el.scrollLeft = 0));
+  const card = page.getByTitle('Event4 @4');
+  await card.click();
+  await expect(page.locator('.ht-detail-panel')).toContainText('Event4');
+  const isInSight = async () => {
+    const [a, b] = [(await area.boundingBox())!, (await card.boundingBox())!];
+    return b.x >= a.x && b.x + b.width <= a.x + a.width;
+  };
+  await expect.poll(isInSight).toBe(true);
+});
+
 test('Fit shows all lanes', async ({ page, open }) => {
   await open({ [FILE]: text(board) });
   await page.getByTitle(/^Horizontal/).click();

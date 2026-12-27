@@ -5,13 +5,35 @@
 # Giraflow
 
 
-A human-readable JSON format for describing event-driven systems using [Event Modeling](https://eventmodeling.org/) methodology – with a live-reloading web preview and a terminal CLI to visualize and analyze models.
+**Talk about your system. Watch it take shape.** You describe it, your AI writes the model, and Giraflow shows every change the moment it happens.
+
+The model is a human-readable JSON file that describes the system with [Event Modeling](https://eventmodeling.org/). It lives next to your code, and you can also write it by hand.
 
 **[giraflow.dev](https://giraflow.dev)** · **[Open it in the browser](https://giraflow.dev/app)** · `npm install -g giraflow`
 
 Design it with Giraflow, build it with [BoundlessDB](https://boundlessdb.dev), the sister project: an event store for TypeScript without streams.
 
-![Timeline View](docs/images/web-timeline.png)
+![The timeline in space, with the screens of the guest and the grill](docs/images/web-space.png)
+
+---
+
+## Talk to your AI
+
+```bash
+npm install -g giraflow
+giraflow copy-ai-instructions
+giraflow
+```
+
+Then say to the AI that you use anyway, in the same folder:
+
+> Read giraflow-ai-instructions.md. Then let us talk about my system, and write the model step by step.
+
+It only has to be able to edit a file. In the browser, what is new or changed lights up, and the timeline goes there. You see at once whether you were understood, and say what is wrong. `giraflow view model.giraflow.json --validate` tells both of you what does not fit together, for example a command that nobody sends.
+
+When it is done, "Story" goes through it step by step, also for people who have never read a line of code:
+
+![A step of the story: the view of the grill leads to its screen](docs/images/web-story.png)
 
 ---
 
@@ -216,7 +238,8 @@ A lightweight dev server that watches `.giraflow.json` files and provides a live
 
 ### Features
 
-- **Live Reload** – Browser refreshes automatically on file changes
+- **Live** – Every change of the file is shown at once, and what is new lights up
+- **Story** – Goes through the model step by step
 - **Views** – Timeline (vertical, horizontal and in space), Slices & Scenarios, Info
 - **Editor** – With hints: names that do not exist, commands without an event or a sender, events without an origin, results before their command
 - **Wireframes** – What an actor sees, next to the timeline
@@ -242,7 +265,7 @@ Consolidated overview showing model name, description, and tables for all elemen
 
 #### Timeline
 
-Everything in the order of time, with lanes for systems and roles: from top to bottom with all details, or from left to right as an overview.
+Everything in the order of time, with lanes for systems and roles: from top to bottom with all details, from left to right as an overview, or in space with the screens above it.
 
 ![Timeline View](docs/images/web-timeline.png)
 
