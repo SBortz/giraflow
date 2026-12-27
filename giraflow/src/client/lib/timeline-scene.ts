@@ -33,6 +33,8 @@ const LARGE_CARD: CardSize = { ...CARD, height: 2.75, lines: 8 };
 const PLACE = 4.7;
 /** The length of the arrows */
 const TIP = 0.26;
+/** So near that everything on a card can be read, with some of what is around it */
+const STORY_DISTANCE = 15;
 /** Between two lanes, for the lines */
 const BETWEEN_LANES = 1.1;
 /** Of the floor that the cards of a lane stand on */
@@ -114,7 +116,16 @@ export class TimelineScene {
   private readonly fingers = new Set<number>();
   private colors: Record<Type | 'text' | 'muted' | 'background', string>;
   private lineColors: Record<Type, string>;
-  private flight: { from: THREE.Vector3[]; to: THREE.Vector3[]; start: number } | null = null;
+  private flight: {
+    from: THREE.Vector3[];
+    to: THREE.Vector3[];
+    start: number;
+    duration: number;
+    /** The arrow that the view follows */
+    along?: THREE.Curve<THREE.Vector3>;
+  } | null = null;
+  /** Runs ahead on the arrow */
+  private guide: THREE.Mesh | null = null;
   private pulses: { mesh: THREE.Mesh; line: Line; offset: number }[] = [];
   private gliding: { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3 }[] = [];
   private glideStart = 0;
@@ -133,7 +144,9 @@ export class TimelineScene {
   /** @param onSelect With null if the click was next to all cards */
   constructor(
     private readonly container: HTMLElement,
-    private readonly onSelect: (id: string | null) => void
+    private readonly onSelect: (id: string | null) => void,
+    /** The lines are new. What is bright has to be said again */
+    private readonly onRedraw: () => void
   ) {
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue(name).trim();
@@ -318,7 +331,7 @@ export class TimelineScene {
     clearTimeout(this.redraw);
     this.redraw = setTimeout(() => {
       this.addLines();
-      this.highlight(this.highlighted.id, this.highlighted.path);
+      this.onRedraw();
     }, 60);
   }
 
@@ -417,8 +430,52 @@ export class TimelineScene {
     this.requestRender();
   }
 
+  /**
+   * One step of the story: the card comes near, everything else steps back
+   * @param along From where the view follows the arrow. Null to go there directly
+   */
+  tell(id: string, sources: string[], along: string | null): void {
+    this.highlighted = { id, path: { before: new Set(sources), after: new Set() } };
+    for (const [other, { materials, mesh }] of this.cards) {
+      setOpacity(materials, other === id ? 1 : sources.includes(other) ? 0.75 : 0.2);
+      mesh.scale.setScalar(other === id ? 1.12 : 1);
+    }
+    for (const { id: other, materials, page } of this.screens) {
+      const opacity = other === id ? 1 : sources.includes(other) ? 0.75 : 0.2;
+      setOpacity(materials, opacity);
+      page.element.style.opacity = String(opacity);
+    }
+    this.pulses.forEach(({ mesh }) => mesh.removeFromParent());
+    this.pulses = [];
+    for (const { connection, materials } of this.lines) {
+      setOpacity(materials, connection.to === id && sources.includes(connection.from) ? 1 : 0.07);
+    }
+
+    this.guide?.removeFromParent();
+    this.guide = null;
+    this.flyTo(id, STORY_DISTANCE);
+    // Higher up, because the words are at the bottom
+    if (this.flight) {
+      const [target, position] = this.flight.to;
+      const height = 2 * target.distanceTo(position) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+      const back = position.clone().sub(target).multiplyScalar(0.22);
+      position.add(back);
+      for (const point of [target, position]) point.y -= height * 0.14;
+    }
+    const line = this.lines.find(l => l.connection.from === along && l.connection.to === id);
+    if (!line || !this.flight) return;
+    this.flight = { ...this.flight, along: line.curve, duration: 1500 };
+    this.guide = new THREE.Mesh(
+      new THREE.SphereGeometry(0.17, 20, 14),
+      new THREE.MeshBasicMaterial({ color: line.materials[0].color })
+    );
+    this.guide.position.copy(line.curve.getPointAt(0));
+    this.scene.add(this.guide);
+    this.requestRender();
+  }
+
   /** Brings a card to the middle. Turns nobody around who has turned the view */
-  flyTo(id: string): void {
+  flyTo(id: string, farthest = 24): void {
     const card = this.cards.get(id);
     if (!card) return;
     const box = new THREE.Box3().setFromCenterAndSize(card.place, new THREE.Vector3(this.card.width, this.card.height, 0));
@@ -428,7 +485,7 @@ export class TimelineScene {
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const needed = Math.max(size.y, size.x / this.camera.aspect) / 2 / halfHeight;
     const offset = this.camera.position.clone().sub(this.controls.target);
-    offset.setLength(Math.max(needed, Math.min(offset.length(), 24)));
+    offset.setLength(Math.max(needed, Math.min(offset.length(), farthest)));
     this.fly(target, target.clone().add(offset));
   }
 
@@ -526,6 +583,7 @@ export class TimelineScene {
       from: [this.controls.target.clone(), this.camera.position.clone()],
       to: [target, position],
       start: performance.now(),
+      duration: 600,
     };
     this.requestRender();
   }
@@ -549,12 +607,25 @@ export class TimelineScene {
   private render(now: number): void {
     this.frame = 0;
     if (this.flight) {
-      const { from, to, start } = this.flight;
-      const t = Math.min(1, (now - start) / 600);
-      const eased = 1 - (1 - t) ** 3;
+      const { from, to, start, duration, along } = this.flight;
+      const t = Math.max(0, Math.min(1, (now - start) / duration));
+      const eased = along ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3;
       this.controls.target.lerpVectors(from[0], to[0], eased);
       this.camera.position.lerpVectors(from[1], to[1], eased);
-      if (t === 1) this.flight = null;
+      if (along && this.guide) {
+        // Along the arrow in the middle of the way, and at both ends where the view was and will be
+        const point = along.getPointAt(eased);
+        const share = Math.sin(Math.PI * t) ** 0.7 * 0.8;
+        const aside = point.clone().sub(this.controls.target).multiplyScalar(share);
+        this.controls.target.add(aside);
+        this.camera.position.add(aside);
+        this.guide.position.copy(point);
+      }
+      if (t === 1) {
+        this.flight = null;
+        this.guide?.removeFromParent();
+        this.guide = null;
+      }
       this.controls.update();
     }
     if (this.gliding.length > 0) {

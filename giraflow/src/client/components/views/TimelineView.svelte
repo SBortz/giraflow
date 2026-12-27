@@ -20,6 +20,8 @@
   import TimelineHeader from "../shared/TimelineHeader.svelte";
   import TimelineFilter from "../shared/TimelineFilter.svelte";
   import TimelineFocus from "../shared/TimelineFocus.svelte";
+  import StoryPlayer from "../shared/StoryPlayer.svelte";
+  import { tellStory } from "../../lib/story";
   import OrientationToggle from "../shared/OrientationToggle.svelte";
 
   const symbols: Record<string, string> = {
@@ -120,9 +122,32 @@
 
   let handledRequest: unknown = null;
   $effect(() => {
-    if (!wanted || orientation !== 'vertical' || wanted.request === handledRequest) return;
+    if (!wanted || storyId !== null || orientation !== 'vertical' || wanted.request === handledRequest) return;
     handledRequest = wanted.request;
     void goTo(wanted.items[0]);
+  });
+
+  /** The step that is told now. Null without a story */
+  let storyId = $state<string | null>(null);
+  let isInterrupted = $state(false);
+  let story = $derived(storyId === null ? [] : tellStory(timelineItems, focus?.connections ?? connections));
+  let storyStep = $derived(story.find((s) => s.id === storyId) ?? null);
+
+  /** From what is marked, or from the beginning */
+  function startStory() {
+    isInterrupted = false;
+    const marked = timelineItems.find((i) => i.id === (markedId ?? (orientation === 'vertical' ? activeId : null)));
+    storyId = (marked ?? timelineItems.find((i) => i.element.tick === activeTick) ?? timelineItems[0])?.id ?? null;
+  }
+  /** What is selected in the horizontal timeline or in space */
+  let markedId = $state<string | null>(null);
+
+  // The step may be gone, because somebody has changed the model or the filter
+  $effect(() => {
+    if (storyId !== null && !storyStep) storyId = null;
+  });
+  $effect(() => {
+    if (storyStep && orientation === 'vertical') scrollToDetail(storyStep.id, storyStep.element.tick);
   });
 
   // As high as the longest name needs
@@ -419,15 +444,21 @@
 </script>
 
 {#snippet controls()}
+  {#if storyId === null}
+    <button class="ctrl-btn story" onclick={startStory} title="Tells the timeline step by step, from what is marked">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l12 7-12 7z" /></svg>
+      Story
+    </button>
+  {/if}
   <TimelineFocus items={all.items} />
   {#if !focus}<TimelineFilter {parts} />{/if}
   <OrientationToggle bind:orientation />
 {/snippet}
 
 {#if orientation === 'horizontal'}
-  <TimelineHorizontalView {fresh} {wanted} {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
+  <TimelineHorizontalView {storyStep} bind:markedId {fresh} {wanted} {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
 {:else if orientation === '3d'}
-  <Timeline3dView {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {fresh} {wanted} {goTo} {controls} bind:activeTick />
+  <Timeline3dView {storyStep} bind:isInterrupted bind:markedId {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {fresh} {wanted} {goTo} {controls} bind:activeTick />
 {:else}
 <TimelineHeader sticky count={viewModel.count} totalCount={all.count} countLabel="elements">
   {@render controls()}
@@ -573,6 +604,16 @@
     {/each}
   </main>
 </div>
+{/if}
+
+{#if storyStep}
+  <StoryPlayer
+    steps={story}
+    current={storyStep.id}
+    onStep={(id) => (storyId = id)}
+    onClose={() => (storyId = null)}
+    bind:isInterrupted
+  />
 {/if}
 
 <style>

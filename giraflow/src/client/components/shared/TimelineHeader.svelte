@@ -120,6 +120,21 @@
     cursor: default;
   }
 
+  .header-controls :global(.story) {
+    gap: 0.3rem;
+    width: auto;
+    padding: 0 0.7rem 0 0.5rem;
+    background: var(--text-command);
+    border-color: var(--text-command);
+    color: white;
+  }
+
+  .header-controls :global(.story:hover) {
+    background: var(--text-command);
+    color: white;
+    opacity: 0.9;
+  }
+
   .header-controls :global(.zoom-level) {
     width: 3.25rem;
     font-size: 0.75rem;

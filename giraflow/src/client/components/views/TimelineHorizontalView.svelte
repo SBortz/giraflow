@@ -5,6 +5,7 @@
   import { buildColumns, laneRow, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from "../../lib/models";
   import { getExampleFields } from "../../lib/card-text";
   import { findRoutes, toSvgPath, type Way } from "../../lib/routes";
+  import type { StoryStep } from "../../lib/story";
   import ElementPanel from "../shared/ElementPanel.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
 
@@ -17,6 +18,9 @@
     /** What somebody else has just changed, by item */
     fresh: ReadonlyMap<string, 'new' | 'changed'>;
     wanted: Wanted | null;
+    storyStep: StoryStep | null;
+    /** What is selected here */
+    markedId: string | null;
     /** Fewer if one item is shown alone */
     shownConnections: Connection[];
     /** Shows an item, also if it is filtered out until then */
@@ -33,6 +37,8 @@
     connections,
     fresh,
     wanted,
+    storyStep,
+    markedId = $bindable(),
     shownConnections,
     goTo,
     controls,
@@ -139,7 +145,8 @@
 
   /** Lines between the cards of what is selected and what it is connected with */
   let lines = $derived.by(() => {
-    if (!selectedElement || !selected) return [];
+    const id = storyStep?.id ?? (selectedElement && selected?.id);
+    if (!id) return [];
     const places = new Map(
       tickColumns.flatMap(({ start, items }) =>
         items.map(item => [
@@ -149,7 +156,8 @@
       )
     );
     const known = shownConnections.filter(
-      ({ from, to }) => (from === selected!.id || to === selected!.id) && places.has(from) && places.has(to)
+      // The story only looks back, to not tell too much
+      ({ from, to }) => ((!storyStep && from === id) || to === id) && places.has(from) && places.has(to)
     );
     const ways = known.map(({ from, to }) => ({ from: places.get(from)!, to: places.get(to)! }));
     // Along the border of the lane that a line leads to, on the side where it comes from
@@ -277,9 +285,20 @@
     });
   }
 
+  $effect(() => {
+    markedId = selected?.id ?? null;
+  });
+
+  // The story shows its own step, and needs the room
+  $effect(() => {
+    if (!storyStep) return;
+    selected = null;
+    scrollToTick(storyStep.element.tick, true);
+  });
+
   let handledRequest: unknown = null;
   $effect(() => {
-    if (!wanted || !scrollAreaEl || wanted.request === handledRequest) return;
+    if (!wanted || storyStep || !scrollAreaEl || wanted.request === handledRequest) return;
     handledRequest = wanted.request;
     const { items: [first], isChosen } = wanted;
     // Whoever reads something is not taken away from it
@@ -410,7 +429,8 @@
               {@const fields = getExampleFields(el)}
               <button
                 class="ht-element {el.type} {fresh.has(id) ? `fresh-${fresh.get(id)}` : ''}"
-                class:selected={selectedElement === el}
+                class:selected={selectedElement === el || storyStep?.id === id}
+                class:quiet={storyStep !== null && storyStep.id !== id && !storyStep.sources.includes(id)}
                 style="
                   left: {(start + place) * TICK_WIDTH + (TICK_WIDTH - BOX_WIDTH) / 2}px;
                   top: {getLaneY(item) - BOX_HEIGHT / 2}px;
@@ -743,6 +763,10 @@
 
   .ht-actor-triggers {
     opacity: 0.85;
+  }
+
+  .ht-element.quiet {
+    opacity: 0.3;
   }
 
   .ht-element.selected {

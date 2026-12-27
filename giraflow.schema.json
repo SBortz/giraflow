@@ -206,6 +206,10 @@
           "type": "integer",
           "description": "Logical timestamp for ordering on the timeline"
         },
+        "note": {
+          "type": "string",
+          "description": "What to say about this step when the story is told. Without it, Giraflow says what is in the model"
+        },
         "producedBy": {
           "type": "string",
           "description": "Reference to the command that produced this event (format: 'CommandName-Tick')"
@@ -236,6 +240,10 @@
         "tick": {
           "type": "integer",
           "description": "Logical timestamp for ordering on the timeline"
+        },
+        "note": {
+          "type": "string",
+          "description": "What to say about this step when the story is told. Without it, Giraflow says what is in the model"
         },
         "sourcedFrom": {
           "type": "array",
@@ -277,6 +285,10 @@
           "type": "integer",
           "description": "Logical timestamp for ordering on the timeline"
         },
+        "note": {
+          "type": "string",
+          "description": "What to say about this step when the story is told. Without it, Giraflow says what is in the model"
+        },
         "readsView": {
           "oneOf": [
             { "type": "string" },
@@ -316,6 +328,10 @@
         "tick": {
           "type": "integer",
           "description": "Logical timestamp for ordering on the timeline"
+        },
+        "note": {
+          "type": "string",
+          "description": "What to say about this step when the story is told. Without it, Giraflow says what is in the model"
         },
         "example": {
           "description": "Example payload of the command"

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet, untrack } from 'svelte';
   import { buildPath, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from '../../lib/models';
+  import type { StoryStep } from '../../lib/story';
   import type { Screen, TimelineScene } from '../../lib/timeline-scene';
   import { DEVICES, type Device, deviceOf, isImage, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
@@ -16,6 +17,10 @@
     /** What somebody else has just changed, by item */
     fresh: ReadonlyMap<string, 'new' | 'changed'>;
     wanted: Wanted | null;
+    storyStep: StoryStep | null;
+    isInterrupted: boolean;
+    /** What is selected here */
+    markedId: string | null;
     /** Fewer if one item is shown alone */
     shownConnections: Connection[];
     /** Only one item is shown, with what explains it */
@@ -26,7 +31,7 @@
     activeTick: number | null;
   }
 
-  let { viewModel, allItems, connections, fresh, wanted, shownConnections, isFocused, goTo, controls, activeTick = $bindable() }: Props = $props();
+  let { viewModel, allItems, connections, fresh, wanted, storyStep, isInterrupted = $bindable(), markedId = $bindable(), shownConnections, isFocused, goTo, controls, activeTick = $bindable() }: Props = $props();
 
   let container: HTMLDivElement;
   let scene = $state.raw<TimelineScene>();
@@ -45,7 +50,7 @@
           document.fonts.load("600 16px 'JetBrains Mono'"),
           document.fonts.load("400 16px 'JetBrains Mono'"),
         ]);
-        if (!isGone) scene = new TimelineScene(container, id => choose(id));
+        if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten);
       } catch (error) {
         console.error(error);
         failure = 'This browser cannot show the timeline in space.';
@@ -65,7 +70,8 @@
     scene.show(viewModel, shownConnections, isFocused, arriving);
     const focusId = modelStore.focusId;
     untrack(() => {
-      scene!.highlight(selected?.id ?? null, path);
+      if (storyStep) scene!.tell(storyStep.id, storyStep.sources, null);
+      else scene!.highlight(selected?.id ?? null, path);
       if (isPlaced) {
         // Into the focus, to another place of the same element, or back to where it stands among the others
         if (focusId !== lastFocusId && isFocused) {
@@ -97,7 +103,7 @@
   /** Where the view went by itself. When the devices are there, it goes again, to have them in sight */
   let following: string[] = [];
   $effect(() => {
-    if (!scene || !wanted || wanted.request === handledRequest) return;
+    if (!scene || !wanted || storyStep || wanted.request === handledRequest) return;
     handledRequest = wanted.request;
     const { items, isChosen } = wanted;
     untrack(() => {
@@ -138,7 +144,8 @@
     ).then(screens => {
       if (isStale) return;
       scene?.showScreens(screens.filter(s => s !== null));
-      if (isFocused) scene?.overview();
+      if (storyStep) scene?.tell(storyStep.id, storyStep.sources, null);
+      else if (isFocused) scene?.overview();
       else if (following.length > 0) scene?.flyToAll(following);
       else if (selected) scene?.flyTo(selected.id);
       else if (!hasMoved) scene?.start();
@@ -181,7 +188,31 @@
   }
 
   $effect(() => {
-    scene?.highlight(selected?.id ?? null, path);
+    markedId = selected?.id ?? null;
+  });
+
+  function brighten() {
+    if (storyStep) scene?.tell(storyStep.id, storyStep.sources, null);
+    else scene?.highlight(selected?.id ?? null, path);
+  }
+
+  let toldId: string | null = null;
+  $effect(() => {
+    if (!scene) return;
+    if (storyStep) {
+      const before = toldId;
+      toldId = storyStep.id;
+      const { id, sources } = storyStep;
+      untrack(() => {
+        hasMoved = true;
+        selectedId = null;
+        // Pause or another picture of the same step
+        scene!.tell(id, sources, before !== null && sources.includes(before) ? before : null);
+      });
+    } else {
+      toldId = null;
+      scene.highlight(selected?.id ?? null, path);
+    }
   });
 
   function choose(id: string | null) {
@@ -233,8 +264,12 @@
         onpointerdown={() => {
           hasMoved = true;
           following = [];
+          isInterrupted = true;
         }}
-        onwheel={() => (hasMoved = true)}
+        onwheel={() => {
+          hasMoved = true;
+          isInterrupted = true;
+        }}
         bind:this={container}
         role="img"
         aria-label="The timeline in space. The arrow keys go from one element to the next"
@@ -256,7 +291,7 @@
       <p class="message">{failure}</p>
     {:else if !scene}
       <p class="message">Loading...</p>
-    {:else if !selected}
+    {:else if !selected && !storyStep}
       <p class="help">
         {matchMedia('(pointer: coarse)').matches
           ? 'Drag to move, two fingers to zoom, the cube to turn. Tap a card to follow its path'

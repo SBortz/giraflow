@@ -63,6 +63,8 @@ export interface Event {
   type: 'event';
   name: string;
   tick: number;
+  /** What to say about it when the story is told */
+  note?: string;
   producedBy?: string;
   system?: string;
   example?: unknown;
@@ -72,6 +74,8 @@ export interface StateView {
   type: 'state';
   name: string;
   tick: number;
+  /** What to say about it when the story is told */
+  note?: string;
   sourcedFrom: string[];
   example?: unknown;
   attachments?: Attachment[];
@@ -81,6 +85,8 @@ export interface Actor {
   type: 'actor';
   name: string;
   tick: number;
+  /** What to say about it when the story is told */
+  note?: string;
   /** One or more in the file, always a list here (see readModel) */
   readsView: string[];
   /** Missing if the actor only looks at the view */
@@ -93,6 +99,8 @@ export interface Command {
   type: 'command';
   name: string;
   tick: number;
+  /** What to say about it when the story is told */
+  note?: string;
   example?: unknown;
   attachments?: Attachment[];
 }
