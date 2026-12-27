@@ -43,6 +43,7 @@ export function readModel(content: string): ReadModel {
         ...element,
         name: text(element.name, '(no name)'),
         tick: typeof element.tick === 'number' ? element.tick : 0,
+        note: typeof element.note === 'string' && element.note !== '' ? element.note : undefined,
         ...('attachments' in element && { attachments: objects(element.attachments) }),
         ...('wireframes' in element && { wireframes: strings(element.wireframes) }),
       };

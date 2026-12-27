@@ -222,6 +222,10 @@ Giraflow adds a "Timeline Scenario" to every command and view by itself. Do not 
 
 `npx giraflow view [model].giraflow.json -v table --validate` checks the format and gives hints: names that do not exist, commands without an event or a sender, events without an origin, results before their command. Fix them before the implementation, or ask if it is not clear what was meant.
 
+### Notes for the Story
+
+Giraflow can tell the timeline step by step. Write a `note` for each step, one or two short sentences for somebody who does not know the system: what happens, and why it matters. Do not repeat the names and values, they are shown anyway.
+
 ---
 
 ## Phase 5: Implementation
@@ -269,7 +273,7 @@ Giraflow adds a "Timeline Scenario" to every command and view by itself. Do not 
 
 | Type | Symbol | Naming | Required Properties | Optional Properties |
 |------|--------|--------|---------------------|---------------------|
-| Event | ● | Past tense | name, tick | producedBy, system, example |
-| State | ◆ | Noun | name, tick, sourcedFrom | example, attachments, status |
-| Actor | ○ | Role | name, tick, readsView | sendsCommand (leave out if the actor only looks), wireframes, role |
-| Command | ▶ | Imperative | name, tick | example, attachments, status |
+| Event | ● | Past tense | name, tick | producedBy, system, example, note |
+| State | ◆ | Noun | name, tick, sourcedFrom | example, attachments, status, note |
+| Actor | ○ | Role | name, tick, readsView | sendsCommand (leave out if the actor only looks), wireframes, role, note |
+| Command | ▶ | Imperative | name, tick | example, attachments, status, note |

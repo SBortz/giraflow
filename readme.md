@@ -157,6 +157,14 @@ The timeline shows one course of events. Scenarios say what happens otherwise: w
 
 Giraflow adds a "Timeline Scenario" to every command and view by itself, made of the examples in the timeline.
 
+### The Story
+
+"Story" tells the timeline step by step, from the beginning or from what is marked. What it says comes from the model: *GrillBoard changes: pattiesToGrill 1 → 0.* With a `note`, a step says what you want:
+
+```json
+{ "type": "event", "name": "OrderPlaced", "tick": 30, "producedBy": "PlaceOrder-20", "note": "It has happened: this is order A." }
+```
+
 ### Wireframes
 
 An actor can show what they see: `"wireframes": ["wireframes/customer-30.html"]`. The files are HTML or pictures. For `shop.giraflow.json`, this one is `shop.giraflow/wireframes/customer-30.html`.

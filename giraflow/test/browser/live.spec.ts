@@ -72,6 +72,7 @@ test('own changes and another model are nothing new, a wireframe is', async ({ p
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Saved!')).toBeVisible();
   await page.getByRole('combobox').selectOption('other.giraflow.json');
+  await page.waitForTimeout(500); // nobody is as fast as a test
   await page.getByRole('combobox').selectOption(FILE);
   await page.waitForTimeout(500);
   await expect(feed).toHaveCount(0);
