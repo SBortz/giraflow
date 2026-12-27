@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount, type Snippet, untrack } from 'svelte';
   import { buildPath, type Connection, type TimelineItem, type TimelineViewModel } from '../../lib/models';
-  import type { TimelineScene } from '../../lib/timeline-scene';
+  import type { Screen, TimelineScene } from '../../lib/timeline-scene';
+  import { DEVICES, type Device, deviceOf, isImage, loadWireframe, SANDBOX, withBase } from '../../lib/wireframes';
+  import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
   import ElementPanel from '../shared/ElementPanel.svelte';
   import TimelineHeader from '../shared/TimelineHeader.svelte';
 
@@ -58,9 +60,73 @@
       scene!.start();
       const first = viewModel.items[0]?.element.tick;
       const place = viewModel.items.find(i => i.element.tick === activeTick);
-      if (place && place.element.tick !== first) scene!.flyTo(place.id);
+      if (place && place.element.tick !== first) {
+        hasMoved = true;
+        scene!.flyTo(place.id);
+      }
     });
   });
+
+  // What the actors see, also if it is not saved yet
+  $effect(() => {
+    if (!scene) return;
+    const version = wireframeReloadSignal.value;
+    const drafts = modelStore.wireframeDrafts;
+    const edited = modelStore.editedWireframes;
+    const wanted = viewModel.items.flatMap(({ id, element }) =>
+      element.type === 'actor'
+        ? (element.wireframes ?? []).map(name => ({ id, src: modelStore.getWireframePath(name) }))
+        : []
+    );
+    let isStale = false;
+    void Promise.all(
+      wanted.map(async ({ id, src }): Promise<Screen | null> => {
+        const address = version > 0 ? `${src}?_t=${version}` : src;
+        if (isImage(src)) return showImage(id, address);
+        const own = drafts.get(src)?.text ?? edited[src];
+        const text = own ?? (await loadWireframe(address).then(r => (r.status === 'there' ? r.text : undefined)));
+        if (text === undefined) return null;
+        const page = document.createElement('iframe');
+        page.setAttribute('sandbox', SANDBOX);
+        page.loading = 'lazy';
+        if (own === undefined) page.src = address;
+        else page.srcdoc = withBase(own, src);
+        return { id, device: deviceOf(text) ?? 'desktop', element: framed(page) };
+      })
+    ).then(screens => {
+      if (isStale) return;
+      scene?.showScreens(screens.filter(s => s !== null));
+      if (selected) scene?.flyTo(selected.id);
+      else if (!hasMoved) scene?.start();
+    });
+    return () => (isStale = true);
+  });
+
+  /** Nobody has moved anything, so the beginning can be shown again once the devices are there */
+  let hasMoved = false;
+
+  function framed(content: HTMLElement): HTMLElement {
+    Object.assign(content.style, { width: '100%', height: '100%', border: 'none', background: 'white', display: 'block' });
+    const element = document.createElement('div');
+    element.append(content);
+    return element;
+  }
+
+  async function showImage(id: string, address: string): Promise<Screen | null> {
+    const image = new Image();
+    image.src = address;
+    image.style.objectFit = 'contain';
+    try {
+      await image.decode();
+    } catch {
+      return null;
+    }
+    const shape = image.naturalWidth / image.naturalHeight;
+    const distance = (d: Device) => Math.abs(Math.log((DEVICES[d].width / DEVICES[d].height) / shape));
+    const devices = Object.keys(DEVICES) as Device[];
+    const device = devices.sort((a, b) => distance(a) - distance(b))[0];
+    return { id, device, element: framed(image) };
+  }
 
   $effect(() => {
     scene?.highlight(selected?.id ?? null, path);
@@ -98,12 +164,17 @@
       <button class="ctrl-btn" onclick={() => scene?.zoom(1.25)} title="Smaller">−</button>
       <button class="ctrl-btn" onclick={() => scene?.zoom(0.8)} title="Larger">+</button>
     </div>
-    <button class="ctrl-btn fit" onclick={() => scene?.overview()} title="Show everything">Fit</button>
+    <button class="ctrl-btn fit" onclick={() => {
+      hasMoved = true;
+      scene?.overview();
+    }} title="Show everything">Fit</button>
     {@render controls()}
   </TimelineHeader>
   <div class="stage">
     <div
       class="canvas"
+      onpointerdown={() => (hasMoved = true)}
+      onwheel={() => (hasMoved = true)}
       bind:this={container}
       role="img"
       aria-label="The timeline in space. The arrow keys go from one element to the next"
@@ -115,7 +186,7 @@
     {:else if !selected}
       <p class="help">
         {matchMedia('(pointer: coarse)').matches
-          ? 'Drag to move, two fingers to turn and zoom. Tap a card to follow its path'
+          ? 'Drag to move, two fingers to zoom. Tap a card to follow its path'
           : 'Drag to move, right button to turn, wheel to zoom. Click a card to follow its path'}
       </p>
     {/if}
@@ -141,7 +212,10 @@
   }
 
   .canvas {
+    position: relative;
     flex: 1;
+    min-height: 0;
+    background: var(--bg-primary);
     min-width: 0;
     overflow: hidden;
   }
@@ -149,6 +223,19 @@
   .canvas :global(canvas) {
     display: block;
     touch-action: none;
+  }
+
+  /* Below the canvas, so that the path can still be seen */
+  @media (max-width: 900px) {
+    .stage {
+      flex-direction: column;
+    }
+
+    .stage :global(.ht-detail-panel) {
+      position: static;
+      width: auto;
+      height: 45%;
+    }
   }
 
   .message,

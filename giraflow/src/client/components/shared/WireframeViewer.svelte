@@ -1,11 +1,13 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
+  import { DEVICES, deviceOf, isImage as isImageFile, loadWireframe, SANDBOX, withBase } from '../../lib/wireframes';
   import CodeEditor from '../editor/CodeEditor.svelte';
 
   const TEMPLATE = `<!DOCTYPE html>
 <html>
 <head>
+  <meta name="viewport" content="width=390">
   <script type="module" src="/lib/wired-elements.js"><\/script>
   <style>
     body { font-family: sans-serif; padding: 1rem; }
@@ -38,7 +40,7 @@
   let isEdited = $derived(modelStore.editedWireframes[src] !== undefined);
 
   let displayFilename = $derived(decodeURIComponent(src.split('/').pop() || src));
-  let isImage = $derived(/\.(png|jpe?g|gif|svg|webp)$/i.test(src));
+  let isImage = $derived(isImageFile(src));
   // Otherwise the browser would show the old one again
   let currentSrc = $derived(
     wireframeReloadSignal.value > 0 ? `${src}?_t=${wireframeReloadSignal.value}` : src
@@ -57,18 +59,8 @@
 
   async function load(address: string, edited: string | undefined) {
     if (edited !== undefined) return { status: 'there' as const, saved: edited };
-    try {
-      const res = await fetch(address);
-      const content = await res.text();
-      // Vite answers with the page of Giraflow itself if there is no such file
-      if (res.status === 404 || (res.ok && content.includes('<div id="app">'))) {
-        return { status: 'new' as const, saved: TEMPLATE };
-      }
-      if (res.ok) return { status: 'there' as const, saved: content };
-    } catch {
-      // Nobody knows whether there is such a file, so it must not look like a new one
-    }
-    return { status: 'failed' as const, saved: untrack(() => saved) };
+    const { status, text } = await loadWireframe(address);
+    return { status, saved: status === 'there' ? text : status === 'new' ? TEMPLATE : untrack(() => saved) };
   }
 
   function edit(newText: string) {
@@ -103,11 +95,28 @@
     isSaving = false;
   }
 
-  /** Text that is not in the file has no address, so what it refers to needs one */
-  function withBase(html: string): string {
-    const base = `<base href="${src}">`;
-    return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, head => head + base) : base + html;
-  }
+  /** On a phone or a tablet as large as there, or smaller if there is no room. No frame around it, to save space */
+  let chosenView = $state<'phone' | 'tablet' | 'full' | null>(null);
+  let view = $derived.by(() => {
+    const device = deviceOf(text);
+    return chosenView ?? (device && device !== 'desktop' ? device : 'full');
+  });
+  let room = $state(0);
+  let size = $derived.by(() => {
+    if (view === 'full') return null;
+    const { width, height } = DEVICES[view];
+    const scale = Math.min(1, room / width);
+    return {
+      frame: `width: ${width}px; height: ${height}px; transform: scale(${scale})`,
+      space: `width: ${width * scale}px; height: ${height * scale}px`,
+    };
+  });
+
+  const views = [
+    { id: 'phone', title: 'As on a phone', path: 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2' },
+    { id: 'tablet', title: 'As on a tablet', path: 'M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2' },
+    { id: 'full', title: 'As wide as there is room', path: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4' },
+  ] as const;
 </script>
 
 <div class="wireframe-container">
@@ -116,6 +125,17 @@
       <span class="wireframe-filename">{displayFilename}</span>
     </div>
     {#if !isImage}
+      {#if !showCode}
+        <div class="views">
+          {#each views as { id, title: name, path }}
+            <button class:active={view === id} onclick={() => (chosenView = id)} title={name} aria-label={name}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d={path} stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          {/each}
+        </div>
+      {/if}
       <label class="toggle-switch">
         <span class="toggle-label">Preview</span>
         <input type="checkbox" bind:checked={showCode} />
@@ -175,16 +195,21 @@
         {/key}
       </div>
     </div>
-  {:else if draft || isEdited}
-    <iframe {title} srcdoc={withBase(text)} sandbox="allow-scripts allow-forms" class="wireframe-iframe"
-    ></iframe>
-  {:else if status === 'new'}
+  {:else if status === 'new' && !draft}
     <p class="message">There is no such file yet. Switch to Code to create it.</p>
   {:else}
-    {#key currentSrc}
-      <iframe {title} src={currentSrc} sandbox="allow-scripts allow-forms" class="wireframe-iframe"
-      ></iframe>
-    {/key}
+    <div class="stage" bind:clientWidth={room}>
+      <div class="space" style={size?.space}>
+        {#if draft || isEdited}
+          <iframe {title} srcdoc={withBase(text, src)} sandbox={SANDBOX} class="wireframe-iframe" style={size?.frame}
+          ></iframe>
+        {:else}
+          {#key currentSrc}
+            <iframe {title} src={currentSrc} sandbox={SANDBOX} class="wireframe-iframe" style={size?.frame}></iframe>
+          {/key}
+        {/if}
+      </div>
+    </div>
   {/if}
 </div>
 
@@ -206,6 +231,7 @@
   }
 
   .wireframe-label {
+    min-width: 0;
     display: flex;
     align-items: center;
     font-size: 0.8rem;
@@ -213,6 +239,9 @@
   }
 
   .wireframe-filename {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-family: var(--font-mono, monospace);
     font-weight: 500;
   }
@@ -226,6 +255,7 @@
   }
 
   .toggle-label {
+    white-space: nowrap;
     color: var(--text-secondary, #666);
   }
 
@@ -263,7 +293,45 @@
     transform: translateX(16px);
   }
 
+  .views {
+    display: flex;
+    gap: 0.15rem;
+    margin-left: auto;
+    margin-right: 0.75rem;
+  }
+
+  .views button {
+    display: flex;
+    padding: 0.2rem;
+    border: none;
+    border-radius: 0.3rem;
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .views button.active {
+    background: var(--bg-card);
+    color: var(--text-command);
+  }
+
+  .views svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .stage {
+    background: var(--bg-secondary);
+  }
+
+  .space {
+    margin: 0 auto;
+    overflow: hidden;
+    background: white;
+  }
+
   .wireframe-iframe {
+    transform-origin: 0 0;
     width: 100%;
     height: 800px;
     border: none;

@@ -76,6 +76,7 @@ Create an HTML wireframe showing:
 - What information from the state view is displayed
 - What inputs/actions trigger the command
 - Keep it simple - use wired-elements for sketch-style UI
+- Say in the viewport what it is made for: width=390 for a phone, 768 for a tablet, 1280 for a desktop
 
 Save as [model].giraflow/wireframes/[actor]-[tick].html, next to [model].giraflow.json
 ```
@@ -86,6 +87,7 @@ Save as [model].giraflow/wireframes/[actor]-[tick].html, next to [model].giraflo
 <!DOCTYPE html>
 <html>
 <head>
+  <meta name="viewport" content="width=390">
   <script type="module" src="/lib/wired-elements.js"></script>
 </head>
 <body>

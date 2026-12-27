@@ -161,6 +161,8 @@ Giraflow adds a "Timeline Scenario" to every command and view by itself, made of
 
 An actor can show what they see: `"wireframes": ["wireframes/customer-30.html"]`. The files are HTML or pictures. For `shop.giraflow.json`, this one is `shop.giraflow/wireframes/customer-30.html`.
 
+What a wireframe is made for, it says itself: `<meta name="viewport" content="width=390">` for a phone, 768 for a tablet, 1280 for a desktop.
+
 ### Example Files
 
 The folder `example-giraflows/` has models to look at. `giraflow copy-example` copies one of them:
@@ -190,7 +192,7 @@ A lightweight dev server that watches `.giraflow.json` files and provides a live
 ### Features
 
 - **Live Reload** – Browser refreshes automatically on file changes
-- **Views** – Timeline (vertical and horizontal), Slices & Scenarios, Info
+- **Views** – Timeline (vertical, horizontal and in space), Slices & Scenarios, Info
 - **Editor** – With hints: names that do not exist, commands without an event, events without an origin, results before their command
 - **Wireframes** – What an actor sees, next to the timeline
 - **Scenario Display** – Given-When-Then scenarios for Commands and State Views

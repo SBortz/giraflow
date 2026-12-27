@@ -20,12 +20,14 @@ test('horizontal: elements with the same tick stand side by side, and lanes keep
   const area = page.locator('.ht-scroll-area');
   await area.evaluate(el => (el.scrollLeft = 2300));
 
-  const boxes = [];
   for (const name of views) {
     const element = page.getByTitle(`${name} @70`);
     await element.click({ trial: true }); // nothing covers it
-    boxes.push((await element.boundingBox())!);
   }
+  // A card grows a little under the mouse
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(200);
+  const boxes = await Promise.all(views.map(async name => (await page.getByTitle(`${name} @70`).boundingBox())!));
   expect(new Set(boxes.map(b => Math.round(b.x))).size).toBe(3);
   expect(new Set(boxes.map(b => Math.round(b.y))).size).toBe(1);
 

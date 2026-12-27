@@ -2,10 +2,12 @@
  * The timeline in space. Loaded only when somebody opens it, because three.js is large
  *
  * Time runs to the right. The lanes are above each other as in the horizontal timeline: actors at the top, one lane for
- * each role, then commands and views, and events at the bottom, one lane for each system.
+ * each role, then commands and views, and events at the bottom, one lane for each system. Above it all stand the devices
+ * with what the actors see.
  */
 
 import * as THREE from 'three';
+import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { getCardLines } from './card-text';
 import {
@@ -17,6 +19,7 @@ import {
 } from './models';
 import { type Bend, findRoutes, type Point, type Way } from './routes';
 import type { TimelineElement } from './types';
+import { type Device, DEVICES } from './wireframes';
 
 type Type = TimelineElement['type'];
 
@@ -29,6 +32,15 @@ const TIP = 0.26;
 const LANE_HEIGHT = 2.6;
 /** Of the floor that the cards of a lane stand on */
 const LANE_DEPTH = 2;
+/** Of the devices, in units of the scene. The height of the screen, and what is around it */
+const BODY: Record<Device, { screen: number; edge: number; radius: number; foot: number }> = {
+  phone: { screen: 4.4, edge: 0.09, radius: 0.26, foot: 0 },
+  tablet: { screen: 4.2, edge: 0.16, radius: 0.18, foot: 0 },
+  desktop: { screen: 2.62, edge: 0.1, radius: 0.08, foot: 0.75 },
+};
+const DEVICE_COLOR = '#1f2430';
+/** Between the cards of the highest lane and the devices */
+const ABOVE = 0.8;
 const SYMBOLS: Record<Type, string> = { event: '●', state: '◆', command: '▶', actor: '○' };
 const FONT = "'JetBrains Mono', monospace";
 /** Text gets blurry with less, but large models need too much memory with more */
@@ -45,6 +57,15 @@ interface Line {
   materials: THREE.MeshBasicMaterial[];
 }
 
+/** What an actor sees */
+export interface Screen {
+  /** Of the actor */
+  id: string;
+  device: Device;
+  /** Shows the wireframe. As large as the screen of the device in CSS pixels */
+  element: HTMLElement;
+}
+
 export interface Path {
   before: ReadonlySet<string>;
   after: ReadonlySet<string>;
@@ -56,13 +77,23 @@ export class TimelineScene {
   private readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 2000);
   private readonly controls: OrbitControls;
   private readonly sizes: ResizeObserver;
+  /** The wireframes are real pages. They are behind the canvas, which has holes where the screens are */
+  private readonly pages = new CSS3DRenderer();
+  private readonly pageScene = new THREE.Scene();
   private world = new THREE.Group();
+  private devices = new THREE.Group();
+  private screens: { id: string; body: THREE.Group; page: CSS3DObject; materials: THREE.MeshBasicMaterial[]; box: THREE.Box3 }[] = [];
   private cards = new Map<string, Card>();
   private lines: Line[] = [];
   private labels: THREE.Mesh[] = [];
   private length = 0;
   /** Of the lowest lane. The highest is at 0 */
   private bottom = 0;
+  /** With the devices */
+  private top = CARD.height / 2;
+  private highlighted: { id: string | null; path: Path } = { id: null, path: { before: new Set(), after: new Set() } };
+  /** Of all fingers that are on the screen */
+  private readonly fingers = new Set<number>();
   private colors: Record<Type | 'text' | 'muted' | 'background', string>;
   private lineColors: Record<Type, string>;
   private flight: { from: THREE.Vector3[]; to: THREE.Vector3[]; start: number } | null = null;
@@ -92,16 +123,20 @@ export class TimelineScene {
       command: color('--text-command'),
       actor: color('--text-secondary'),
     };
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    container.append(this.renderer.domElement);
-    this.scene.background = new THREE.Color(this.colors.background);
+    // Nothing in the pages can be clicked, and the keyboard does not go there
+    this.pages.domElement.inert = true;
+    Object.assign(this.pages.domElement.style, { position: 'absolute', inset: '0' });
+    Object.assign(this.renderer.domElement.style, { position: 'absolute', inset: '0' });
+    container.append(this.pages.domElement, this.renderer.domElement);
     this.scene.fog = new THREE.Fog(this.colors.background, 40, 120);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     // Along the timeline is what is needed most, so that is the simple way to drag
     this.controls.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE };
-    this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
+    // Two fingers never do exactly one thing, so turning while zooming would only be confusing
+    this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
     this.controls.zoomToCursor = true;
     this.controls.minDistance = 4;
     // From behind or below, nothing could be read
@@ -109,18 +144,33 @@ export class TimelineScene {
     this.controls.maxAzimuthAngle = 1.1;
     this.controls.minPolarAngle = 0.5;
     this.controls.maxPolarAngle = 1.75;
-    this.controls.addEventListener('change', () => this.requestRender());
+    this.controls.addEventListener('change', () => {
+      this.stayNear();
+      this.requestRender();
+    });
     this.controls.addEventListener('start', () => (this.flight = null));
 
     const canvas = this.renderer.domElement;
-    let down = { x: 0, y: 0 };
-    canvas.addEventListener('pointerdown', e => (down = { x: e.clientX, y: e.clientY }));
+    let down = { x: 0, y: 0, time: 0 };
+    /** Only one finger from the beginning to the end. The last one of two that zoomed is no tap */
+    let isSingle = false;
+    canvas.addEventListener('pointerdown', e => {
+      isSingle = this.fingers.size === 0;
+      this.fingers.add(e.pointerId);
+      down = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+    });
+    const lift = (e: PointerEvent) => this.fingers.delete(e.pointerId);
+    canvas.addEventListener('pointercancel', lift);
     canvas.addEventListener('pointerup', e => {
-      const isDrag = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5;
-      if (!isDrag && e.button === 0) this.onSelect(this.cardAt(e));
+      lift(e);
+      // A finger is never quite still, and whoever holds it down for long did not mean to tap
+      const isTouch = e.pointerType === 'touch';
+      const isDrag = Math.hypot(e.clientX - down.x, e.clientY - down.y) > (isTouch ? 14 : 5);
+      const isLong = isTouch && e.timeStamp - down.time > 600;
+      if (isSingle && !isDrag && !isLong && e.button === 0) this.onSelect(this.cardAt(e, isTouch ? 14 : 0));
     });
     canvas.addEventListener('pointermove', e => {
-      if (e.buttons === 0) canvas.style.cursor = this.cardAt(e) ? 'pointer' : 'grab';
+      if (e.buttons === 0 && e.pointerType === 'mouse') canvas.style.cursor = this.cardAt(e) ? 'pointer' : 'grab';
     });
     this.sizes = new ResizeObserver(() => this.resize());
     this.sizes.observe(container);
@@ -153,12 +203,99 @@ export class TimelineScene {
     this.requestRender();
   }
 
+  /** What the actors see, on devices above their cards. If somebody sees several, they stand behind each other */
+  showScreens(screens: Screen[]): void {
+    free(this.devices);
+    this.scene.remove(this.devices);
+    this.devices = new THREE.Group();
+    this.pageScene.clear();
+    this.screens = [];
+    this.top = CARD.height / 2;
+    const perActor = new Map<string, number>();
+    for (const screen of screens) {
+      const card = this.cards.get(screen.id)?.mesh.position;
+      if (!card) continue;
+      const nth = perActor.get(screen.id) ?? 0;
+      perActor.set(screen.id, nth + 1);
+      this.addDevice(screen, card, nth);
+    }
+    this.scene.add(this.devices);
+    this.highlight(this.highlighted.id, this.highlighted.path);
+  }
+
+  private addDevice({ id, device, element }: Screen, card: THREE.Vector3, nth: number): void {
+    const pixels = DEVICES[device];
+    const { screen, edge, radius, foot } = BODY[device];
+    const width = (screen * pixels.width) / pixels.height;
+    const depth = 0.1;
+    const body = new THREE.Group();
+    const material = new THREE.MeshBasicMaterial({ color: DEVICE_COLOR, transparent: true });
+    const side = new THREE.MeshBasicMaterial({ color: '#4a5163', transparent: true });
+    const add = (geometry: THREE.BufferGeometry, materials: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) => {
+      const mesh = new THREE.Mesh(geometry, materials);
+      mesh.position.set(x, y, z);
+      mesh.userData.id = id;
+      body.add(mesh);
+      return mesh;
+    };
+    const outline = rounded(width + 2 * edge, screen + 2 * edge, radius);
+    add(new THREE.ExtrudeGeometry(outline, { depth, bevelEnabled: false, curveSegments: 10 }), [material, side], 0, 0, -depth);
+    // Nothing is drawn here, not even the background, so the page behind the canvas can be seen
+    // The offset keeps it in front of the body also from far away
+    const hole = new THREE.MeshBasicMaterial({
+      color: 0,
+      opacity: 0,
+      blending: THREE.NoBlending,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -8,
+    });
+    add(new THREE.ShapeGeometry(rounded(width, screen, Math.max(0.01, radius - edge)), 10), hole, 0, 0, 0.004);
+    if (device === 'phone') {
+      const island = material.clone();
+      Object.assign(island, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -16 });
+      add(new THREE.ShapeGeometry(rounded(0.5, 0.13, 0.065)), island, 0, screen / 2 - 0.13, 0.008);
+    }
+    if (device === 'tablet') add(new THREE.CircleGeometry(0.025, 16), side, 0, (screen + edge) / 2, 0.004);
+    if (device === 'desktop') {
+      add(new THREE.BoxGeometry(0.5, foot, 0.06), side, 0, -(screen + foot) / 2 - edge, -depth);
+      add(new THREE.BoxGeometry(1.5, 0.06, 0.8), material, 0, -screen / 2 - edge - foot, 0);
+    }
+
+    const floor = CARD.height / 2 + ABOVE;
+    body.position.set(card.x + nth * 0.7, floor + foot + edge + screen / 2 + nth * 0.35, -nth * 1.2);
+    this.devices.add(body);
+
+    if (nth === 0) {
+      // Which card it belongs to, also if that is in a lower lane
+      const from = card.y + CARD.height / 2;
+      const stem = new THREE.Mesh(new THREE.BoxGeometry(0.03, floor - from, 0.01), side);
+      stem.position.set(card.x, (floor + from) / 2, -CARD.depth);
+      this.devices.add(stem);
+    }
+
+    Object.assign(element.style, { width: `${pixels.width}px`, height: `${pixels.height}px`, overflow: 'hidden' });
+    element.style.borderRadius = `${((radius - edge) / screen) * pixels.height}px`;
+    const page = new CSS3DObject(element);
+    page.scale.setScalar(screen / pixels.height);
+    page.position.copy(body.position);
+    this.pageScene.add(page);
+    const box = new THREE.Box3().setFromObject(body);
+    this.top = Math.max(this.top, box.max.y);
+    this.screens.push({ id, body, page, materials: [material, side], box });
+  }
+
   /** The selected card and its path stay bright, everything else steps back */
   highlight(id: string | null, path: Path): void {
+    this.highlighted = { id, path };
     const isIn = (other: string) => id === null || other === id || path.before.has(other) || path.after.has(other);
     for (const [other, { materials, mesh }] of this.cards) {
       setOpacity(materials, isIn(other) ? 1 : 0.18);
       mesh.scale.setScalar(other === id ? 1.12 : 1);
+    }
+    for (const { id: other, materials, page } of this.screens) {
+      setOpacity(materials, isIn(other) ? 1 : 0.18);
+      page.element.style.opacity = isIn(other) ? '1' : '0.18';
     }
     this.pulses.forEach(({ mesh }) => this.world.remove(mesh));
     this.pulses = [];
@@ -181,16 +318,24 @@ export class TimelineScene {
 
   /** Brings a card to the middle. Turns nobody around who has turned the view */
   flyTo(id: string): void {
-    const target = this.cards.get(id)?.mesh.position.clone();
-    if (!target) return;
+    const card = this.cards.get(id)?.mesh;
+    if (!card) return;
+    const box = new THREE.Box3().setFromObject(card);
+    for (const screen of this.screens) if (screen.id === id) box.union(screen.box);
+    const target = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3()).multiplyScalar(1.25);
+    const halfHeight = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const needed = Math.max(size.y, size.x / this.camera.aspect) / 2 / halfHeight;
     const offset = this.camera.position.clone().sub(this.controls.target);
-    offset.setLength(Math.min(offset.length(), 24));
+    offset.setLength(Math.max(needed, Math.min(offset.length(), 24)));
     this.fly(target, target.clone().add(offset));
   }
 
   /** The beginning, from a little above and from the left, so that the levels and lanes can be seen */
   start(): void {
-    this.look(0, Math.min(this.length, 5 * PLACE), false);
+    // On a phone fewer, so that they can be read
+    const places = Math.max(1, Math.min(5, Math.round(this.camera.aspect * 3)));
+    this.look(0, Math.min(this.length, places * PLACE), false);
   }
 
   /** Everything */
@@ -201,7 +346,7 @@ export class TimelineScene {
   zoom(factor: number): void {
     const { target } = this.controls;
     const offset = this.camera.position.clone().sub(target).multiplyScalar(factor);
-    offset.setLength(Math.max(this.controls.minDistance, offset.length()));
+    offset.clampLength(this.controls.minDistance, this.controls.maxDistance);
     this.fly(target.clone(), target.clone().add(offset));
   }
 
@@ -212,18 +357,19 @@ export class TimelineScene {
     this.clear();
     this.renderer.dispose();
     this.renderer.domElement.remove();
+    this.pages.domElement.remove();
   }
 
-  /** Looks at a part of the timeline, as near as possible */
-  private look(from: number, to: number, isFlight: boolean): void {
+  /** Where to look from to see a part of the timeline, as near as possible */
+  private frameOf(from: number, to: number) {
     const [xs, ys, zs] = [
       [from - CARD.width / 2, to + CARD.width / 2],
-      [this.bottom - CARD.height / 2, CARD.height / 2],
+      [this.bottom - CARD.height / 2, this.top],
       [-LANE_DEPTH / 2, LANE_DEPTH / 2],
     ];
     const corners = xs.flatMap(x => ys.flatMap(y => zs.map(z => new THREE.Vector3(x, y, z))));
     const direction = new THREE.Vector3(-0.24, 0.34, 1).normalize();
-    const target = new THREE.Vector3((from + to) / 2, this.bottom / 2, 0);
+    const target = new THREE.Vector3((from + to) / 2, (this.bottom + this.top) / 2, 0);
     const eye = this.camera.clone();
     let distance = 20;
     // What is near takes more room than what is far, so the middle and the distance are found step by step
@@ -240,7 +386,12 @@ export class TimelineScene {
         .addScaledVector(new THREE.Vector3().setFromMatrixColumn(eye.matrixWorld, 1), middle.y * halfHeight);
       distance *= Math.max(0.5, Math.min(2, Math.max(size.x / 1.88, size.y / 1.7)));
     }
-    const position = target.clone().addScaledVector(direction, distance);
+    return { target, distance, position: target.clone().addScaledVector(direction, distance) };
+  }
+
+  private look(from: number, to: number, isFlight: boolean): void {
+    const { target, distance, position } = this.frameOf(from, to);
+    this.controls.maxDistance = this.frameOf(0, this.length).distance * 1.3;
     const fog = this.scene.fog as THREE.Fog;
     fog.near = distance * 1.6;
     fog.far = distance * 5;
@@ -268,6 +419,17 @@ export class TimelineScene {
     this.requestRender();
   }
 
+  /** Whoever moves or zooms too far would see nothing any more */
+  private stayNear(): void {
+    const { target } = this.controls;
+    const inside = target.clone().clamp(
+      new THREE.Vector3(-CARD.width, this.bottom - CARD.height, -LANE_DEPTH),
+      new THREE.Vector3(this.length + CARD.width, this.top, LANE_DEPTH)
+    );
+    this.camera.position.add(inside).sub(target);
+    target.copy(inside);
+  }
+
   /** Only when something moves, so that an open page does not keep the computer busy */
   private requestRender(): void {
     if (!this.frame) this.frame = requestAnimationFrame(now => this.render(now));
@@ -290,7 +452,13 @@ export class TimelineScene {
     // The names of the lanes stay at the left edge of what can be seen
     const left = this.controls.target.x - this.visibleWidth() * 0.42;
     for (const label of this.labels) label.position.x = Math.max(-CARD.width * 0.75, left);
+    // Depth is more exact if the range is not larger than necessary
+    const distance = Math.max(1, this.camera.position.distanceTo(this.controls.target)); // 0 at the very first
+    this.camera.near = distance / 30;
+    this.camera.far = distance * 20;
+    this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
+    this.pages.render(this.pageScene, this.camera);
     if (this.flight || (this.pulses.length > 0 && !document.hidden)) this.requestRender();
   }
 
@@ -305,12 +473,14 @@ export class TimelineScene {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
+    this.pages.setSize(width, height);
     // At once, because the canvas is empty after its size has changed
     cancelAnimationFrame(this.frame);
     this.render(performance.now());
   }
 
-  private cardAt(event: PointerEvent): string | null {
+  /** @param reach How many pixels beside a card still count, because a finger is not as exact as a mouse */
+  private cardAt(event: { clientX: number; clientY: number }, reach = 0): string | null {
     const box = this.renderer.domElement.getBoundingClientRect();
     const pointer = new THREE.Vector2(
       ((event.clientX - box.left) / box.width) * 2 - 1,
@@ -318,8 +488,14 @@ export class TimelineScene {
     );
     const ray = new THREE.Raycaster();
     ray.setFromCamera(pointer, this.camera);
-    const [hit] = ray.intersectObjects([...this.cards.values()].map(c => c.mesh), false);
-    return hit ? (hit.object.userData.id as string) : null;
+    const [hit] = ray.intersectObjects([...[...this.cards.values()].map(c => c.mesh), ...this.screens.map(s => s.body)]);
+    if (hit) return hit.object.userData.id as string;
+    if (reach === 0) return null;
+    for (const [x, y] of [[reach, 0], [-reach, 0], [0, reach], [0, -reach]]) {
+      const near = this.cardAt({ clientX: event.clientX + x, clientY: event.clientY + y });
+      if (near) return near;
+    }
+    return null;
   }
 
   private addCard(item: TimelineItem, position: THREE.Vector3, resolution: number): void {
@@ -445,21 +621,38 @@ export class TimelineScene {
   }
 
   private clear(): void {
-    this.world.traverse(object => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.geometry.dispose();
-      for (const material of [object.material].flat()) {
-        material.map?.dispose();
-        material.dispose();
-      }
-    });
+    free(this.world);
     this.scene.remove(this.world);
     this.world = new THREE.Group();
     this.cards.clear();
+    this.showScreens([]);
     this.lines = [];
     this.labels = [];
     this.pulses = [];
   }
+}
+
+function free(group: THREE.Group): void {
+  group.traverse(object => {
+    if (!(object instanceof THREE.Mesh)) return;
+    object.geometry.dispose();
+    for (const material of [object.material].flat()) {
+      material.map?.dispose();
+      material.dispose();
+    }
+  });
+}
+
+/** Around the origin */
+function rounded(width: number, height: number, radius: number): THREE.Shape {
+  const [x, y] = [width / 2, height / 2];
+  const shape = new THREE.Shape();
+  shape.moveTo(-x + radius, -y);
+  shape.lineTo(x - radius, -y).absarc(x - radius, -y + radius, radius, -Math.PI / 2, 0, false);
+  shape.lineTo(x, y - radius).absarc(x - radius, y - radius, radius, 0, Math.PI / 2, false);
+  shape.lineTo(-x + radius, y).absarc(-x + radius, y - radius, radius, Math.PI / 2, Math.PI, false);
+  shape.lineTo(-x, -y + radius).absarc(-x + radius, -y + radius, radius, Math.PI, 1.5 * Math.PI, false);
+  return shape;
 }
 
 function setOpacity(materials: THREE.MeshBasicMaterial[], opacity: number): void {
