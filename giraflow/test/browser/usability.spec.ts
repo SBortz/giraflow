@@ -76,7 +76,7 @@ test('from a wish to the picture: links lead forward, and the whole way can be s
   await panel.getByRole('button', { name: /^The whole way/ }).click();
   await expect(page.getByTitle('SubmitWish @30')).toHaveCount(1);
   await expect(page.getByTitle('RejectWish @100')).toHaveCount(0);
-  await expect(page.getByTitle('DownloadImage @480')).toHaveCount(1);
+  await expect(page.getByTitle('ViewImage @440')).toHaveCount(1);
 });
 
 test('every one of several quick clicks zooms', async ({ page, open }) => {
