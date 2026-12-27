@@ -5,7 +5,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { program } from 'commander';
 import { createServer } from './server.js';
-import { createWatcher } from './watcher.js';
+import { Workspace } from './workspace.js';
 import { findGiraflowFiles, promptFileSelection } from './file-selector.js';
 import { viewCommand } from './cli/commands/view.js';
 import { createCommand } from './cli/commands/create.js';
@@ -14,6 +14,7 @@ import { copyAiInstructionsCommand } from './cli/commands/copy-ai-instructions.j
 import { copyExampleCommand } from './cli/commands/copy-example.js';
 import { generateSlicesCommand } from './cli/commands/generate-slices.js';
 import { colors } from './cli/colors.js';
+import { fail } from './cli/read-file.js';
 
 /** The version from our own package.json. It is further up from dist than from src. */
 function ownVersion(): string {
@@ -29,6 +30,12 @@ function ownVersion(): string {
   return 'unknown';
 }
 
+interface StartOptions {
+  port: string;
+  host: string;
+  open: boolean;
+}
+
 program
   .name('giraflow')
   .description('Giraflow - Live preview server and terminal visualization for .giraflow.json models')
@@ -38,8 +45,9 @@ program
 program
   .argument('[file]', 'Path to .giraflow.json file')
   .option('-p, --port <port>', 'Port to run server on', '4321')
+  .option('--host <address>', 'Let other computers reach it too, for example 0.0.0.0', 'localhost')
   .option('--no-open', 'Do not open browser automatically')
-  .action(async (file?: string, options?: { port: string; open: boolean }) => {
+  .action(async (file: string | undefined, options: StartOptions) => {
     await startServer(file, options);
   });
 
@@ -71,71 +79,67 @@ ${colors.dim('Symbol Legend:')}
   ${colors.event('● Event')}   ${colors.state('◆ State View')}   ${colors.command('▶ Command')}   ${colors.actor('○ Actor')}
 `);
 
-async function startServer(file?: string, options?: { port: string; open: boolean }): Promise<void> {
-  let filePath: string | null = file || null;
-  const port = parseInt(options?.port || '4321', 10);
-  const openBrowser = options?.open ?? true;
-  const workingDir = process.cwd();
-
-  if (isNaN(port)) {
-    console.error(`Invalid port: ${options?.port}`);
-    process.exit(1);
+async function startServer(file: string | undefined, options: StartOptions): Promise<void> {
+  const port = Number(options.port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    fail(`${options.port} is not a port. It has to be a number from 1 to 65535`);
   }
 
   // If no file specified, search for giraflow files in current directory
-  if (!filePath) {
-    const giraflowFiles = findGiraflowFiles();
-
-    if (giraflowFiles.length === 0) {
-      // No files found - start server without a file
-      filePath = null;
-    } else if (giraflowFiles.length === 1) {
-      filePath = path.resolve(giraflowFiles[0]);
-    } else {
-      filePath = await promptFileSelection(giraflowFiles);
-    }
+  let filePath: string | null = null;
+  if (file) {
+    filePath = path.resolve(file);
+    if (!fs.existsSync(filePath)) fail(`File not found: ${filePath}`);
+    if (!fs.statSync(filePath).isFile()) fail(`Not a file: ${filePath}`);
   } else {
-    // Resolve to absolute path
-    filePath = path.resolve(filePath);
+    const files = findGiraflowFiles();
+    if (files.length === 1) filePath = path.resolve(files[0]);
+    else if (files.length > 1) filePath = await promptFileSelection(files);
+  }
 
-    if (!fs.existsSync(filePath)) {
-      console.error(`Error: File not found: ${filePath}`);
-      process.exit(1);
+  const workspace = new Workspace(filePath ? path.dirname(filePath) : process.cwd());
+  if (filePath) workspace.open(filePath);
+  workspace.onChange(change => {
+    const error = change === 'model' && workspace.file?.error;
+    if (error) console.log(`  ${colors.red('✗')} ${error}`);
+    else console.log(change === 'model' ? '  ⟳ Model changed' : '  ⟳ Wireframe changed');
+  });
+
+  const server = createServer(workspace, { port, host: options.host });
+  try {
+    await server.start();
+  } catch (error: any) {
+    if (error.code === 'EADDRINUSE') {
+      fail(`Port ${port} is in use. Choose another one: giraflow --port ${port + 1}`);
     }
+    if (error.code === 'EACCES') fail(`Port ${port} is not allowed. Choose one above 1023`);
+    fail(error.message);
   }
 
-  const server = createServer({ filePath, port, workingDir });
-
-  // Only create watcher if we have a file
-  let watcher: ReturnType<typeof createWatcher> | null = null;
-  if (filePath) {
-    watcher = createWatcher({
-      filePath,
-      onModelChange: () => server.triggerReload(),
-      onWireframeChange: () => server.triggerWireframeReload(),
-    });
+  const url = `http://localhost:${port}`;
+  console.log(`\n  🦒 Giraflow`);
+  console.log(`  ────────────────────────────────`);
+  console.log(filePath ? `  Watching: ${path.basename(filePath)}` : `  No model here yet. Create one in the browser`);
+  console.log(`  Server:   ${url}`);
+  if (options.host !== 'localhost') {
+    console.log(`  Others can reach it too (${options.host}), and change the models in this folder`);
   }
+  console.log(`\n  Press Ctrl+C to stop\n`);
+  if (workspace.file?.error) console.log(`  ${colors.red('✗')} ${workspace.file.error}`);
 
   // Handle graceful shutdown
   const shutdown = () => {
     console.log('\n  Shutting down...\n');
-    watcher?.stop();
     server.stop();
     process.exit(0);
   };
-
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 
-  // Start services
-  server.start();
-  watcher?.start();
-
-  // Open browser if requested
-  if (openBrowser) {
+  if (options.open) {
     try {
       const open = (await import('open')).default;
-      await open(`http://localhost:${port}`);
+      await open(url);
     } catch {
       // Ignore if open fails
     }
@@ -143,6 +147,7 @@ async function startServer(file?: string, options?: { port: string; open: boolea
 }
 
 program.parseAsync().catch(error => {
-  console.error(colors.red('Unexpected error:'), error);
-  process.exit(1);
+  // Ctrl+C at a question
+  if (error?.name === 'ExitPromptError') process.exit(130);
+  fail(error instanceof Error ? error.message : String(error));
 });

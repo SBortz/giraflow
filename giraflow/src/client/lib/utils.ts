@@ -14,7 +14,8 @@ export function escapeHtml(str: string): string {
  * Syntax highlight JSON for display
  */
 export function syntaxHighlightJson(obj: unknown): string {
-  const json = JSON.stringify(obj, null, 2);
+  // There is no JSON for undefined, which is what a missing example is
+  const json = JSON.stringify(obj, null, 2) ?? '';
   return json.replace(
     /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g,
     (match) => {

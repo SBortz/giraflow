@@ -1,194 +1,383 @@
 import type { GiraflowModel, ViewMode, Event, StateView, Command, Actor } from '../lib/types';
-import type { SliceViewModel } from '../lib/models/slice-model';
+import { buildSliceViewModel, type SliceViewModel } from '../lib/models/slice-model';
+import { examples } from '../lib/examples';
+import { readModel } from '../../shared/read-model.js';
 
-const PUBLIC_SESSION_KEY = 'giraflow-public-session';
-
-interface PublicSession {
-  selectedExampleId: string;
-  currentExampleFolder: string | null;
-  currentRawJson: string;
-  currentView: ViewMode;
-  editedWireframes: Record<string, string>;
-  lastModified: number;
+/** What the server says about the open file */
+export interface FileState {
+  watchedFile: string;
+  availableFiles: string[];
+  raw: string;
+  /** Empty if the file is gone */
+  version: string;
+  error: string | null;
 }
 
-interface SessionGiraflow {
+/** A model of the web version. It is kept in this browser */
+export interface OwnModel {
   id: string;
   name: string;
   rawJson: string;
   editedWireframes: Record<string, string>;
+  /** The example it was made from, which has the wireframes that were not edited */
+  folder?: string | null;
 }
 
-const SESSION_GIRAFLOWS_KEY = 'giraflow-session-giraflows';
+/** Which model of the web version is open. Older versions kept the text here too */
+interface PublicSession {
+  selectedExampleId: string;
+  currentView: ViewMode;
+  currentRawJson?: string;
+  editedWireframes?: Record<string, string>;
+}
+
+const PUBLIC_SESSION_KEY = 'giraflow-public-session';
+const OWN_MODELS_KEY = 'giraflow-session-giraflows';
+
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+function readStorage<T>(key: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+async function request<T>(path: string, body?: unknown): Promise<{ status: number; data: T }> {
+  const res = await fetch(
+    path,
+    body === undefined
+      ? {}
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+  );
+  const data = await res.json();
+  if (!res.ok && data.error) throw new Error(data.error);
+  return { status: res.status, data };
+}
 
 class ModelStore {
-  model = $state<GiraflowModel | null>(null);
-  slices = $state<SliceViewModel | null>(null);
+  /** The last state of the text that could be shown */
+  model = $state.raw<GiraflowModel | null>(null);
+  slices = $state.raw<SliceViewModel | null>(null);
+  /** Why the text cannot be shown as it is */
   error = $state<string | null>(null);
-  watchedFile = $state<string>('');
-  availableFiles = $state<string[]>([]);
+  loaded = $state(false);
+  /** Another one for every model that is opened, but the same while it changes */
+  editorId = $state(0);
   view = $state<ViewMode>('timeline');
   expandAll = $state(false);
   highlightTick = $state<number | null>(null);
 
-  // Editor state
-  rawJson = $state<string>('');
   isPublicMode = $state(false);
-  jsonError = $state<string | null>(null);
 
-  // Current example folder (for wireframe paths in public mode)
-  currentExampleFolder = $state<string | null>(null);
+  /** The text in the editor. All views show it, saved or not */
+  rawJson = $state('');
 
-  // Selected example ID (for public mode session persistence)
-  selectedExampleId = $state<string>('');
+  // The file (local version)
+  watchedFile = $state('');
+  availableFiles = $state<string[]>([]);
+  savedRaw = $state('');
+  private version = '';
+  /** Deleted or renamed. Saving writes it again */
+  isGone = $state(false);
+  /** The file was changed by somebody else while there were unsaved changes here */
+  outside = $state.raw<{ raw: string; version: string } | null>(null);
+  dirty = $derived(!this.isPublicMode && this.rawJson !== this.savedRaw);
+  saving = $state(false);
+  private sentRaw: string | null = null;
+  saveError = $state<string | null>(null);
+  /** Something is wrong with the file or the connection, whatever the text says */
+  notice = $state<string | null>(null);
 
-  // Session-based giraflows (user-created, persisted in localStorage)
-  sessionGiraflows = $state<SessionGiraflow[]>([]);
+  // The web version
+  selectedExampleId = $state('');
+  ownModels = $state.raw<OwnModel[]>([]);
+  private example = $derived(examples.find(e => e.id === this.selectedExampleId));
+  private ownModel = $derived(this.ownModels.find(m => m.id === this.selectedExampleId));
 
-  // Wireframe edits (session-only, for public mode)
-  editedWireframes = $state<Map<string, string>>(new Map());
+  /** Unsaved text of wireframes by address, with what it was when the editing began */
+  wireframeDrafts = $state.raw<ReadonlyMap<string, { text: string; from: string }>>(new Map());
 
-  getEditedWireframe(src: string): string | null {
-    return this.editedWireframes.get(src) ?? null;
+  get isOwnModel(): boolean {
+    return this.ownModel !== undefined;
   }
 
-  setEditedWireframe(src: string, content: string) {
-    const newMap = new Map(this.editedWireframes);
-    newMap.set(src, content);
-    this.editedWireframes = newMap;
-    this.savePublicSession();
+  get hasUnsaved(): boolean {
+    return this.dirty || this.wireframeDrafts.size > 0;
   }
 
-  clearAllEditedWireframes() {
-    this.editedWireframes = new Map();
+  /** From the editor */
+  edit(raw: string) {
+    if (raw === this.rawJson) return;
+    this.saveError = null;
+    this.show(raw);
+    if (this.isPublicMode) this.keep({ rawJson: raw });
   }
 
-  // Public session persistence methods
-  savePublicSession() {
-    if (!this.isPublicMode) return;
-
+  private show(raw: string) {
+    this.rawJson = raw;
+    const { model, error } = readModel(raw);
+    this.error = error;
+    // While somebody is typing, the last good state stays visible
+    if (!model) return;
     try {
-      const session: PublicSession = {
-        selectedExampleId: this.selectedExampleId,
-        currentExampleFolder: this.currentExampleFolder,
-        currentRawJson: this.rawJson,
-        currentView: this.view,
-        editedWireframes: Object.fromEntries(this.editedWireframes),
-        lastModified: Date.now(),
-      };
-      localStorage.setItem(PUBLIC_SESSION_KEY, JSON.stringify(session));
-
-      // Also update the session giraflow if it's a session-based ID
-      if (this.selectedExampleId.startsWith('session-') && this.model) {
-        this.addOrUpdateSessionGiraflow(
-          this.selectedExampleId,
-          this.model.name || 'Untitled',
-          this.rawJson,
-          this.editedWireframes
-        );
-      }
-    } catch (e) {
-      console.warn('Failed to save public session to localStorage:', e);
+      this.slices = buildSliceViewModel(model);
+      this.model = model;
+    } catch (error) {
+      this.error = message(error);
     }
   }
 
-  loadPublicSession(): boolean {
-    if (!this.isPublicMode) return false;
-
-    try {
-      const stored = localStorage.getItem(PUBLIC_SESSION_KEY);
-      if (!stored) return false;
-
-      const session: PublicSession = JSON.parse(stored);
-
-      // Validate required fields exist
-      if (!session.selectedExampleId || !session.currentRawJson) {
-        return false;
-      }
-
-      // Restore state
-      this.selectedExampleId = session.selectedExampleId;
-      this.currentExampleFolder = session.currentExampleFolder;
-      this.rawJson = session.currentRawJson;
-      this.view = session.currentView || 'timeline';
-      this.editedWireframes = new Map(Object.entries(session.editedWireframes || {}));
-
-      // Parse and set the model
-      if (session.currentRawJson.trim()) {
-        try {
-          const parsed = JSON.parse(session.currentRawJson);
-          this.model = parsed as GiraflowModel;
-          this.error = null;
-        } catch (e) {
-          this.jsonError = e instanceof Error ? e.message : 'Invalid JSON';
-          return false;
-        }
-      }
-
-      return true;
-    } catch (e) {
-      console.warn('Failed to load public session from localStorage:', e);
-      return false;
-    }
+  /** Before another model replaces this one */
+  mayLeave(): boolean {
+    return !this.hasUnsaved || confirm('There are changes that are not saved. Discard them?');
   }
 
-  clearPublicSession() {
-    try {
-      localStorage.removeItem(PUBLIC_SESSION_KEY);
-    } catch (e) {
-      console.warn('Failed to clear public session:', e);
-    }
+  private forget() {
+    this.editorId++;
+    this.model = null;
+    this.slices = null;
+    this.error = null;
+    this.saveError = null;
+    this.outside = null;
+    this.wireframeDrafts = new Map();
   }
 
-  // Session giraflows management
-  saveSessionGiraflows() {
-    if (!this.isPublicMode) return;
+  // --- Local version ---
 
+  async fetchFile() {
     try {
-      localStorage.setItem(SESSION_GIRAFLOWS_KEY, JSON.stringify(this.sessionGiraflows));
-    } catch (e) {
-      console.warn('Failed to save session giraflows:', e);
+      this.receive((await request<FileState>('/api/model')).data);
+    } catch (error) {
+      this.notice = `No answer from giraflow: ${message(error)}`;
     }
+    this.loaded = true;
   }
 
-  loadSessionGiraflows() {
-    if (!this.isPublicMode) return;
-
-    try {
-      const stored = localStorage.getItem(SESSION_GIRAFLOWS_KEY);
-      if (stored) {
-        this.sessionGiraflows = JSON.parse(stored);
-      }
-    } catch (e) {
-      console.warn('Failed to load session giraflows:', e);
-      this.sessionGiraflows = [];
+  receive(file: FileState) {
+    this.availableFiles = file.availableFiles;
+    const isGone = file.watchedFile !== '' && !file.version;
+    if (file.watchedFile !== this.watchedFile) {
+      // Another window has opened another file. What is unsaved here stays here
+      if (this.hasUnsaved) return;
+      this.forget();
+      this.watchedFile = file.watchedFile;
+      this.adopt(file);
+      this.isGone = isGone;
+      this.notice = isGone ? file.error : null;
+      return;
     }
-  }
-
-  addOrUpdateSessionGiraflow(id: string, name: string, rawJson: string, editedWireframes: Map<string, string>) {
-    const existing = this.sessionGiraflows.find(s => s.id === id);
-    if (existing) {
-      existing.name = name;
-      existing.rawJson = rawJson;
-      existing.editedWireframes = Object.fromEntries(editedWireframes);
+    this.isGone = isGone;
+    this.notice = isGone ? file.error : null;
+    if (isGone) this.version = '';
+    if (file.version === this.version) return;
+    if (file.raw === this.sentRaw) {
+      // Our own change, which can arrive before the answer to it
+      this.savedRaw = file.raw;
+      this.version = file.version;
+    } else if (!this.dirty || file.raw === this.rawJson) {
+      this.adopt(file);
     } else {
-      this.sessionGiraflows = [...this.sessionGiraflows, {
-        id,
-        name,
-        rawJson,
-        editedWireframes: Object.fromEntries(editedWireframes),
-      }];
+      this.outside = file;
     }
-    this.saveSessionGiraflows();
   }
 
-  getSessionGiraflow(id: string): SessionGiraflow | undefined {
-    return this.sessionGiraflows.find(s => s.id === id);
+  private adopt({ raw, version }: { raw: string; version: string }) {
+    this.savedRaw = raw;
+    this.version = version;
+    this.outside = null;
+    if (version) this.show(raw);
+    else this.rawJson = raw;
   }
 
-  deleteSessionGiraflow(id: string) {
-    this.sessionGiraflows = this.sessionGiraflows.filter(s => s.id !== id);
-    this.saveSessionGiraflows();
+  takeOutside() {
+    if (this.outside) this.adopt(this.outside);
+  }
+
+  /** The next time it is saved, it replaces what is in the file now */
+  keepMine() {
+    if (!this.outside) return;
+    this.savedRaw = this.outside.raw;
+    this.version = this.outside.version;
+    this.outside = null;
+  }
+
+  async save() {
+    if (this.isPublicMode || this.saving || this.outside) return;
+    if (!this.dirty && !this.isGone) return;
+    const raw = this.rawJson;
+    this.saving = true;
+    this.saveError = null;
+    this.sentRaw = raw;
+    try {
+      type Result = { saved: boolean; version: string; conflict: { raw: string; version: string } };
+      const { data } = await request<Result>('/api/model', {
+        file: this.watchedFile,
+        raw,
+        basedOn: this.version,
+      });
+      if (data.saved) {
+        this.savedRaw = raw;
+        this.version = data.version;
+        this.isGone = false;
+        this.notice = null;
+      } else {
+        this.outside = data.conflict;
+      }
+    } catch (error) {
+      this.saveError = message(error);
+    }
+    this.sentRaw = null;
+    this.saving = false;
+  }
+
+  async selectFile(file: string) {
+    if (file === this.watchedFile || !this.mayLeave()) return;
+    try {
+      await request('/api/select-file', { file });
+      this.discard();
+      await this.fetchFile();
+    } catch (error) {
+      alert(message(error));
+    }
+  }
+
+  private discard() {
+    this.rawJson = this.savedRaw;
+    this.outside = null;
+    this.wireframeDrafts = new Map();
+  }
+
+  // --- Web version ---
+
+  openPublic() {
+    this.isPublicMode = true;
+    this.loaded = true;
+    this.ownModels = readStorage<OwnModel[]>(OWN_MODELS_KEY) ?? [];
+    const session = readStorage<PublicSession>(PUBLIC_SESSION_KEY);
+    this.select(session?.selectedExampleId ?? '');
+    this.view = session?.currentView ?? 'timeline';
+
+    // An edited example from an older version becomes a model of its own
+    const { currentRawJson: raw, editedWireframes = {} } = session ?? {};
+    if (raw && this.example && session?.selectedExampleId === this.example.id) {
+      const isEdited = raw !== this.rawJson || Object.keys(editedWireframes).length > 0;
+      if (isEdited) this.keep({ rawJson: raw, editedWireframes });
+      this.show(raw);
+    }
+    this.keepSession();
+
+    // Another tab has changed one of the models
+    addEventListener('storage', event => {
+      if (event.key !== OWN_MODELS_KEY) return;
+      const before = this.ownModel;
+      this.ownModels = readStorage<OwnModel[]>(OWN_MODELS_KEY) ?? [];
+      if (this.ownModel && this.ownModel.rawJson !== this.rawJson) this.show(this.ownModel.rawJson);
+      // Deleted there, but still open here: it stays until something else is opened
+      if (before && !this.ownModel) this.ownModels = [...this.ownModels, before];
+    });
+  }
+
+  /** An own model or an example. If there is no such one, the first example */
+  select(id: string) {
+    this.forget();
+    this.selectedExampleId = id;
+    if (!this.ownModel && !this.example) this.selectedExampleId = examples[0].id;
+    this.show(this.ownModel?.rawJson ?? JSON.stringify(this.example!.model, null, 2));
+    this.keepSession();
+  }
+
+  addOwnModel(name: string) {
+    const template = examples.find(e => e.id === 'empty-template')!;
+    const rawJson = JSON.stringify({ ...template.model, name, description: '' }, null, 2);
+    const id = `session-${Date.now()}`;
+    this.store(id, { id, name, rawJson, editedWireframes: {}, folder: null });
+    this.select(id);
+  }
+
+  deleteOwnModel() {
+    this.store(this.selectedExampleId, null);
+    this.select('');
+  }
+
+  /** Every change is kept at once. The examples stay as they are: whoever changes one gets a copy */
+  private keep(changes: Partial<Pick<OwnModel, 'rawJson' | 'editedWireframes'>>) {
+    const before: OwnModel = this.ownModel ?? {
+      id: `session-${Date.now()}`,
+      name: '',
+      rawJson: this.rawJson,
+      editedWireframes: {},
+      folder: this.example?.folderName ?? null,
+    };
+    const name = this.model?.name ?? (before.name || 'Untitled');
+    this.store(before.id, { ...before, ...changes, name });
+    this.selectedExampleId = before.id;
+    this.keepSession();
+  }
+
+  /** Only this one entry, because another tab may have changed the others */
+  private store(id: string, model: OwnModel | null) {
+    const all = readStorage<OwnModel[]>(OWN_MODELS_KEY) ?? [...this.ownModels];
+    const position = all.findIndex(m => m.id === id);
+    if (position >= 0) all.splice(position, 1, ...(model ? [model] : []));
+    else if (model) all.push(model);
+    this.ownModels = all;
+    this.write(OWN_MODELS_KEY, all);
+  }
+
+  private keepSession() {
+    if (!this.isPublicMode) return;
+    this.write(PUBLIC_SESSION_KEY, {
+      selectedExampleId: this.selectedExampleId,
+      currentView: this.view,
+    } satisfies PublicSession);
+  }
+
+  private write(key: string, value: unknown) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      this.saveError = 'This browser has no room to keep the changes. Download the model';
+    }
+  }
+
+  // --- Wireframes ---
+
+  /** Where the examples of the web version have their wireframes */
+  get currentExampleFolder(): string | null {
+    return this.ownModel ? (this.ownModel.folder ?? null) : (this.example?.folderName ?? null);
+  }
+
+  getWireframePath(wireframe: string): string {
+    const folder = this.isPublicMode && this.currentExampleFolder;
+    const name = wireframe.split('/').map(encodeURIComponent).join('/');
+    return folder ? `/examples/${folder}/${name}` : `/wireframes/${name}`;
+  }
+
+  get editedWireframes(): Record<string, string> {
+    return this.ownModel?.editedWireframes ?? {};
+  }
+
+  setWireframeDraft(src: string, draft: { text: string; from: string } | null) {
+    const drafts = new Map(this.wireframeDrafts);
+    if (draft) drafts.set(src, draft);
+    else drafts.delete(src);
+    this.wireframeDrafts = drafts;
+  }
+
+  /** @param isNew There is no such file yet */
+  async saveWireframe(src: string, content: string, isNew: boolean) {
+    if (this.isPublicMode) {
+      this.keep({ editedWireframes: { ...this.editedWireframes, [src]: content } });
+    } else {
+      await request('/api/wireframe', {
+        file: this.watchedFile,
+        filename: decodeURIComponent(src.slice('/wireframes/'.length)),
+        content,
+        isNew,
+      });
+    }
   }
 
   get events(): Event[] {
@@ -214,7 +403,7 @@ class ModelStore {
   setView(newView: ViewMode) {
     history.pushState({ view: newView }, '', `#${newView}`);
     this.view = newView;
-    this.savePublicSession();
+    this.keepSession();
   }
 
   navigateToTick(tick: number) {
@@ -309,82 +498,11 @@ class ModelStore {
     }
   }
 
-  updateModel(data: { model: GiraflowModel | null; error: string | null; watchedFile: string; availableFiles?: string[] }) {
-    this.model = data.model;
-    this.error = data.error;
-    this.watchedFile = data.watchedFile;
-    if (data.availableFiles) {
-      this.availableFiles = data.availableFiles;
-    }
-  }
-
-  async selectFile(fileName: string): Promise<boolean> {
-    const res = await fetch('/api/select-file', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ file: fileName }),
-    });
-    return res.ok;
-  }
-
-  async createNewFile(name: string): Promise<{ success: boolean; fileName?: string; error?: string }> {
-    const res = await fetch('/api/create-file', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }),
-    });
-    return res.json();
-  }
-
-  updateSlices(slices: SliceViewModel | null) {
-    this.slices = slices;
-  }
-
-  // Load model from JSON string (for editor)
-  loadFromJson(json: string) {
-    this.rawJson = json;
-    this.jsonError = null;
-
-    if (!json.trim()) {
-      this.model = null;
-      return;
-    }
-
-    try {
-      const parsed = JSON.parse(json);
-      this.model = parsed as GiraflowModel;
-      this.error = null;
-      this.savePublicSession();
-    } catch (e) {
-      this.jsonError = e instanceof Error ? e.message : 'Invalid JSON';
-    }
-  }
-
-  // Update raw JSON when model changes (from file watcher)
-  syncRawJsonFromModel() {
-    if (this.model) {
-      this.rawJson = JSON.stringify(this.model, null, 2);
-    }
-  }
-
-  setPublicMode(isPublic: boolean) {
-    this.isPublicMode = isPublic;
-  }
-
-  setCurrentExampleFolder(folder: string | null) {
-    this.currentExampleFolder = folder;
-  }
-
-  /**
-   * Get the URL path for a wireframe based on current mode.
-   * In public mode: /examples/{folder}/{wireframe}
-   * In local mode: /wireframes/{wireframe}
-   */
-  getWireframePath(wireframe: string): string {
-    if (this.isPublicMode && this.currentExampleFolder) {
-      return `/examples/${this.currentExampleFolder}/${wireframe}`;
-    }
-    return `/wireframes/${wireframe}`;
+  async createNewFile(name: string) {
+    if (!this.mayLeave()) return;
+    const { data } = await request<{ fileName: string }>('/api/create-file', { name });
+    this.discard();
+    await this.selectFile(data.fileName);
   }
 }
 

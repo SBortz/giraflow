@@ -11,3 +11,6 @@ public/examples/
 
 # Vercel
 .vercel
+
+# Browser tests
+test-results/

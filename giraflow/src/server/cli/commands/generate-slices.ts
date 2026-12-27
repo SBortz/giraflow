@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { buildSliceViewModel, exportSlicesToJson } from '../../../shared/slice-builder.js';
-import type { GiraflowModel } from '../../../shared/types.js';
+import { readModelFile } from '../read-file.js';
 
 export function generateSlicesCommand(): Command {
   return new Command('generate-slices')
@@ -11,14 +11,7 @@ export function generateSlicesCommand(): Command {
     .action((file: string) => {
       const filePath = path.resolve(file);
 
-      if (!fs.existsSync(filePath)) {
-        console.error(`Error: File not found: ${filePath}`);
-        process.exit(1);
-      }
-
-      const content = fs.readFileSync(filePath, 'utf-8');
-      const model = JSON.parse(content) as GiraflowModel;
-      const slices = buildSliceViewModel(model);
+      const slices = buildSliceViewModel(readModelFile(filePath));
 
       // Write to asset folder: hotel.giraflow.json → hotel.giraflow/slices.json
       const giraflowDir = filePath.replace(/\.json$/i, '');

@@ -1,19 +1,26 @@
 import { Command } from 'commander';
 import { input, select, confirm } from '@inquirer/prompts';
+import { existsSync } from 'fs';
 import { writeFile } from 'fs/promises';
 import { GiraflowModel, TimelineElement } from '../../types.js';
 import { colors } from '../colors.js';
+import { fail } from '../read-file.js';
 
 export function createCommand(): Command {
   return new Command('create')
     .description('Create a new .giraflow.json model interactively')
     .argument('[output]', 'Output file path')
-    .action(async (output?: string) => {
-      await runCreateWizard(output);
+    .option('--force', 'Replace the file if it exists')
+    .action(async (output: string | undefined, { force }: { force?: boolean }) => {
+      // Before all the questions, not after them
+      if (output && !force && existsSync(output)) {
+        fail(`${output} exists already. To replace it, use --force`);
+      }
+      await runCreateWizard(output, force);
     });
 }
 
-async function runCreateWizard(outputArg?: string): Promise<void> {
+async function runCreateWizard(outputArg?: string, force = false): Promise<void> {
   console.log(colors.bold('\nGiraflow Model Creator\n'));
 
   // 1. Model metadata
@@ -59,6 +66,7 @@ async function runCreateWizard(outputArg?: string): Promise<void> {
     outputPath = await input({
       message: 'Output file:',
       default: defaultName,
+      validate: (file) => force || !existsSync(file) || `${file} exists already`,
     });
   }
 

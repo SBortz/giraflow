@@ -1,135 +1,71 @@
 <script lang="ts">
   import { modelStore } from '../../stores/model.svelte';
-  import JsonEditor from '../editor/JsonEditor.svelte';
-  import { validateJson, type ValidationResult } from '../../lib/validation';
-  import { buildSliceViewModel } from '../../lib/models/slice-model';
+  import CodeEditor from '../editor/CodeEditor.svelte';
+  import { validateJson } from '../../lib/validation';
 
-  let validationResult = $state<ValidationResult>({ valid: true, errors: [] });
+  let validation = $derived(validateJson(modelStore.rawJson));
   let copyFeedback = $state('');
-  let isSaving = $state(false);
-  let saveError = $state<string | null>(null);
-  let saveSuccess = $state(false);
-  let hasUnsavedChanges = $state(false);
-  let originalJson = $state('');
+  let justSaved = $state(false);
 
-  // Initialize editor with current model
-  $effect(() => {
-    if (!modelStore.rawJson && modelStore.model) {
-      // Sync from existing model in local mode
-      modelStore.syncRawJsonFromModel();
-    }
-  });
-
-  // Track original JSON for unsaved changes detection
-  $effect(() => {
-    if (modelStore.rawJson && !originalJson) {
-      originalJson = modelStore.rawJson;
-    }
-  });
-
-  function handleJsonChange(newJson: string) {
-    // Validate first
-    validationResult = validateJson(newJson);
-
-    // Always update the raw JSON
-    modelStore.loadFromJson(newJson);
-
-    // Track unsaved changes
-    hasUnsavedChanges = newJson !== originalJson;
-    saveError = null;
-    saveSuccess = false;
-
-    // Rebuild slices if model is valid
-    if (modelStore.model && validationResult.valid) {
-      modelStore.updateSlices(buildSliceViewModel(modelStore.model));
-    }
-  }
-
-  async function saveModel() {
-    if (!hasUnsavedChanges || isSaving || !validationResult.valid) return;
-
-    isSaving = true;
-    saveError = null;
-    saveSuccess = false;
-
-    try {
-      const res = await fetch('/api/model', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: modelStore.rawJson,
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        saveError = data.error || 'Failed to save';
-      } else {
-        originalJson = modelStore.rawJson;
-        hasUnsavedChanges = false;
-        saveSuccess = true;
-        setTimeout(() => { saveSuccess = false; }, 2000);
-      }
-    } catch (e) {
-      saveError = e instanceof Error ? e.message : 'Network error';
-    } finally {
-      isSaving = false;
-    }
+  async function save() {
+    // A file that is gone can be written again without a change
+    if (modelStore.isPublicMode || !validation.isJson) return;
+    await modelStore.save();
+    if (modelStore.saveError || modelStore.outside) return;
+    justSaved = true;
+    setTimeout(() => (justSaved = false), 2000);
   }
 
   async function copyToClipboard() {
     try {
       await navigator.clipboard.writeText(modelStore.rawJson);
       copyFeedback = 'Copied!';
-      setTimeout(() => copyFeedback = '', 2000);
     } catch {
       copyFeedback = 'Failed to copy';
-      setTimeout(() => copyFeedback = '', 2000);
     }
+    setTimeout(() => (copyFeedback = ''), 2000);
   }
 
-  function formatJson() {
-    try {
-      const parsed = JSON.parse(modelStore.rawJson);
-      const formatted = JSON.stringify(parsed, null, 2);
-      modelStore.loadFromJson(formatted);
-      validationResult = validateJson(formatted);
-    } catch {
-      // JSON is invalid, can't format
-    }
+  function format() {
+    modelStore.edit(JSON.stringify(JSON.parse(modelStore.rawJson), null, 2) + '\n');
   }
 </script>
 
 <div class="editor-view">
   <div class="toolbar">
     <div class="toolbar-left">
-      {#if !modelStore.isPublicMode}
-        <span class="file-info">
-          Editing: {modelStore.watchedFile || 'in-memory model'}
-        </span>
-      {/if}
+      <span class="file-info">
+        {#if !modelStore.isPublicMode}
+          {modelStore.watchedFile}
+        {:else if modelStore.isOwnModel}
+          Kept in this browser
+        {:else}
+          An example. Your changes make a copy of it
+        {/if}
+      </span>
     </div>
 
     <div class="toolbar-right">
+      {#if modelStore.saveError}
+        <span class="save-error" role="alert">{modelStore.saveError}</span>
+      {:else if modelStore.dirty}
+        <span class="unsaved-indicator">Unsaved changes</span>
+      {:else if justSaved}
+        <span class="save-success">Saved!</span>
+      {/if}
       {#if !modelStore.isPublicMode}
         <button
           class="btn btn-primary"
-          onclick={saveModel}
-          disabled={!hasUnsavedChanges || isSaving || !validationResult.valid}
+          onclick={save}
+          disabled={(!modelStore.dirty && !modelStore.isGone) ||
+            modelStore.saving ||
+            !!modelStore.outside ||
+            !validation.isJson}
         >
-          {isSaving ? 'Saving...' : 'Save'}
+          {modelStore.saving ? 'Saving...' : 'Save'}
         </button>
-        {#if hasUnsavedChanges}
-          <span class="unsaved-indicator">Unsaved changes</span>
-        {/if}
-        {#if saveError}
-          <span class="save-error">{saveError}</span>
-        {/if}
-        {#if saveSuccess}
-          <span class="save-success">Saved!</span>
-        {/if}
       {/if}
-      <button class="btn" onclick={formatJson} title="Format JSON">
-        Format
-      </button>
+      <button class="btn" onclick={format} disabled={!validation.isJson}>Format</button>
       <button class="btn" onclick={copyToClipboard}>
         {copyFeedback || 'Copy JSON'}
       </button>
@@ -137,22 +73,26 @@
   </div>
 
   <div class="editor-wrapper">
-    <JsonEditor
-      value={modelStore.rawJson}
-      onChange={handleJsonChange}
-    />
+    <!-- A new editor for every model, so that Undo cannot bring back the text of another one -->
+    {#key modelStore.editorId}
+      <CodeEditor
+        language="json"
+        value={modelStore.rawJson}
+        onChange={raw => modelStore.edit(raw)}
+        onSave={save}
+      />
+    {/key}
   </div>
 
-  {#if !validationResult.valid || modelStore.jsonError}
+  {#if !validation.valid}
     <div class="validation-errors">
-      <div class="error-header">Validation Errors</div>
+      <div class="error-header">
+        {validation.isJson ? 'Something is missing in the model' : 'This is not valid JSON yet'}
+      </div>
       <div class="error-list">
-        {#if modelStore.jsonError}
-          <div class="error-item">JSON Parse Error: {modelStore.jsonError}</div>
-        {/if}
-        {#each validationResult.errors as error}
+        {#each validation.errors as error}
           <div class="error-item">
-            <span class="error-path">{error.path || '/'}</span>
+            {#if error.path}<span class="error-path">{error.path}</span>{/if}
             <span class="error-message">{error.message}</span>
           </div>
         {/each}

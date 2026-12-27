@@ -462,7 +462,6 @@
     </button>
     <button
       class="ctrl-btn"
-      class:active={orientation === 'horizontal'}
       onclick={() => orientation = 'horizontal'}
       title="Horizontal (Zeit →)"
     >
