@@ -14,6 +14,7 @@ import { copyAiInstructionsCommand } from './cli/commands/copy-ai-instructions.j
 import { copyExampleCommand } from './cli/commands/copy-example.js';
 import { generateSlicesCommand } from './cli/commands/generate-slices.js';
 import { colors } from './cli/colors.js';
+import { checkModel } from '../shared/check-model.js';
 import { fail } from './cli/read-file.js';
 
 /** The version from our own package.json. It is further up from dist than from src. */
@@ -100,9 +101,11 @@ async function startServer(file: string | undefined, options: StartOptions): Pro
   const workspace = new Workspace(filePath ? path.dirname(filePath) : process.cwd());
   if (filePath) workspace.open(filePath);
   workspace.onChange(change => {
-    const error = change === 'model' && workspace.file?.error;
-    if (error) console.log(`  ${colors.red('✗')} ${error}`);
-    else console.log(change === 'model' ? '  ⟳ Model changed' : '  ⟳ Wireframe changed');
+    if (change === 'wireframe') return console.log('  ⟳ Wireframe changed');
+    const { error, raw } = workspace.file!;
+    if (error) return console.log(`  ${colors.red('✗')} ${error}`);
+    const hints = checkModel(JSON.parse(raw)).length;
+    console.log(`  ⟳ Model changed${hints > 0 ? `. The editor has ${hints} hint(s)` : ''}`);
   });
 
   const server = createServer(workspace, { port, host: options.host });

@@ -282,10 +282,20 @@
       "role": "System"
     },
     {
+      "type": "command",
+      "name": "GenerateImage",
+      "tick": 172,
+      "example": {
+        "wishId": "wish-001",
+        "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+        "attempt": 1
+      }
+    },
+    {
       "type": "event",
       "name": "ImageGenerationStarted",
       "tick": 175,
-      "producedBy": "GenerateImage-180",
+      "producedBy": "GenerateImage-172",
       "example": {
         "wishId": "wish-001",
         "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
@@ -327,20 +337,10 @@
       "role": "Admin"
     },
     {
-      "type": "command",
-      "name": "GenerateImage",
-      "tick": 180,
-      "example": {
-        "wishId": "wish-001",
-        "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-        "attempt": 1
-      }
-    },
-    {
       "type": "event",
       "name": "ImageGenerated",
       "tick": 190,
-      "producedBy": "GenerateImage-180",
+      "producedBy": "GenerateImage-172",
       "example": {
         "imageId": "img-047",
         "wishId": "wish-001",

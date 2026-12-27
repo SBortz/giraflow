@@ -1,15 +1,37 @@
 <script lang="ts">
   import { modelStore } from '../../stores/model.svelte';
   import CodeEditor from '../editor/CodeEditor.svelte';
-  import { validateJson } from '../../lib/validation';
+  import { findProblems, type Finding } from '../../lib/validation';
 
-  let validation = $derived(validateJson(modelStore.rawJson));
+  let editor = $state<CodeEditor>();
+  let jsonError = $derived.by(() => {
+    try {
+      JSON.parse(modelStore.rawJson);
+      return null;
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  });
+
+  let findings = $state.raw<Finding[]>([]);
+  let errors = $derived(findings.filter(f => f.severity === 'error'));
+  let hints = $derived(findings.filter(f => f.severity === 'hint'));
+
+  // Not with every key, because large models take a moment
+  let isFirst = true;
+  $effect(() => {
+    const raw = modelStore.rawJson;
+    if (jsonError) return;
+    const timer = setTimeout(() => (findings = findProblems(JSON.parse(raw))), isFirst ? 0 : 300);
+    isFirst = false;
+    return () => clearTimeout(timer);
+  });
   let copyFeedback = $state('');
   let justSaved = $state(false);
 
   async function save() {
     // A file that is gone can be written again without a change
-    if (modelStore.isPublicMode || !validation.isJson) return;
+    if (modelStore.isPublicMode || jsonError) return;
     await modelStore.save();
     if (modelStore.saveError || modelStore.outside) return;
     justSaved = true;
@@ -60,12 +82,12 @@
           disabled={(!modelStore.dirty && !modelStore.isGone) ||
             modelStore.saving ||
             !!modelStore.outside ||
-            !validation.isJson}
+            !!jsonError}
         >
           {modelStore.saving ? 'Saving...' : 'Save'}
         </button>
       {/if}
-      <button class="btn" onclick={format} disabled={!validation.isJson}>Format</button>
+      <button class="btn" onclick={format} disabled={!!jsonError}>Format</button>
       <button class="btn" onclick={copyToClipboard}>
         {copyFeedback || 'Copy JSON'}
       </button>
@@ -76,7 +98,9 @@
     <!-- A new editor for every model, so that Undo cannot bring back the text of another one -->
     {#key modelStore.editorId}
       <CodeEditor
+        bind:this={editor}
         language="json"
+        {findings}
         value={modelStore.rawJson}
         onChange={raw => modelStore.edit(raw)}
         onSave={save}
@@ -84,22 +108,34 @@
     {/key}
   </div>
 
-  {#if !validation.valid}
-    <div class="validation-errors">
-      <div class="error-header">
-        {validation.isJson ? 'Something is missing in the model' : 'This is not valid JSON yet'}
-      </div>
-      <div class="error-list">
-        {#each validation.errors as error}
-          <div class="error-item">
-            {#if error.path}<span class="error-path">{error.path}</span>{/if}
-            <span class="error-message">{error.message}</span>
-          </div>
-        {/each}
-      </div>
+  {#if jsonError}
+    <div class="findings errors" role="status">
+      <h3>This is not valid JSON yet</h3>
+      <p>{jsonError}</p>
+    </div>
+  {:else if findings.length > 0}
+    <div class="findings" class:errors={errors.length > 0} role="status">
+      {@render list(errors, 'Does not fit the format')}
+      {@render list(hints, 'Hints')}
     </div>
   {/if}
 </div>
+
+{#snippet list(items: Finding[], title: string)}
+  {#if items.length > 0}
+    <h3>{title} ({items.length})</h3>
+    <ul>
+      {#each items as { label, message, path }}
+        <li>
+          <button onclick={() => editor?.goTo(path)}>
+            {#if label}<b>{label}</b>{/if}
+            {message}
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+{/snippet}
 
 <style>
   .editor-view {
@@ -194,40 +230,48 @@
     overflow: hidden;
   }
 
-  .validation-errors {
-    background: rgba(239, 68, 68, 0.1);
-    border: 1px solid var(--color-error);
-    border-radius: 0.5rem;
-    padding: 0.75rem 1rem;
-    max-height: 150px;
+  .findings {
+    max-height: 30%;
     overflow-y: auto;
-  }
-
-  .error-header {
-    font-weight: 600;
-    color: var(--color-error);
-    margin-bottom: 0.5rem;
-    font-size: 0.875rem;
-  }
-
-  .error-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .error-item {
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--color-warning) 16%, var(--bg-card));
     font-size: 0.8rem;
-    font-family: var(--font-mono);
-    color: var(--text-secondary);
   }
 
-  .error-path {
-    color: var(--color-error);
-    margin-right: 0.5rem;
+  .findings.errors {
+    background: color-mix(in srgb, var(--color-error) 14%, var(--bg-card));
   }
 
-  .error-message {
-    color: var(--text-secondary);
+  .findings h3 {
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .findings ul + h3 {
+    margin-top: 0.5rem;
+  }
+
+  .findings ul {
+    list-style: none;
+  }
+
+  .findings li button {
+    padding: 0.1rem 0;
+    border: none;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .findings li button:hover {
+    text-decoration: underline;
+  }
+
+  .findings b {
+    margin-right: 0.35rem;
+    font-weight: 600;
   }
 </style>

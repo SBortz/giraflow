@@ -4,18 +4,23 @@
   import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine } from '@codemirror/view';
   import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
   import { syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter, foldKeymap } from '@codemirror/language';
+  import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
   import { search, searchKeymap } from '@codemirror/search';
   import { html } from '@codemirror/lang-html';
-  import { json } from '@codemirror/lang-json';
+  import { json, jsonParseLinter } from '@codemirror/lang-json';
+  import { nodeAt } from '../../lib/json-position';
+  import type { Finding } from '../../lib/validation';
 
   interface Props {
     language: 'json' | 'html';
     value: string;
     onChange: (value: string) => void;
     onSave?: () => void;
+    /** Underlined in the text. For JSON only */
+    findings?: Finding[];
   }
 
-  let { language, value, onChange, onSave }: Props = $props();
+  let { language, value, onChange, onSave, findings = [] }: Props = $props();
 
   let container: HTMLDivElement;
   let view: EditorView | null = null;
@@ -52,6 +57,7 @@
       ]),
       language === 'html' ? html() : json(),
       search({ top: true }),
+      language === 'json' ? lintGutter() : [],
       EditorView.updateListener.of((update) => {
         if (update.docChanged && !isUpdatingFromExternal) {
           const newValue = update.state.doc.toString();
@@ -118,6 +124,17 @@
     createEditor();
   });
 
+  /** Puts the cursor where something was found */
+  export function goTo(path: Finding['path']) {
+    if (!view) return;
+    const { from, to } = nodeAt(view.state, path);
+    view.dispatch({
+      selection: { anchor: from, head: to },
+      effects: EditorView.scrollIntoView(from, { y: 'center' }),
+    });
+    view.focus();
+  }
+
   onDestroy(() => {
     view?.destroy();
   });
@@ -129,6 +146,23 @@
       view.dispatch({ changes: difference(view.state.doc.toString(), value) });
       isUpdatingFromExternal = false;
     }
+  });
+
+  // After the text has changed: underline what the list below the editor says, or the place where the JSON breaks
+  $effect(() => {
+    if (!view || language !== 'json') return;
+    void value;
+    const { state } = view;
+    const broken = jsonParseLinter()(view);
+    const diagnostics: Diagnostic[] =
+      broken.length > 0
+        ? broken
+        : findings.map(({ path, message, severity }) => ({
+            ...nodeAt(state, path),
+            message,
+            severity: severity === 'hint' ? 'warning' : 'error',
+          }));
+    view.dispatch(setDiagnostics(state, diagnostics));
   });
 </script>
 

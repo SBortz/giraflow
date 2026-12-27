@@ -35,6 +35,17 @@ describe('giraflow', { timeout: 30_000 }, () => {
     expect(giraflow(cwd, 'view', '-v', 'table', 'order.giraflow.json').status).toBe(0);
   });
 
+  it('gives hints with --validate, but only errors make it fail', () => {
+    const cwd = folderWith({
+      'hints.giraflow.json': text(order),
+      'wrong.giraflow.json': text({ ...order, timeline: [{ type: 'evnt', name: 'E', tick: 1 }] }),
+    });
+    const hints = giraflow(cwd, 'view', '-v', 'table', '--validate', 'hints.giraflow.json');
+    expect(hints).toMatchObject({ status: 0, stdout: expect.stringMatching(/No event comes from this command/) });
+    const wrong = giraflow(cwd, 'view', '-v', 'table', '--validate', 'wrong.giraflow.json');
+    expect(wrong).toMatchObject({ status: 1, stdout: expect.stringMatching(/"type" has to be one of/) });
+  });
+
   it('does not start on a port that cannot be used', async () => {
     const cwd = folderWith({ 'order.giraflow.json': text(order) });
     expect(giraflow(cwd, '--no-open', '-p', '99999').stderr).toMatch(/not a port/);

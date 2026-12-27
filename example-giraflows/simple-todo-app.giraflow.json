@@ -9,7 +9,7 @@
       "type": "state",
       "name": "Todos",
       "tick": 1,
-      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished"],
+      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished", "CompletedTodosArchived"],
       "example": []
     },
     {
@@ -37,7 +37,7 @@
       "type": "state",
       "name": "Todos",
       "tick": 5,
-      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished"],
+      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished", "CompletedTodosArchived"],
       "example": [
         { "id": "t-1", "title": "Buy milk", "done": false }
       ]
@@ -67,7 +67,7 @@
       "type": "state",
       "name": "Todos",
       "tick": 9,
-      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished"],
+      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished", "CompletedTodosArchived"],
       "example": [
         { "id": "t-1", "title": "Buy milk", "done": false },
         { "id": "t-2", "title": "Walk dog", "done": false }
@@ -105,7 +105,7 @@
       "type": "state",
       "name": "Todos",
       "tick": 13,
-      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished"],
+      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished", "CompletedTodosArchived"],
       "example": [
         { "id": "t-1", "title": "Buy milk", "done": true },
         { "id": "t-2", "title": "Walk dog", "done": false }
@@ -164,7 +164,7 @@
       "type": "state",
       "name": "Todos",
       "tick": 20,
-      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished"],
+      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished", "CompletedTodosArchived"],
       "example": [
         { "id": "t-1", "title": "Buy milk", "done": false },
         { "id": "t-2", "title": "Walk dog", "done": false }
@@ -202,7 +202,7 @@
       "type": "state",
       "name": "Todos",
       "tick": 24,
-      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished"],
+      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished", "CompletedTodosArchived"],
       "example": [
         { "id": "t-1", "title": "Buy milk", "done": true },
         { "id": "t-2", "title": "Walk dog", "done": true }
@@ -210,18 +210,38 @@
     },
     {
       "type": "actor",
+      "name": "User",
+      "tick": 26,
+      "readsView": "Todos",
+      "wireframes": ["user-24.html"]
+    },
+    {
+      "type": "actor",
       "name": "Scheduler",
-      "tick": 25,
+      "tick": 27,
       "role": "System",
       "readsView": "Todos",
       "sendsCommand": "ArchiveCompletedTodos"
     },
     {
-      "type": "actor",
-      "name": "User",
-      "tick": 26,
-      "readsView": "Todos",
-      "wireframes": ["user-24.html"]
+      "type": "command",
+      "name": "ArchiveCompletedTodos",
+      "tick": 28,
+      "example": {}
+    },
+    {
+      "type": "event",
+      "name": "CompletedTodosArchived",
+      "tick": 29,
+      "producedBy": "ArchiveCompletedTodos-28",
+      "example": { "todoIds": ["t-1", "t-2"] }
+    },
+    {
+      "type": "state",
+      "name": "Todos",
+      "tick": 30,
+      "sourcedFrom": ["TodoAdded", "TodoDone", "AllTodosReset", "AllTodosFinished", "CompletedTodosArchived"],
+      "example": []
     }
   ],
 
