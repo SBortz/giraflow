@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, type Snippet, untrack } from 'svelte';
-  import { buildPath, type Connection, type TimelineItem, type TimelineViewModel } from '../../lib/models';
+  import { buildPath, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from '../../lib/models';
   import type { Screen, TimelineScene } from '../../lib/timeline-scene';
   import { DEVICES, type Device, deviceOf, isImage, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
@@ -12,6 +12,9 @@
     viewModel: TimelineViewModel;
     allItems: TimelineItem[];
     connections: Connection[];
+    /** What somebody else has just changed, by item */
+    fresh: ReadonlyMap<string, 'new' | 'changed'>;
+    wanted: Wanted | null;
     /** Fewer if one item is shown alone */
     shownConnections: Connection[];
     /** Only one item is shown, with what explains it */
@@ -22,7 +25,7 @@
     activeTick: number | null;
   }
 
-  let { viewModel, allItems, connections, shownConnections, isFocused, goTo, controls, activeTick = $bindable() }: Props = $props();
+  let { viewModel, allItems, connections, fresh, wanted, shownConnections, isFocused, goTo, controls, activeTick = $bindable() }: Props = $props();
 
   let container: HTMLDivElement;
   let scene = $state.raw<TimelineScene>();
@@ -57,7 +60,8 @@
   let lastFocusId: string | null = null;
   $effect(() => {
     if (!scene) return;
-    scene.show(viewModel, shownConnections, isFocused);
+    const arriving = untrack(() => viewModel.items.filter(i => fresh.get(i.id) === 'new').map(i => i.id));
+    scene.show(viewModel, shownConnections, isFocused, arriving);
     const focusId = modelStore.focusId;
     untrack(() => {
       scene!.highlight(selected?.id ?? null, path);
@@ -79,6 +83,25 @@
         hasMoved = true;
         scene!.flyTo(place.id);
       }
+    });
+  });
+
+  $effect(() => {
+    // Also after the model was shown again, because then the marks are gone
+    void viewModel;
+    scene?.mark(fresh);
+  });
+
+  let handledRequest: unknown = null;
+  $effect(() => {
+    if (!scene || !wanted || wanted.request === handledRequest) return;
+    handledRequest = wanted.request;
+    const { items, isChosen } = wanted;
+    untrack(() => {
+      hasMoved = true;
+      if (isChosen) select(items[0]);
+      // Whoever reads something is not taken away from it
+      else if (!selected) scene!.flyToAll(items.map(i => i.id));
     });
   });
 

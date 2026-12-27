@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from "svelte";
-  import { modelStore } from "../../stores/model.svelte";
+  import { elementKey, modelStore } from "../../stores/model.svelte";
   import { isEvent, isState, isCommand, isActor } from "../../lib/types";
   import type { Orientation } from "../../lib/types";
   import {
@@ -12,6 +12,7 @@
     focusOn,
     partKey,
     type TimelineItem,
+    type Wanted,
   } from "../../lib/models";
   import ElementDetails from "../shared/ElementDetails.svelte";
   import TimelineHorizontalView from "./TimelineHorizontalView.svelte";
@@ -96,6 +97,33 @@
   });
   let timelineItems = $derived(viewModel.items);
   let laneConfig = $derived(viewModel.laneConfig);
+
+  /** What somebody else has just changed, by item */
+  let fresh = $derived.by(() => {
+    const kinds = new Map<string, 'new' | 'changed'>();
+    if (modelStore.fresh.size === 0) return kinds;
+    for (const { id, element } of all.items) {
+      const kind = modelStore.fresh.get(elementKey(element));
+      if (kind) kinds.set(id, kind);
+    }
+    return kinds;
+  });
+
+  /** Where to go now. Whoever chose it gets it, also if it is filtered out. What only changed may stay hidden */
+  let wanted = $derived.by((): Wanted | null => {
+    const request = modelStore.wanted;
+    if (!request) return null;
+    const among = request.isChosen ? all.items : timelineItems;
+    const items = among.filter((i) => request.keys.includes(elementKey(i.element)));
+    return items.length > 0 ? { request, items, isChosen: request.isChosen } : null;
+  });
+
+  let handledRequest: unknown = null;
+  $effect(() => {
+    if (!wanted || orientation !== 'vertical' || wanted.request === handledRequest) return;
+    handledRequest = wanted.request;
+    void goTo(wanted.items[0]);
+  });
 
   // As high as the longest name needs
   let laneLabelHeight = $derived(() => {
@@ -397,9 +425,9 @@
 {/snippet}
 
 {#if orientation === 'horizontal'}
-  <TimelineHorizontalView {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
+  <TimelineHorizontalView {fresh} {wanted} {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
 {:else if orientation === '3d'}
-  <Timeline3dView {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {goTo} {controls} bind:activeTick />
+  <Timeline3dView {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {fresh} {wanted} {goTo} {controls} bind:activeTick />
 {:else}
 <TimelineHeader sticky count={viewModel.count} totalCount={all.count} countLabel="elements">
   {@render controls()}
@@ -494,7 +522,7 @@
       </div>
       {#each timelineItems as { id, element: el, position, laneIndex } (id)}
         <button
-          class="tl-master-item"
+          class="tl-master-item {fresh.has(id) ? `fresh-${fresh.get(id)}` : ''}"
           class:active={activeId === id}
           data-id={id}
           onclick={() => scrollToDetail(id, el.tick)}
@@ -519,7 +547,7 @@
   <main class="timeline-detail" bind:this={detailContainer}>
     {#each timelineItems as { id, element: el, position } (id)}
       <section
-        class="tl-detail-item tl-{position}"
+        class="tl-detail-item tl-{position} {fresh.has(id) ? `fresh-${fresh.get(id)}` : ''}"
         {id}
         use:registerDetailElement={id}
       >

@@ -19,6 +19,7 @@ import {
 } from './models';
 import { type Bend, findRoutes, type Point, type Way } from './routes';
 import type { TimelineElement } from './types';
+import { FRESH_MS } from './fresh';
 import { type Device, DEVICES } from './wireframes';
 
 type Type = TimelineElement['type'];
@@ -110,6 +111,10 @@ export class TimelineScene {
   private pulses: { mesh: THREE.Mesh; line: Line; offset: number }[] = [];
   private gliding: { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3 }[] = [];
   private glideStart = 0;
+  /** New cards, which grow one after the other */
+  private arriving: string[] = [];
+  private brightUntil = new Map<string, number>();
+  private halos: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; card: THREE.Mesh; until: number }[] = [];
   private frame = 0;
   private redraw: ReturnType<typeof setTimeout> | undefined;
   private readonly isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -198,8 +203,14 @@ export class TimelineScene {
    * Call again when the model has changed. The camera stays where it is, and cards that were there before glide to their
    * new places.
    */
-  show({ items, laneConfig }: TimelineViewModel, connections: Connection[], isLarge: boolean): void {
+  show(
+    { items, laneConfig }: TimelineViewModel,
+    connections: Connection[],
+    isLarge: boolean,
+    arriving: string[]
+  ): void {
     const before = new Map([...this.cards].map(([id, { mesh }]) => [id, mesh.position.clone()]));
+    this.arriving = this.isCalm ? [] : arriving;
     this.clear();
     this.card = isLarge ? LARGE_CARD : CARD;
     const { eventSystems, actorRoles } = laneConfig;
@@ -237,6 +248,38 @@ export class TimelineScene {
       }
     }
     this.glideStart = performance.now();
+  }
+
+  /** Cards that somebody else has just changed */
+  mark(fresh: ReadonlyMap<string, unknown>): void {
+    for (const id of this.brightUntil.keys()) if (!fresh.has(id)) this.brightUntil.delete(id);
+    for (const { mesh, material } of this.halos) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      material.dispose();
+    }
+    this.halos = [];
+    for (const id of fresh.keys()) {
+      const card = this.cards.get(id)?.mesh;
+      if (!card) continue;
+      const material = new THREE.MeshBasicMaterial({ color: '#ffc21a', transparent: true, depthWrite: false });
+      const outline = rounded(this.card.width + 0.36, this.card.height + 0.36, 0.2);
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(outline), material);
+      this.world.add(mesh);
+      // It does not start again when the model is read again
+      const until = this.brightUntil.get(id) ?? performance.now() + FRESH_MS;
+      this.brightUntil.set(id, until);
+      this.halos.push({ mesh, material, card, until });
+    }
+    this.requestRender();
+  }
+
+  /** So that all of them can be seen */
+  flyToAll(ids: string[]): void {
+    const places = ids.flatMap(id => this.cards.get(id)?.place.x ?? []);
+    if (places.length === 0) return;
+    // With what is around them
+    this.look(Math.max(0, Math.min(...places) - PLACE), Math.min(this.length, Math.max(...places) + PLACE), true);
   }
 
   /** What the actors see, on devices above their cards. If somebody sees several, they stand behind each other */
@@ -505,9 +548,26 @@ export class TimelineScene {
       for (const { mesh, from, to } of this.gliding) mesh.position.lerpVectors(from, to, eased);
       if (t === 1) this.gliding = [];
     }
+    if (this.arriving.length > 0) {
+      // All within two seconds, however many there are
+      const pause = Math.min(120, 2000 / this.arriving.length);
+      let isDone = true;
+      this.arriving.forEach((id, i) => {
+        const t = Math.max(0.001, Math.min(1, (now - this.glideStart - i * pause) / 350));
+        this.cards.get(id)?.mesh.scale.setScalar(1 - (1 - t) ** 3);
+        if (t < 1) isDone = false;
+      });
+      if (isDone) this.arriving = [];
+    }
+    for (const { mesh, material, card, until } of this.halos) {
+      mesh.position.copy(card.position).setZ(card.position.z - 0.08);
+      mesh.scale.copy(card.scale);
+      material.opacity = Math.max(0, Math.min(1, (until - performance.now()) / 5000)) * 0.95;
+    }
     // Lines and devices belong to the new places
-    this.lineGroup.visible = this.devices.visible = this.pageScene.visible = this.gliding.length === 0;
-    this.pages.domElement.style.visibility = this.gliding.length === 0 ? 'visible' : 'hidden';
+    const isSettled = this.gliding.length === 0 && this.arriving.length === 0;
+    this.lineGroup.visible = this.devices.visible = this.pageScene.visible = isSettled;
+    this.pages.domElement.style.visibility = isSettled ? 'visible' : 'hidden';
     for (const { mesh, line, offset } of this.pulses) {
       mesh.position.copy(line.curve.getPointAt((now / 1800 + offset) % 1));
     }
@@ -521,7 +581,8 @@ export class TimelineScene {
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
     this.pages.render(this.pageScene, this.camera);
-    if (this.flight || this.gliding.length > 0 || (this.pulses.length > 0 && !document.hidden)) this.requestRender();
+    const isBright = this.halos.some(({ until }) => until > performance.now());
+    if (this.flight || !isSettled || isBright || (this.pulses.length > 0 && !document.hidden)) this.requestRender();
   }
 
   private visibleWidth(): number {
@@ -702,6 +763,7 @@ export class TimelineScene {
 
   private clear(): void {
     this.connections = [];
+    this.halos = [];
     free(this.world);
     this.scene.remove(this.world);
     this.world = new THREE.Group();

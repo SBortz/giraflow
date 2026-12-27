@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 
 - **The timeline in space**: actors at the top, commands and views in the middle, events at the bottom, with a lane for each role and system, and all connections between them. Click a card to follow its path. Wireframes stand above it on the phone, tablet or desktop they are made for.
 - **Wireframes as on a phone or a tablet**, also in the other views. `<meta name="viewport" content="width=390">` says what a wireframe is made for.
+- **Watch an AI, or anybody else, change the model**: what is new or changed lights up, is listed, and the timeline goes there. New cards appear one after the other. "Follow" can be switched off, and whoever reads something is not taken away from it.
 - **One place alone**: a view with every event that made it what it is and who sees it, or a command with who sends it and what comes of it. The arrows next to its name lead to its other places.
 - **Wireframes show the state of the model** at their place in the timeline, and what the actor clicks: `data-show`, `data-each`, `data-input` and `data-command`. In space, the line to the command starts at the button. What the view does not have is marked.
 - **A hint for commands that nobody sends.** Three of them in the examples have a sender now.

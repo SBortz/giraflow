@@ -1,7 +1,10 @@
 import type { GiraflowModel, ViewMode, Event, StateView, Command, Actor } from '../lib/types';
 import { buildSliceViewModel, type SliceViewModel } from '../lib/models/slice-model';
 import { examples } from '../lib/examples';
+import { FRESH_MS } from '../lib/fresh';
+import { type Change, diffModels } from '../../shared/diff-model.js';
 import { readModel } from '../../shared/read-model.js';
+import type { TimelineElement } from '../lib/types';
 
 /** What the server says about the open file */
 export interface FileState {
@@ -33,6 +36,9 @@ interface PublicSession {
 
 const PUBLIC_SESSION_KEY = 'giraflow-public-session';
 const OWN_MODELS_KEY = 'giraflow-session-giraflows';
+
+/** Stays the same when the model is read again */
+export const elementKey = ({ type, name, tick }: TimelineElement) => `${type} ${name} ${tick}`;
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -94,6 +100,20 @@ class ModelStore {
   saving = $state(false);
   private sentRaw: string | null = null;
   saveError = $state<string | null>(null);
+  // What somebody else has changed in the file, for example an AI
+  /** The latest first */
+  changes = $state.raw<(Change & { id: number })[]>([]);
+  /** What is marked, by elementKey() */
+  fresh = $state.raw<ReadonlyMap<string, 'new' | 'changed'>>(new Map());
+  /** Whether the timeline goes to where something changes */
+  isFollowing = $state(localStorage.getItem('giraflow-follow') !== 'no');
+  /** What the timeline is to show now. Somebody chose it, or it has just changed */
+  wanted = $state.raw<{ keys: string[]; isChosen: boolean } | null>(null);
+  private changeCount = 0;
+  private freshUntil = new Map<string, number>();
+  private freshTimer: ReturnType<typeof setTimeout> | undefined;
+  private ownWireframes = new Set<string>();
+
   /** Something is wrong with the file or the connection, whatever the text says */
   notice = $state<string | null>(null);
 
@@ -148,6 +168,10 @@ class ModelStore {
     this.places.clear();
     this.timelineFilter = new Set();
     this.focusId = null;
+    this.changes = [];
+    this.fresh = new Map();
+    this.freshUntil.clear();
+    this.wanted = null;
     this.model = null;
     this.slices = null;
     this.error = null;
@@ -196,11 +220,62 @@ class ModelStore {
   }
 
   private adopt({ raw, version }: { raw: string; version: string }) {
+    const before = this.model;
     this.savedRaw = raw;
     this.version = version;
     this.outside = null;
     if (version) this.show(raw);
     else this.rawJson = raw;
+    if (before && this.model && this.model !== before) this.note(diffModels(before, this.model));
+  }
+
+  private note(changes: Change[]) {
+    if (changes.length === 0) return;
+    this.changes = [...changes.map(change => ({ ...change, id: this.changeCount++ })), ...this.changes].slice(0, 100);
+    const marked = changes.filter(change => change.kind !== 'removed');
+    const kinds = new Map(this.fresh);
+    for (const { element, kind } of marked) {
+      const key = elementKey(element);
+      this.freshUntil.set(key, Date.now() + FRESH_MS);
+      // What is new stays new when more is added to it
+      if (kinds.get(key) !== 'new') kinds.set(key, kind as 'new' | 'changed');
+    }
+    this.fresh = kinds;
+    this.forgetOld();
+    if (this.isFollowing && marked.length > 0) {
+      this.wanted = { keys: marked.map(({ element }) => elementKey(element)), isChosen: false };
+    }
+  }
+
+  private forgetOld() {
+    clearTimeout(this.freshTimer);
+    const now = Date.now();
+    for (const [key, until] of this.freshUntil) if (until <= now) this.freshUntil.delete(key);
+    if (this.fresh.size !== this.freshUntil.size) {
+      this.fresh = new Map([...this.fresh].filter(([key]) => this.freshUntil.has(key)));
+    }
+    const next = Math.min(...this.freshUntil.values());
+    if (next < Infinity) this.freshTimer = setTimeout(() => this.forgetOld(), next - now + 50);
+  }
+
+  /** The actors who see them are marked */
+  noteWireframes(names: string[]) {
+    const foreign = names.filter(name => !this.ownWireframes.delete(name));
+    const elements = this.model?.timeline.filter(
+      e => e.type === 'actor' && e.wireframes?.some(wireframe => foreign.includes(wireframe))
+    );
+    this.note((elements ?? []).map(element => ({ kind: 'changed', element, what: ['wireframe'] })));
+  }
+
+  setFollowing(isFollowing: boolean) {
+    this.isFollowing = isFollowing;
+    localStorage.setItem('giraflow-follow', isFollowing ? 'yes' : 'no');
+  }
+
+  /** From the list of changes */
+  goToElement(element: TimelineElement) {
+    this.setView('timeline');
+    this.wanted = { keys: [elementKey(element)], isChosen: true };
   }
 
   takeOutside() {
@@ -383,9 +458,11 @@ class ModelStore {
     if (this.isPublicMode) {
       this.keep({ editedWireframes: { ...this.editedWireframes, [src]: content } });
     } else {
+      const filename = decodeURIComponent(src.slice('/wireframes/'.length));
+      this.ownWireframes.add(filename);
       await request('/api/wireframe', {
         file: this.watchedFile,
-        filename: decodeURIComponent(src.slice('/wireframes/'.length)),
+        filename,
         content,
         isNew,
       });

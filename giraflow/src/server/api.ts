@@ -118,10 +118,8 @@ export function createApi(workspace: Workspace, localOnly: boolean): {
   close(): void;
 } {
   const listening = new Set<ServerResponse>();
-  workspace.onChange(change => {
-    for (const res of listening) {
-      res.write(`data: ${change === 'model' ? 'reload' : 'wireframe-reload'}\n\n`);
-    }
+  workspace.onChange((change, wireframes) => {
+    for (const res of listening) res.write(`data: ${JSON.stringify({ change, wireframes })}\n\n`);
   });
 
   async function answer(req: IncomingMessage, res: ServerResponse): Promise<boolean> {

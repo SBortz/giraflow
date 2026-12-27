@@ -244,3 +244,12 @@ export function buildColumns(items: TimelineItem[]): TimelineColumn[] {
     return result;
   });
 }
+
+/** What a timeline is to show now */
+export interface Wanted {
+  /** The same as before means that it was done already */
+  request: unknown;
+  items: TimelineItem[];
+  /** Somebody clicked on it, so its details are opened */
+  isChosen: boolean;
+}
