@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Giraflow checks the model** and gives hints, in the editor and with `giraflow view --validate`: names that do not exist (and what may be meant), commands without an event, events without an origin, results before their command. Hints never keep you from saving.
+- **The editor underlines** what does not fit the format or breaks the JSON. A click on a message goes there.
+
 ### Changed
 
 - **Only this computer reaches the preview server.** It used to answer everybody in the network. To allow that again, start it with `--host 0.0.0.0`.
@@ -16,6 +21,8 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **Messages of `--validate`** only say what is wrong with an element as what it claims to be, not as each of the four kinds.
+- **Examples**: a scheduler sent a command that did not exist, and an image was started before its command.
 - **Unsaved text got lost** when switching tabs, reloading, opening another file or when the file changed on the disk. The editor asks now, and if somebody else has changed the file, you choose which version counts. Saving never replaces a change you have not seen.
 - **Live reload stopped** after the first change with editors that replace the file when they save, after a Git checkout and after switching files.
 - **Incomplete models** no longer freeze the app or leave a white page: missing `example`, `sourcedFrom` or `timeline`, text that is not JSON. A broken file can be repaired in the editor.

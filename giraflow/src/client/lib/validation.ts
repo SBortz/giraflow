@@ -1,101 +1,22 @@
 /**
- * Client-side JSON validation for the editor
+ * What the editor says about the text
  */
 
-export interface ValidationError {
-  path: string;
-  message: string;
+import schema from '../../../../giraflow.schema.json';
+import { checkModel, type Problem } from '../../shared/check-model.js';
+import { createSchemaCheck } from '../../shared/check-schema.js';
+
+export interface Finding extends Problem {
+  /** An error does not fit the format. A hint does, but is probably not what was meant */
+  severity: 'error' | 'hint';
 }
 
-export interface ValidationResult {
-  valid: boolean;
-  /** It can be saved, even if something is missing in the model */
-  isJson: boolean;
-  errors: ValidationError[];
-}
+let checkSchema: ReturnType<typeof createSchemaCheck> | undefined;
 
-/**
- * Validate JSON string - basic structural validation
- * Note: Full schema validation could be added with AJV if needed
- */
-export function validateJson(jsonString: string): ValidationResult {
-  const errors: ValidationError[] = [];
-
-  if (!jsonString.trim()) {
-    return { valid: false, isJson: false, errors: [{ path: '', message: 'JSON is empty' }] };
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(jsonString);
-  } catch (e) {
-    const error = e instanceof Error ? e.message : 'Invalid JSON';
-    return { valid: false, isJson: false, errors: [{ path: '', message: error }] };
-  }
-
-  // Basic structural validation for Giraflow models
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    errors.push({ path: '', message: 'Root must be an object' });
-    return { valid: false, isJson: true, errors };
-  }
-
-  const model = parsed as Record<string, unknown>;
-
-  // Check required fields
-  if (typeof model.name !== 'string' || !model.name) {
-    errors.push({ path: '/name', message: 'name is required and must be a string' });
-  }
-
-  if (!Array.isArray(model.timeline)) {
-    errors.push({ path: '/timeline', message: 'timeline is required and must be an array' });
-  } else {
-    // Validate timeline elements
-    model.timeline.forEach((element, index) => {
-      if (typeof element !== 'object' || element === null) {
-        errors.push({ path: `/timeline/${index}`, message: 'must be an object' });
-        return;
-      }
-
-      const el = element as Record<string, unknown>;
-
-      if (!['event', 'state', 'command', 'actor'].includes(el.type as string)) {
-        errors.push({
-          path: `/timeline/${index}/type`,
-          message: `type must be one of: event, state, command, actor`
-        });
-      }
-
-      if (typeof el.name !== 'string' || !el.name) {
-        errors.push({ path: `/timeline/${index}/name`, message: 'name is required' });
-      }
-
-      if (typeof el.tick !== 'number') {
-        errors.push({ path: `/timeline/${index}/tick`, message: 'tick is required and must be a number' });
-      }
-
-      // Type-specific validation
-      if (el.type === 'state' && !Array.isArray(el.sourcedFrom)) {
-        errors.push({ path: `/timeline/${index}/sourcedFrom`, message: 'sourcedFrom is required for state' });
-      }
-
-      if (el.type === 'actor') {
-        if (typeof el.readsView !== 'string' && !Array.isArray(el.readsView)) {
-          errors.push({ path: `/timeline/${index}/readsView`, message: 'readsView is required for actor' });
-        }
-      }
-    });
-  }
-
-  return {
-    valid: errors.length === 0,
-    isJson: true,
-    errors
-  };
-}
-
-/**
- * Format validation errors for display
- */
-export function formatValidationErrors(errors: ValidationError[]): string {
-  return errors.map(e => `${e.path || '/'}: ${e.message}`).join('\n');
+export function findProblems(json: unknown): Finding[] {
+  checkSchema ??= createSchemaCheck(schema);
+  return [
+    ...checkSchema(json).map(problem => ({ ...problem, severity: 'error' as const })),
+    ...checkModel(json).map(problem => ({ ...problem, severity: 'hint' as const })),
+  ];
 }

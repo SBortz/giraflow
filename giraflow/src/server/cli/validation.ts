@@ -1,10 +1,10 @@
-import Ajv from 'ajv/dist/2020.js';
-import addFormats from 'ajv-formats';
-import { readFile } from 'fs/promises';
-import { existsSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { checkModel, type Problem } from '../../shared/check-model.js';
+import { createSchemaCheck } from '../../shared/check-schema.js';
 import { colors } from './colors.js';
+import { fail } from './read-file.js';
 
 /**
  * Get the path to the bundled schema (copied during build)
@@ -69,54 +69,28 @@ export function getBundledExamplesPath(): string | null {
   return null;
 }
 
-/**
- * Validate a JSON document against a JSON Schema
- */
-export async function validateAgainstSchema(
-  json: unknown,
-  schemaPath: string
-): Promise<{ valid: boolean; errors: string[] }> {
+/** Prints what does not fit the schema, and hints about the rest. @returns Whether it fits */
+export function validate(json: unknown, schemaPath: string): boolean {
+  let errors: Problem[];
   try {
-    const schemaContent = await readFile(schemaPath, 'utf-8');
-    const schema = JSON.parse(schemaContent);
-
-    const ajv = new Ajv.default({
-      allErrors: true,
-      verbose: true,
-    });
-    addFormats.default(ajv);
-
-    const validate = ajv.compile(schema);
-    const valid = validate(json);
-
-    if (valid) {
-      return { valid: true, errors: [] };
-    }
-
-    const errors = (validate.errors || []).map((err: { instancePath?: string; message?: string }) => {
-      const path = err.instancePath || '(root)';
-      return `${path}: ${err.message}`;
-    });
-
-    return { valid: false, errors };
+    errors = createSchemaCheck(JSON.parse(readFileSync(schemaPath, 'utf-8')))(json);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { valid: false, errors: [`Failed to load or parse schema: ${message}`] };
+    fail(`${schemaPath} cannot be used: ${error instanceof Error ? error.message : error}`);
   }
-}
+  const print = ({ label, message }: Problem, bullet: string) =>
+    console.log(`  ${bullet} ${label && `${label}: `}${message}`);
 
-/**
- * Print validation result
- */
-export function printValidationResult(result: { valid: boolean; errors: string[] }): void {
-  if (result.valid) {
-    console.log(colors.green.bold('✓ Schema validation passed!'));
-    console.log();
+  if (errors.length > 0) {
+    console.log(colors.red(`Schema validation failed with ${errors.length} error(s):`));
+    errors.forEach(error => print(error, colors.red('•')));
   } else {
-    console.log(colors.red(`Schema validation failed with ${result.errors.length} error(s):`));
-    for (const error of result.errors) {
-      console.log(`  ${colors.red('•')} ${error}`);
-    }
-    console.log();
+    console.log(colors.green.bold('✓ Schema validation passed!'));
   }
+  const hints = checkModel(json);
+  if (hints.length > 0) {
+    console.log(colors.yellow(`${hints.length} hint(s):`));
+    hints.forEach(hint => print(hint, colors.yellow('•')));
+  }
+  console.log();
+  return errors.length === 0;
 }

@@ -25,5 +25,6 @@ for (const file of readdirSync(examples).filter(f => f.endsWith('.giraflow.json'
     output = String(error.stdout);
   }
   check(`${file} fits the schema`, output.includes('Schema validation passed'));
+  check(`${file} has no wrong references`, !output.includes('hint(s)'));
 }
 process.exit(failed ? 1 : 0);

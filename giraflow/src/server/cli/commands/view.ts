@@ -6,7 +6,7 @@ import { ViewMode, CliOptions } from '../../types.js';
 import { renderTimeline } from '../views/timeline.js';
 import { renderSlice } from '../views/slice.js';
 import { renderTable } from '../views/table.js';
-import { validateAgainstSchema, getBundledSchemaPath, printValidationResult } from '../validation.js';
+import { getBundledSchemaPath, validate } from '../validation.js';
 import { colors } from '../colors.js';
 import { readJsonFile, readModelFile } from '../read-file.js';
 
@@ -20,7 +20,7 @@ export function viewCommand(): Command {
     .option('-e, --example', 'Show example data in timeline view')
     .option('-o, --output <file>', 'Save output to a text file')
     .option('-s, --schema <path>', 'Path to JSON schema file for validation')
-    .option('--validate', 'Validate against bundled schema')
+    .option('--validate', 'Validate against the bundled schema, and give hints about wrong references')
     .action(async (file: string, options: CliOptions & { validate?: boolean }) => {
       await runView(file, options);
     });
@@ -39,12 +39,7 @@ async function runView(filePath: string, options: CliOptions & { validate?: bool
     }
 
     console.log(colors.dim('Validating against schema...'));
-    const result = await validateAgainstSchema(json, schemaPath);
-    printValidationResult(result);
-
-    if (!result.valid) {
-      process.exit(1);
-    }
+    if (!validate(json, schemaPath)) process.exit(1);
   }
 
   const model = readModelFile(filePath);
