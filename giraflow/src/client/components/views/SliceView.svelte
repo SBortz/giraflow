@@ -13,7 +13,6 @@
   import JsonDisplay from "../shared/JsonDisplay.svelte";
   import Scenario from "../shared/Scenario.svelte";
 
-  // Use slices from store (fetched from server)
   let viewModel = $derived(modelStore.slices);
   let slices = $derived(viewModel?.slices ?? []);
   let activeSliceKey = $state<string | null>(null);
@@ -100,9 +99,12 @@
       scrollContainer!.removeEventListener("scroll", updateActiveScenario);
   });
 
-  // URL hash handling for deep-links - only handle slice/* hashes
+  // Go where the address says, but only once. Otherwise every change of the model would scroll there again
+  let handledHash = "";
   $effect(() => {
     const hash = window.location.hash.slice(1);
+    if (slices.length === 0 || hash === handledHash) return;
+    handledHash = hash;
     if (hash && hash.startsWith("slice/") && slices.length > 0) {
       const parts = hash.split("/");
       const sliceName = decodeURIComponent(parts[1]);
@@ -171,6 +173,7 @@
       el.scrollIntoView({ behavior: "smooth", block: "start" });
       // Use replaceState to update URL without adding history entry
       history.replaceState(null, "", `#slice/${encodeURIComponent(slice.name)}`);
+      handledHash = window.location.hash.slice(1);
       // Close panel on mobile after selection
       if (window.innerWidth <= 900) {
         sidePanelOpen = false;
@@ -192,6 +195,7 @@
       el.scrollIntoView({ behavior: "smooth", block: "start" });
       // Use replaceState to update URL without adding history entry
       history.replaceState(null, "", `#slice/${encodeURIComponent(slice.name)}/scenario/${encodeURIComponent(scenarioName)}`);
+      handledHash = window.location.hash.slice(1);
       // Close panel on mobile after selection
       if (window.innerWidth <= 900) {
         sidePanelOpen = false;
@@ -239,7 +243,7 @@
       </button>
     </div>
     <div class="slice-list">
-      {#each slices as slice}
+      {#each slices as slice (getSliceKey(slice))}
         {@const sliceKey = getSliceKey(slice)}
         {@const isActive = activeSliceKey === sliceKey}
         <div class="slice-nav-item {slice.type} {isActive ? 'active' : ''}">
@@ -278,7 +282,7 @@
   <section class="main-content" bind:this={scrollContainer}>
     {#if slices.length > 0}
       <div class="slices-container">
-        {#each slices as slice, sliceIndex}
+        {#each slices as slice (getSliceKey(slice))}
           {@const sliceKey = getSliceKey(slice)}
           {@const examples = getSliceExamples(slice)}
           <article
@@ -505,12 +509,7 @@
                 {#each slice.scenarios as scenario, scenarioIndex}
                   {@const scenarioId = `scenario-${sliceKey}-${scenarioIndex}`}
                   <div id={scenarioId} use:registerScenarioElement={scenarioId}>
-                    <Scenario
-                      {scenario}
-                      type={slice.type}
-                      sliceName={slice.name}
-                      alwaysOpen={true}
-                    />
+                    <Scenario {scenario} type={slice.type} sliceName={slice.name} />
                   </div>
                 {/each}
               </div>

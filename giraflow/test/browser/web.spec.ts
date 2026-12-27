@@ -29,7 +29,7 @@ test('text with an error is kept, and the page still works after a reload', asyn
 });
 
 test('a model that a view cannot show only stops this view, until it is right again', async ({ page, errors }) => {
-  const scenarios = [{ name: 'S', steps: [{ given: { event: 'OrderPlaced' }, then: 1 }, { then: 2 }] }];
+  const scenarios = [{ name: 'S', steps: [{ given: [null], then: 1 }] }];
   const specifications = [{ name: 'Orders', type: 'state', scenarios }];
   await write(page, text({ ...order, specifications }));
   await tab(page, 'Slices & Scenarios');

@@ -4,7 +4,6 @@ import { modelStore } from './stores/model.svelte';
 import './styles/global.css';
 
 modelStore.openPublic();
-modelStore.loadExpandAllFromStorage();
 
 // The models are kept with every change, but text of wireframes only when it is applied
 addEventListener('beforeunload', event => {

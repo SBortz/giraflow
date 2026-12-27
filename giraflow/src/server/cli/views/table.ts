@@ -149,7 +149,7 @@ export function renderTable(model: GiraflowModel): void {
     const distinctActors = new Map<string, { views: Set<string>; commands: Set<string> }>();
     for (const actor of actors) {
       const existing = distinctActors.get(actor.name) || { views: new Set(), commands: new Set() };
-      existing.views.add(actor.readsView);
+      actor.readsView.forEach(view => existing.views.add(view));
       if (actor.sendsCommand) existing.commands.add(actor.sendsCommand);
       distinctActors.set(actor.name, existing);
     }
@@ -212,7 +212,7 @@ function renderDataFlowTree(
   const actorData = new Map<string, { views: Set<string>; commands: Set<string> }>();
   for (const actor of actors) {
     const existing = actorData.get(actor.name) || { views: new Set(), commands: new Set() };
-    existing.views.add(actor.readsView);
+    actor.readsView.forEach(view => existing.views.add(view));
     if (actor.sendsCommand) existing.commands.add(actor.sendsCommand);
     actorData.set(actor.name, existing);
   }

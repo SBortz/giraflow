@@ -28,6 +28,8 @@ export interface LaneConfig {
 }
 
 export interface TimelineItem {
+  /** tick-70, and for more elements with the same tick tick-70-2, tick-70-3 */
+  id: string;
   element: TimelineElement;
   position: TimelinePosition;
   laneIndex: number;       // Which lane (0-based from left within the position group)
@@ -156,8 +158,8 @@ export function getElementPosition(type: string): TimelinePosition {
 }
 
 /**
- * Build the timeline view model from raw model data.
- * Sorts elements by tick and adds position and lane information.
+ * Build the timeline view model from a model as readModel() returns it, which is sorted by tick.
+ * Adds position and lane information.
  */
 export function buildTimelineViewModel(model: GiraflowModel | null): TimelineViewModel {
   const laneConfig = buildLaneConfig(model);
@@ -166,13 +168,17 @@ export function buildTimelineViewModel(model: GiraflowModel | null): TimelineVie
     return { items: [], count: 0, laneConfig };
   }
 
-  const sortedElements = [...model.timeline].sort((a, b) => a.tick - b.tick);
-
-  const items: TimelineItem[] = sortedElements.map((element) => ({
-    element,
-    position: getElementPosition(element.type),
-    laneIndex: getElementLaneIndex(element, laneConfig),
-  }));
+  const perTick = new Map<number, number>();
+  const items: TimelineItem[] = model.timeline.map((element) => {
+    const nth = (perTick.get(element.tick) ?? 0) + 1;
+    perTick.set(element.tick, nth);
+    return {
+      id: `tick-${element.tick}${nth > 1 ? `-${nth}` : ''}`,
+      element,
+      position: getElementPosition(element.type),
+      laneIndex: getElementLaneIndex(element, laneConfig),
+    };
+  });
 
   return {
     items,

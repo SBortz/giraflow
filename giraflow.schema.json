@@ -175,7 +175,13 @@
             "type": "object",
             "required": ["given", "then"],
             "properties": {
-              "given": { "$ref": "#/$defs/EventReference" },
+              "given": {
+                "description": "The event before this state, or several if the state between them does not matter",
+                "oneOf": [
+                  { "$ref": "#/$defs/EventReference" },
+                  { "type": "array", "items": { "$ref": "#/$defs/EventReference" } }
+                ]
+              },
               "then": { "description": "The expected state after processing this event" }
             }
           }

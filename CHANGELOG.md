@@ -10,12 +10,23 @@ All notable changes to this project will be documented in this file.
 - **Web version: the examples stay as they are.** Whoever changes one gets a copy, which is listed under "Yours" and can be deleted.
 - **The editor saves the text as it is**, without formatting the whole file. Line ends stay too.
 - **`copy-example` and `create`** do not replace files any more, except with `--force`.
+- **`given` in a scenario can be a list** of several events. Giraflow writes such lists to `slices.json` when several events lie between two places of a view.
+- **Many events before a command** are one line that can be opened. Slices of large models open in seconds instead of a minute.
+- **`giraflow view -v slice`** shows what a command produces and all ticks of the events.
 
 ### Fixed
 
 - **Unsaved text got lost** when switching tabs, reloading, opening another file or when the file changed on the disk. The editor asks now, and if somebody else has changed the file, you choose which version counts. Saving never replaces a change you have not seen.
 - **Live reload stopped** after the first change with editors that replace the file when they save, after a Git checkout and after switching files.
 - **Incomplete models** no longer freeze the app or leave a white page: missing `example`, `sourcedFrom` or `timeline`, text that is not JSON. A broken file can be repaired in the editor.
+- **Timeline Scenario left out events**: only the first event between two places of a view was shown, also in `slices.json`. Events between a command and its result were missing too, and ticks of 0 and below.
+- **The order in the file does not matter any more**, only the tick.
+- **Horizontal timeline**: elements with the same tick stand side by side instead of covering each other, the names of the lanes scroll along, and the opened element follows changes of the file.
+- **Vertical timeline**: elements with the same tick can be reached one by one.
+- **`readsView` with several views**: the actor shows up under "Read By" of each.
+- **Scenarios with only an initial state** were empty. Several specifications for the same name lost all but the first. Info showed the sources of a view from its first place only.
+- **`giraflow create`** offers the commands for `producedBy`, so that the reference is right.
+- **Changing tabs** keeps the place in the timeline and in the slices.
 - **An empty folder** says how to start instead of loading forever.
 - **Characters like ü** could break in large files when saving.
 - **The terminal commands** say what is wrong instead of showing a stack trace: broken JSON, port in use, unknown view, Ctrl+C.

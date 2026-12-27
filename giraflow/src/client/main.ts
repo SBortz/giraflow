@@ -31,7 +31,6 @@ function listen() {
   };
 }
 
-modelStore.loadExpandAllFromStorage();
 void modelStore.fetchFile();
 listen();
 

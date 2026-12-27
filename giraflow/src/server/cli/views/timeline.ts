@@ -17,8 +17,7 @@ import { colors, formatElement, getElementStyle, rule } from '../colors.js';
 export function renderTimeline(model: GiraflowModel, showExamples = false): void {
   renderHeader(model, 'Timeline View');
 
-  // Sort timeline by tick
-  const sortedTimeline = [...model.timeline].sort((a, b) => a.tick - b.tick);
+  const sortedTimeline = model.timeline;
 
   for (let i = 0; i < sortedTimeline.length; i++) {
     const element = sortedTimeline[i];
@@ -118,7 +117,10 @@ function renderTimelineElement(
     }
   } else if (isActor(element)) {
     const actor = element as Actor;
-    console.log(`${detailPrefix}${colors.dim('readsView:')} ${colors.state(actor.readsView)}`);
+    if (actor.readsView.length > 0) {
+      const views = actor.readsView.map(view => colors.state(view)).join(colors.dim(', '));
+      console.log(`${detailPrefix}${colors.dim('readsView:')} ${views}`);
+    }
     if (actor.sendsCommand) console.log(`${detailPrefix}${colors.dim('sendsCommand:')} ${colors.command(actor.sendsCommand)}`);
   }
 
@@ -129,7 +131,7 @@ function renderTimelineElement(
       exampleData = (element as Event | StateView).example;
     }
 
-    if (exampleData) {
+    if (exampleData !== null && exampleData !== undefined) {
       const exampleJson = JSON.stringify(exampleData, null, 2);
       const jsonLines = exampleJson.split('\n');
       for (const jsonLine of jsonLines) {

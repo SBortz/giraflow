@@ -66,10 +66,12 @@ class ModelStore {
   /** Another one for every model that is opened, but the same while it changes */
   editorId = $state(0);
   view = $state<ViewMode>('timeline');
-  expandAll = $state(false);
   highlightTick = $state<number | null>(null);
 
   isPublicMode = $state(false);
+
+  /** Where each view was when another one was opened */
+  private places = new Map<ViewMode, string>();
 
   /** The text in the editor. All views show it, saved or not */
   rawJson = $state('');
@@ -136,6 +138,7 @@ class ModelStore {
 
   private forget() {
     this.editorId++;
+    this.places.clear();
     this.model = null;
     this.slices = null;
     this.error = null;
@@ -401,7 +404,9 @@ class ModelStore {
   }
 
   setView(newView: ViewMode) {
-    history.pushState({ view: newView }, '', `#${newView}`);
+    if (newView === this.view) return;
+    this.places.set(this.view, window.location.hash);
+    history.pushState({ view: newView }, '', this.places.get(newView) || `#${newView}`);
     this.view = newView;
     this.keepSession();
   }
@@ -483,18 +488,6 @@ class ModelStore {
       this.view = 'editor';
     } else if (viewPart === 'howto') {
       this.view = 'howto';
-    }
-  }
-
-  setExpandAll(value: boolean) {
-    this.expandAll = value;
-    localStorage.setItem('expandAll', String(value));
-  }
-
-  loadExpandAllFromStorage() {
-    const stored = localStorage.getItem('expandAll');
-    if (stored !== null) {
-      this.expandAll = stored === 'true';
     }
   }
 

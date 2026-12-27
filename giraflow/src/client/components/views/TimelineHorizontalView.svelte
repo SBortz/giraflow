@@ -37,8 +37,12 @@
   let timelineItems = $derived(viewModel.items);
   let laneConfig = $derived(viewModel.laneConfig);
 
-  // Selected element for detail panel (separate from scroll sync)
-  let selectedElement = $state<TimelineElement | null>(null);
+  // Selected element for detail panel (separate from scroll sync). Only what identifies it, because the element itself
+  // is another one after every change of the model
+  let selected = $state<{ id: string; type: string } | null>(null);
+  let selectedElement = $derived(
+    timelineItems.find(i => i.id === selected?.id && i.element.type === selected.type)?.element ?? null
+  );
   let scrollAreaEl: HTMLDivElement | undefined = $state();
 
   // Register wheel handler with { passive: false } so preventDefault works in Chrome
@@ -65,8 +69,8 @@
   });
 
   // When user selects element, update activeTick and URL
-  function selectElement(el: TimelineElement) {
-    selectedElement = el;
+  function selectElement(id: string, el: TimelineElement) {
+    selected = { id, type: el.type };
     activeTick = el.tick;
     // Update URL hash
     history.replaceState(
@@ -78,10 +82,8 @@
 
   function updateActiveTickFromScroll() {
     if (!scrollAreaEl || tickColumns.length === 0) return;
-    const centerX = scrollAreaEl.scrollLeft + scrollAreaEl.clientWidth / 2;
-    const tickIndex = Math.round(centerX / TICK_WIDTH - 0.5);
-    const clamped = Math.max(0, Math.min(tickColumns.length - 1, tickIndex));
-    const tick = tickColumns[clamped].tick;
+    const centerX = scrollAreaEl.scrollLeft + scrollAreaEl.clientWidth / 2 - LABEL_WIDTH;
+    const { tick } = tickColumns.findLast(col => col.start * TICK_WIDTH <= centerX) ?? tickColumns[0];
     if (tick !== activeTick) {
       activeTick = tick;
       history.replaceState({ view: "timeline", tick }, "", `#timeline/tick-${tick}`);
@@ -89,14 +91,15 @@
   }
 
   function scrollToTick(tick: number, smooth = false) {
-    const tickIndex = tickColumns.findIndex(col => col.tick === tick);
-    if (tickIndex >= 0 && scrollAreaEl) {
-      const targetX = tickIndex * TICK_WIDTH - scrollAreaEl.clientWidth / 2 + TICK_WIDTH / 2;
+    const column = tickColumns.find(col => col.tick === tick);
+    if (column && scrollAreaEl) {
+      const middle = LABEL_WIDTH + (column.start + column.width / 2) * TICK_WIDTH;
+      const targetX = middle - scrollAreaEl.clientWidth / 2;
       scrollAreaEl.scrollTo({ left: Math.max(0, targetX), behavior: smooth ? 'smooth' : 'instant' });
     }
   }
 
-  // Group items by tick
+  // Group items by tick. Elements in the same lane stand side by side, so a tick can be several places wide
   let tickColumns = $derived.by(() => {
     const tickMap = new Map<number, typeof timelineItems>();
     for (const item of timelineItems) {
@@ -106,12 +109,31 @@
       }
       tickMap.get(tick)!.push(item);
     }
-    return Array.from(tickMap.entries())
-      .sort(([a], [b]) => a - b)
-      .map(([tick, items]) => ({ tick, items }));
+    let start = 0;
+    return Array.from(tickMap.entries(), ([tick, items]) => {
+      const perLane = new Map<string, number>();
+      const placed = items.map(item => {
+        const lane = `${item.position}-${item.laneIndex}`;
+        const place = perLane.get(lane) ?? 0;
+        perLane.set(lane, place + 1);
+        return { ...item, place, lane };
+      });
+      const width = Math.max(...perLane.values());
+      const column = {
+        tick,
+        start,
+        width,
+        // Lanes with fewer elements are centered
+        items: placed.map(item => ({ ...item, place: item.place + (width - perLane.get(item.lane)!) / 2 })),
+      };
+      start += width;
+      return column;
+    });
   });
+  let placeCount = $derived(tickColumns.reduce((sum, column) => sum + column.width, 0));
 
   // Layout — scaled by zoom
+  const LABEL_WIDTH = 28;
   const LANES_TOP = 24; // Space above lanes for tick labels
   const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
   const BASE_TICK_WIDTH = 200;
@@ -253,7 +275,7 @@
   }
 
   function closeDetails() {
-    selectedElement = null;
+    selected = null;
   }
   
   function handleKeydown(e: KeyboardEvent) {
@@ -320,23 +342,6 @@
   </TimelineHeader>
 
   <div class="ht-container">
-    <!-- Lane labels (fixed left) -->
-    <div class="ht-lane-labels" style="height: {totalHeight}px; font-size: {zoomLevel}em;">
-      {#each laneConfig.actorRoles as role, i}
-        <div class="ht-lane-label actor" style="top: {LANES_TOP + i * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;">
-          {role || 'Actors'}
-        </div>
-      {/each}
-      <div class="ht-lane-label center" style="top: {LANES_TOP + laneConfig.actorRoles.length * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;">
-        Cmd / State
-      </div>
-      {#each laneConfig.eventSystems as system, i}
-        <div class="ht-lane-label event" style="top: {LANES_TOP + (laneConfig.actorRoles.length + 1 + i) * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;">
-          {system || 'Events'}
-        </div>
-      {/each}
-    </div>
-
     <!-- Scrollable timeline area -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
@@ -349,80 +354,98 @@
       oncontextmenu={(e) => e.preventDefault()}
       onscroll={updateActiveTickFromScroll}
     >
-      <div class="ht-canvas" style="width: {tickColumns.length * TICK_WIDTH + 50}px; height: {totalHeight}px; font-size: {zoomLevel}em;">
-        <!-- Lane backgrounds -->
-        {#each laneConfig.actorRoles as _, i}
-          <div class="ht-lane-bg actor" style="top: {LANES_TOP + i * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
-        {/each}
-        <div class="ht-lane-bg center" style="top: {LANES_TOP + laneConfig.actorRoles.length * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
-        {#each laneConfig.eventSystems as _, i}
-          <div class="ht-lane-bg event" style="top: {LANES_TOP + (laneConfig.actorRoles.length + 1 + i) * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
-        {/each}
-
-        <!-- Tick columns - click updates route but doesn't open panel -->
-        {#each tickColumns as { tick, items }, tickIndex}
-          <!-- svelte-ignore a11y_click_events_have_key_events -->
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <div
-            class="ht-tick-column"
-            class:selected={activeTick === tick}
-            style="left: {tickIndex * TICK_WIDTH}px; width: {TICK_WIDTH}px; height: {totalHeight}px;"
-            onclick={() => {
-              activeTick = tick;
-              history.replaceState(
-                { view: "timeline", tick },
-                "",
-                `#timeline/tick-${tick}`
-              );
-            }}
-          >
-            <span class="ht-tick-label">@{tick}</span>
-          </div>
-
-          <!-- Elements in this tick -->
-          {#each items as { element: el, position, laneIndex }}
-            {@const fields = getExampleFields(el)}
-            <button
-              class="ht-element {el.type}"
-              class:selected={selectedElement?.tick === el.tick && selectedElement?.name === el.name}
-              style="
-                left: {tickIndex * TICK_WIDTH + (TICK_WIDTH - BOX_WIDTH) / 2}px;
-                top: {getLaneY(position, laneIndex) - BOX_HEIGHT / 2}px;
-                width: {BOX_WIDTH}px;
-                height: {BOX_HEIGHT}px;
-              "
-              title="{el.name} @{el.tick}"
-              onclick={() => selectElement(el)}
-            >
-              <div class="ht-element-header">
-                <span class="ht-symbol">{symbols[el.type]}</span>
-                <span class="ht-name">{el.name}</span>
-              </div>
-              {#if isActor(el)}
-                <div class="ht-actor-desc">
-                  <div class="ht-actor-reads">reads: {el.readsView || '?'}</div>
-                  {#if el.sendsCommand}
-                    <div class="ht-actor-triggers">→ {el.sendsCommand}</div>
-                  {/if}
-                </div>
-              {:else if fields.length > 0}
-                <ul class="ht-fields">
-                  {#each fields.slice(0, MAX_FIELDS) as field}
-                    <li>{field}</li>
-                  {/each}
-                  {#if fields.length > MAX_FIELDS}
-                    <li class="ht-fields-more">+{fields.length - MAX_FIELDS} more...</li>
-                  {/if}
-                </ul>
-              {/if}
-              {#if isActor(el) && el.wireframes && el.wireframes.length > 0}
-                <span class="ht-wireframe-indicator" title="Wireframe">
-                  <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="3" width="14" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="7" r="1.5"/><path d="M3 11l3-3 2 2 4-4 3 3" stroke="currentColor" stroke-width="1" fill="none"/></svg>
-                </span>
-              {/if}
-            </button>
+      <div class="ht-content">
+        <!-- They stay at the left, but scroll up and down with the lanes -->
+        <div class="ht-lane-labels" style="height: {totalHeight}px; font-size: {zoomLevel}em;">
+          {#each laneConfig.actorRoles as role, i}
+            <div class="ht-lane-label actor" style="top: {LANES_TOP + i * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;">
+              {role || 'Actors'}
+            </div>
           {/each}
-        {/each}
+          <div class="ht-lane-label center" style="top: {LANES_TOP + laneConfig.actorRoles.length * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;">
+            Cmd / State
+          </div>
+          {#each laneConfig.eventSystems as system, i}
+            <div class="ht-lane-label event" style="top: {LANES_TOP + (laneConfig.actorRoles.length + 1 + i) * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;">
+              {system || 'Events'}
+            </div>
+          {/each}
+        </div>
+        <div class="ht-canvas" style="width: {placeCount * TICK_WIDTH + 50}px; height: {totalHeight}px; font-size: {zoomLevel}em;">
+          <!-- Lane backgrounds -->
+          {#each laneConfig.actorRoles as _, i}
+            <div class="ht-lane-bg actor" style="top: {LANES_TOP + i * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
+          {/each}
+          <div class="ht-lane-bg center" style="top: {LANES_TOP + laneConfig.actorRoles.length * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
+          {#each laneConfig.eventSystems as _, i}
+            <div class="ht-lane-bg event" style="top: {LANES_TOP + (laneConfig.actorRoles.length + 1 + i) * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
+          {/each}
+
+          <!-- Tick columns - click updates route but doesn't open panel -->
+          {#each tickColumns as { tick, start, width, items } (tick)}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <div
+              class="ht-tick-column"
+              class:selected={activeTick === tick}
+              style="left: {start * TICK_WIDTH}px; width: {width * TICK_WIDTH}px; height: {totalHeight}px;"
+              onclick={() => {
+                activeTick = tick;
+                history.replaceState(
+                  { view: "timeline", tick },
+                  "",
+                  `#timeline/tick-${tick}`
+                );
+              }}
+            >
+              <span class="ht-tick-label">@{tick}</span>
+            </div>
+
+            <!-- Elements in this tick -->
+            {#each items as { id, element: el, position, laneIndex, place } (id)}
+              {@const fields = getExampleFields(el)}
+              <button
+                class="ht-element {el.type}"
+                class:selected={selectedElement === el}
+                style="
+                  left: {(start + place) * TICK_WIDTH + (TICK_WIDTH - BOX_WIDTH) / 2}px;
+                  top: {getLaneY(position, laneIndex) - BOX_HEIGHT / 2}px;
+                  width: {BOX_WIDTH}px;
+                  height: {BOX_HEIGHT}px;
+                "
+                title="{el.name} @{el.tick}"
+                onclick={() => selectElement(id, el)}
+              >
+                <div class="ht-element-header">
+                  <span class="ht-symbol">{symbols[el.type]}</span>
+                  <span class="ht-name">{el.name}</span>
+                </div>
+                {#if isActor(el)}
+                  <div class="ht-actor-desc">
+                    <div class="ht-actor-reads">reads: {el.readsView.join(', ') || '?'}</div>
+                    {#if el.sendsCommand}
+                      <div class="ht-actor-triggers">→ {el.sendsCommand}</div>
+                    {/if}
+                  </div>
+                {:else if fields.length > 0}
+                  <ul class="ht-fields">
+                    {#each fields.slice(0, MAX_FIELDS) as field}
+                      <li>{field}</li>
+                    {/each}
+                    {#if fields.length > MAX_FIELDS}
+                      <li class="ht-fields-more">+{fields.length - MAX_FIELDS} more...</li>
+                    {/if}
+                  </ul>
+                {/if}
+                {#if isActor(el) && el.wireframes && el.wireframes.length > 0}
+                  <span class="ht-wireframe-indicator" title="Wireframe">
+                    <svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="3" width="14" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="7" r="1.5"/><path d="M3 11l3-3 2 2 4-4 3 3" stroke="currentColor" stroke-width="1" fill="none"/></svg>
+                  </span>
+                {/if}
+              </button>
+            {/each}
+          {/each}
+        </div>
       </div>
     </div>
   </div>
@@ -449,7 +472,7 @@
               <span class="command">{selectedElement.producedBy}</span>
             </div>
           {/if}
-          {#if selectedElement.example}
+          {#if selectedElement.example !== undefined}
             <div class="ht-detail-section">
               <span class="ht-detail-label">Example:</span>
               <JsonDisplay data={selectedElement.example} />
@@ -464,14 +487,14 @@
               {/each}
             </div>
           {/if}
-          {#if selectedElement.example}
+          {#if selectedElement.example !== undefined}
             <div class="ht-detail-section">
               <span class="ht-detail-label">Example:</span>
               <JsonDisplay data={selectedElement.example} />
             </div>
           {/if}
         {:else if isCommand(selectedElement)}
-          {#if selectedElement.example}
+          {#if selectedElement.example !== undefined}
             <div class="ht-detail-section">
               <span class="ht-detail-label">Example:</span>
               <JsonDisplay data={selectedElement.example} />
@@ -480,7 +503,7 @@
         {:else if isActor(selectedElement)}
           <div class="ht-detail-row ht-actor-flow">
             <span class="ht-detail-label">reads:</span>
-            <span class="state ht-wrap">{selectedElement.readsView}</span>
+            <span class="state ht-wrap">{selectedElement.readsView.join(', ')}</span>
           </div>
           {#if selectedElement.sendsCommand}
             <div class="ht-detail-row ht-actor-flow">
@@ -531,11 +554,11 @@
   .ht-lane-labels {
     flex-shrink: 0;
     width: 28px;
-    position: relative;
+    position: sticky;
+    left: 0;
+    z-index: 20;
     background: var(--bg-secondary);
     border-right: 1px solid var(--border);
-    overflow-y: auto;
-    overflow-x: hidden;
   }
 
   .ht-lane-label {
@@ -589,8 +612,16 @@
     background: var(--text-primary);
   }
 
+  /* As wide as the canvas, so that the labels stay at the left all the way */
+  .ht-content {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+  }
+
   .ht-canvas {
     position: relative;
+    flex-shrink: 0;
     padding-bottom: 20px;
   }
 

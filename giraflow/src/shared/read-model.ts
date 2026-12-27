@@ -49,9 +49,14 @@ export function readModel(content: string): ReadModel {
       if (element.type === 'state') {
         return { ...common, sourcedFrom: strings(element.sourcedFrom) };
       }
-      if (element.type === 'actor') return { ...common, readsView: element.readsView ?? '' };
+      if (element.type === 'actor') {
+        const readsView = strings([element.readsView].flat()).filter(name => name !== '');
+        return { ...common, readsView };
+      }
       return common;
-    }) as TimelineElement[];
+    })
+    // The tick decides, not the place in the file. With the same tick, the place does
+    .sort((a, b) => a.tick - b.tick) as unknown as TimelineElement[];
 
   const specifications = objects(parsed.specifications).map(specification => ({
     ...specification,
