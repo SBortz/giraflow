@@ -84,7 +84,8 @@ export interface Actor {
   name: string;
   tick: number;
   readsView: string;
-  sendsCommand: string;
+  /** Missing if the actor only looks at the view */
+  sendsCommand?: string;
   wireframes?: string[];
   role?: string;
 }

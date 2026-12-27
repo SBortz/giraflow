@@ -129,7 +129,7 @@ async function promptElement(tick: number, timeline: TimelineElement[]): Promise
         name: trimmedName,
         tick,
         readsView: readsView.trim() || '',
-        sendsCommand: sendsCommand.trim() || '',
+        ...(sendsCommand.trim() && { sendsCommand: sendsCommand.trim() }),
       };
       return el;
     }

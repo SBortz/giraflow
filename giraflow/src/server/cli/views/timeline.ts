@@ -119,7 +119,7 @@ function renderTimelineElement(
   } else if (isActor(element)) {
     const actor = element as Actor;
     console.log(`${detailPrefix}${colors.dim('readsView:')} ${colors.state(actor.readsView)}`);
-    console.log(`${detailPrefix}${colors.dim('sendsCommand:')} ${colors.command(actor.sendsCommand)}`);
+    if (actor.sendsCommand) console.log(`${detailPrefix}${colors.dim('sendsCommand:')} ${colors.command(actor.sendsCommand)}`);
   }
 
   // Show example data if requested

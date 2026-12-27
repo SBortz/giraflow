@@ -21,6 +21,7 @@
     "start": "node dist/server/server/index.js",
     "preview:public": "vite preview --mode public --port 4321",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "node scripts/check-package.mjs",
     "prepublishOnly": "npm run build"
   },
   "keywords": [

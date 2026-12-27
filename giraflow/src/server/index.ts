@@ -2,6 +2,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { program } from 'commander';
 import { createServer } from './server.js';
 import { createWatcher } from './watcher.js';
@@ -14,10 +15,24 @@ import { copyExampleCommand } from './cli/commands/copy-example.js';
 import { generateSlicesCommand } from './cli/commands/generate-slices.js';
 import { colors } from './cli/colors.js';
 
+/** The version from our own package.json. It is further up from dist than from src. */
+function ownVersion(): string {
+  let dir = path.dirname(fileURLToPath(import.meta.url));
+  while (dir !== path.dirname(dir)) {
+    const file = path.join(dir, 'package.json');
+    if (fs.existsSync(file)) {
+      const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (pkg.name === 'giraflow') return pkg.version;
+    }
+    dir = path.dirname(dir);
+  }
+  return 'unknown';
+}
+
 program
   .name('giraflow')
   .description('Giraflow - Live preview server and terminal visualization for .giraflow.json models')
-  .version('1.0.0');
+  .version(ownVersion());
 
 // Default command: Server (start server when no subcommand is given)
 program

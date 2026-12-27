@@ -257,7 +257,7 @@
     "Actor": {
       "type": "object",
       "description": "An actor (human or system) that reads views and sends commands. Named as a role (e.g. WarehouseWorker, PaymentGateway).",
-      "required": ["type", "name", "tick", "readsView", "sendsCommand"],
+      "required": ["type", "name", "tick", "readsView"],
       "additionalProperties": false,
       "properties": {
         "type": {
@@ -280,7 +280,7 @@
         },
         "sendsCommand": {
           "type": "string",
-          "description": "Name of the command that the actor sends"
+          "description": "Name of the command that the actor sends. Leave it out if the actor only looks at the view"
         },
         "wireframes": {
           "type": "array",

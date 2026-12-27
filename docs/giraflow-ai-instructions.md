@@ -200,5 +200,5 @@ Use realistic but simple data (e.g., "ord-123", "user-456").
 |------|--------|--------|---------------------|---------------------|
 | Event | ● | Past tense | name, tick | producedBy, system, example |
 | State | ◆ | Noun | name, tick, sourcedFrom | example, attachments |
-| Actor | ○ | Role | name, tick, readsView, sendsCommand | wireframes, role |
+| Actor | ○ | Role | name, tick, readsView | sendsCommand (leave out if the actor only looks), wireframes, role |
 | Command | ▶ | Imperative | name, tick | example, attachments |
