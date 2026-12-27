@@ -25,17 +25,19 @@
 <div class="buttons"><a class="button" href="/app">Open Giraflow</a><a class="button quiet" href="https://github.com/SBortz/giraflow#readme">Read the docs</a></div>
 <p class="install">$ <b>npm install -g giraflow</b><a class="more" href="https://github.com/SBortz/giraflow">GitHub</a></p>
 </div>
-<figure><div class="frame"><img src="/landing/images/kitchen.png" width="1654" height="1248" alt="A kitchen as an event model in Giraflow: actors, commands, state views and events on a timeline"></div></figure>
+<div class="sheet live"><pre class="typed"><code><span class="row" style="--n:0">{ "tick": 110, "type": "state", "name": "<span class="st">AssemblyBoard</span>" },</span><span class="row" style="--n:1">{ "tick": 120, "type": "actor", "name": "<span class="no">Assembly</span>" },</span><span class="row" style="--n:2">{ "tick": 130, "type": "command", "name": "<span class="cm">StartAssembly</span>" },</span><span class="row" style="--n:3">{ "tick": 140, "type": "event", "name": "<span class="ev">AssemblyStarted</span>" }</span></code></pre><div class="drawing" role="img" aria-label="Four steps on a timeline: the view AssemblyBoard shows that burger A/1 is open, the actor Assembly sees it, sends the command StartAssembly, and the event AssemblyStarted follows"><span class="lane" style="grid-row:1">Actors</span><span class="lane" style="grid-row:2">Commands, views</span><span class="lane" style="grid-row:3">Events</span><div class="box state" style="grid-row:2;grid-column:1/span 2;--n:0"><b>◆ AssemblyBoard</b><span>open: A/1</span></div><div class="box actor" style="grid-row:1;grid-column:2/span 2;--n:1"><b>○ Assembly</b><span>reads the board</span></div><div class="box command" style="grid-row:2;grid-column:3/span 2;--n:2"><b>▶ StartAssembly</b><span>burger: A/1</span><span>batch: batch 1</span></div><div class="box event" style="grid-row:3;grid-column:4/span 2;--n:3"><b>● AssemblyStarted</b><span>burger: A/1</span><span>by: Kim</span></div></div></div>
 </div></section>
 
 <section><div class="wide">
 <h2>The model lives next to the code</h2>
-<div class="cards">
-<div class="card"><h3>A file, not a platform</h3><p>Plain JSON with a schema. Your editor completes and checks it, and it belongs to you.</p></div>
-<div class="card"><h3>Made for Git</h3><p>A change to the design is a diff. Review it in the same pull request as the code.</p></div>
-<div class="card"><h3>Good to talk about</h3><p>Everybody looks at the same timeline, with real examples instead of boxes and arrows.</p></div>
-</div>
-</div></section>
+<div class="two" style="margin-top:32px">
+<div><p class="lead" style="margin-top:0">It is plain JSON with a schema. Your editor completes and checks it, and it belongs to you.</p><p class="lead">A change to the design is a diff. Whoever reviews the code sees in the same pull request what is meant to happen.</p></div>
+<pre tabindex="0" class="diff"><code><span class="no">kitchen.giraflow.json</span>
+
+  { "type": "command", "name": "<span class="cm">StartAssembly</span>",
+<span class="out">-   "example": { "burger": "A/1" } }</span>
+<span class="in">+   "example": { "burger": "A/1", "batch": "batch 1" } }</span></code></pre>
+</div></div></section>
 
 <section><div class="wide">
 <h2>Four things on a timeline</h2>
@@ -43,7 +45,7 @@
 <pre tabindex="0"><code>{
   "name": "Kitchen",
   "timeline": [
-    { "type": "state", "name": "<span class="st">AssemblyBoard</span>", "tick": 70,
+    { "type": "state", "name": "<span class="st">AssemblyBoard</span>", "tick": 110,
       "sourcedFrom": ["<span class="ev">OrderPlaced</span>", "<span class="ev">AssemblyStarted</span>"] },
     { "type": "actor", "name": "Assembly", "tick": 120,
       "readsView": "<span class="st">AssemblyBoard</span>",
@@ -67,7 +69,12 @@
 
 <section><div class="wide two image">
 <div><h2>Say what should happen</h2><p class="lead">Each command and each view gets its scenarios: given these events, when this command, then this result. Also for the cases in which the answer is no.</p><p class="lead">Giraflow cuts the timeline into slices, small pieces that you can build and finish one after the other.</p></div>
-<figure><div class="frame"><img src="/landing/images/scenario.png" width="1528" height="1064" alt="A scenario in Giraflow: the last patty has gone to another order, so StartAssembly is refused"></div></figure>
+<div class="scenario">
+<p class="title">The last patty is gone, for another order</p>
+<div><span>Given</span><p><b class="ev">● PattiesGrilled</b> batch 1, one patty<br><b class="ev">● AssemblyStarted</b> burger B/1, batch 1, by Noa</p></div>
+<div><span>When</span><p><b class="cm">▶ StartAssembly</b> burger A/1, batch 1, by Kim</p></div>
+<div><span>Then</span><p class="er">✗ There is no patty left in batch 1</p></div>
+</div>
 </div></section>
 
 <section><div class="wide two">
@@ -78,7 +85,8 @@ $ giraflow shopping.giraflow.json
 
 <span class="no">  Watching: shopping.giraflow.json
   Server:   http://localhost:4321</span></code></pre>
-</div></section>
+</div>
+<div class="wide" style="margin-top:40px"><figure><div class="frame wideshot"><img src="/landing/images/tool.png" width="2456" height="1556" alt="The timeline of the kitchen in Giraflow, with lanes for actors, commands and views, and events"></div><figcaption>The kitchen in the browser</figcaption></figure></div></section>
 
 <section><div class="wide two top">
 <div><h2>Build it with BoundlessDB</h2><p class="lead">BoundlessDB is the sister project: an event store for TypeScript without streams. What you have modelled here has its place there.</p><div class="map">
