@@ -1,15 +1,21 @@
 /**
  * The timeline in space. Loaded only when somebody opens it, because three.js is large
  *
- * Time runs to the right. Actors stand at the top, commands and views in the middle, events at the bottom. Roles and
- * systems are behind each other, so the lanes need no height, and the connections between the levels can be seen.
+ * Time runs to the right. The lanes are above each other as in the horizontal timeline: actors at the top, one lane for
+ * each role, then commands and views, and events at the bottom, one lane for each system.
  */
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { getCardLines } from './card-text';
-import { buildColumns, type Connection, type TimelineItem, type TimelineViewModel } from './models';
-import { type Bend, findRoutes, type Point } from './routes';
+import {
+  buildColumns,
+  type Connection,
+  laneRow,
+  type TimelineItem,
+  type TimelineViewModel,
+} from './models';
+import { type Bend, findRoutes, type Point, type Way } from './routes';
 import type { TimelineElement } from './types';
 
 type Type = TimelineElement['type'];
@@ -19,8 +25,10 @@ const CARD = { width: 3.1, height: 1.5, depth: 0.1 };
 const PLACE = 4.7;
 /** The length of the arrows */
 const TIP = 0.26;
-const LEVEL: Record<TimelineItem['position'], number> = { right: 3.1, center: 0, left: -3.1 };
-const LANE_DEPTH = 2.6;
+/** From one lane to the next, with room for lines between the cards */
+const LANE_HEIGHT = 2.6;
+/** Of the floor that the cards of a lane stand on */
+const LANE_DEPTH = 2;
 const SYMBOLS: Record<Type, string> = { event: '●', state: '◆', command: '▶', actor: '○' };
 const FONT = "'JetBrains Mono', monospace";
 /** Text gets blurry with less, but large models need too much memory with more */
@@ -53,8 +61,8 @@ export class TimelineScene {
   private lines: Line[] = [];
   private labels: THREE.Mesh[] = [];
   private length = 0;
-  /** Where the last lane is */
-  private back = 0;
+  /** Of the lowest lane. The highest is at 0 */
+  private bottom = 0;
   private colors: Record<Type | 'text' | 'muted' | 'background', string>;
   private lineColors: Record<Type, string>;
   private flight: { from: THREE.Vector3[]; to: THREE.Vector3[]; start: number } | null = null;
@@ -123,22 +131,12 @@ export class TimelineScene {
   show({ items, laneConfig }: TimelineViewModel, connections: Connection[]): void {
     this.clear();
     const { eventSystems, actorRoles } = laneConfig;
-    // The lane without a name is in front
-    const laneOf = (item: TimelineItem) =>
-      item.position === 'right'
-        ? item.laneIndex
-        : item.position === 'left'
-          ? eventSystems.length - 1 - item.laneIndex
-          : 0;
     const positions = new Map<string, THREE.Vector3>();
     const columns = buildColumns(items);
     for (const { start, items: column } of columns) {
       for (const item of column) {
-        const position = new THREE.Vector3(
-          (start + item.place) * PLACE,
-          LEVEL[item.position],
-          -laneOf(item) * LANE_DEPTH
-        );
+        const y = -laneRow(item, laneConfig) * LANE_HEIGHT;
+        const position = new THREE.Vector3((start + item.place) * PLACE, y, 0);
         positions.set(item.id, position);
         this.addCard(item, position, pixelsPerUnit(items.length));
       }
@@ -146,12 +144,10 @@ export class TimelineScene {
     const last = columns.at(-1);
     this.length = last ? (last.start + last.width - 1) * PLACE : 0;
 
-    this.back = -(Math.max(actorRoles.length, eventSystems.length) - 1) * LANE_DEPTH;
-    actorRoles.forEach((role, i) => this.addLane(role || 'Actors', 'actor', LEVEL.right, -i * LANE_DEPTH));
-    this.addLane('Commands and views', 'command', LEVEL.center, 0);
-    eventSystems.forEach((system, i) =>
-      this.addLane(system || 'Events', 'event', LEVEL.left, -(eventSystems.length - 1 - i) * LANE_DEPTH)
-    );
+    this.bottom = -(actorRoles.length + eventSystems.length) * LANE_HEIGHT;
+    actorRoles.forEach((role, i) => this.addLane(role || 'Actors', 'actor', i));
+    this.addLane('Commands and views', 'command', actorRoles.length);
+    eventSystems.forEach((system, i) => this.addLane(system || 'Events', 'event', actorRoles.length + 1 + i));
     this.addLines(connections, positions);
     this.scene.add(this.world);
     this.requestRender();
@@ -222,12 +218,12 @@ export class TimelineScene {
   private look(from: number, to: number, isFlight: boolean): void {
     const [xs, ys, zs] = [
       [from - CARD.width / 2, to + CARD.width / 2],
-      [LEVEL.left - CARD.height / 2, LEVEL.right + CARD.height / 2],
-      [this.back, 0],
+      [this.bottom - CARD.height / 2, CARD.height / 2],
+      [-LANE_DEPTH / 2, LANE_DEPTH / 2],
     ];
     const corners = xs.flatMap(x => ys.flatMap(y => zs.map(z => new THREE.Vector3(x, y, z))));
     const direction = new THREE.Vector3(-0.24, 0.34, 1).normalize();
-    const target = new THREE.Vector3((from + to) / 2, 0, this.back / 2);
+    const target = new THREE.Vector3((from + to) / 2, this.bottom / 2, 0);
     const eye = this.camera.clone();
     let distance = 20;
     // What is near takes more room than what is far, so the middle and the distance are found step by step
@@ -363,10 +359,11 @@ export class TimelineScene {
   }
 
   /** The floor under a lane, with its name */
-  private addLane(name: string, type: Type, level: number, z: number): void {
+  private addLane(name: string, type: Type, row: number): void {
+    const floorY = -row * LANE_HEIGHT - CARD.height / 2;
     const width = this.length + CARD.width * 2.5;
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, LANE_DEPTH * 0.86),
+      new THREE.PlaneGeometry(width, LANE_DEPTH),
       new THREE.MeshBasicMaterial({
         color: this.colors[type],
         transparent: true,
@@ -376,7 +373,7 @@ export class TimelineScene {
       })
     );
     floor.rotation.x = -Math.PI / 2;
-    floor.position.set(this.length / 2, level - CARD.height / 2 - 0.02, z);
+    floor.position.set(this.length / 2, floorY - 0.02, 0);
     this.world.add(floor);
 
     const size = { width: 4.5, height: 0.5 };
@@ -392,19 +389,21 @@ export class TimelineScene {
     label.geometry.translate(size.width / 2, 0, 0);
     // Half lying, so that it belongs to the floor and can still be read
     label.rotation.x = -0.75;
-    label.position.set(0, level - CARD.height / 2 + 0.14, z + LANE_DEPTH * 0.36);
+    label.position.set(0, floorY + 0.14, LANE_DEPTH * 0.36);
     label.renderOrder = 1;
     this.world.add(label);
     this.labels.push(label);
   }
 
-  /** Between the levels, around all cards (see routes.ts) */
+  /** Between the lanes, around all cards (see routes.ts) */
   private addLines(connections: Connection[], positions: Map<string, THREE.Vector3>): void {
     const known = connections.filter(c => positions.has(c.from) && positions.has(c.to));
     const ways = known.map(c => ({ from: positions.get(c.from)!, to: positions.get(c.to)! }));
-    const free = (LEVEL.right - CARD.height) / 2 - 0.1;
+    const free = (LANE_HEIGHT - CARD.height) / 2 - 0.1;
+    // Along the border of the lane that a line leads to, on the side where it comes from
+    const border = ({ from, to }: Way) => to.y + (Math.sign(from.y - to.y) * LANE_HEIGHT) / 2;
     const room = { ...CARD, gap: PLACE - CARD.width, spacing: 0.13, free };
-    const routes = findRoutes(ways, ({ from, to }) => (from.y + to.y) / 2, room, TIP);
+    const routes = findRoutes(ways, border, room, TIP);
     known.forEach((connection, i) => this.addLine(connection, routes[i]));
   }
 

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildConnections } from '../src/client/lib/models/connections.js';
-import { buildColumns, buildTimelineViewModel } from '../src/client/lib/models/timeline-model.js';
+import { buildColumns, buildTimelineViewModel, laneRow } from '../src/client/lib/models/timeline-model.js';
 import { type Bend, findRoutes, type Point } from '../src/client/lib/routes.js';
 import { readModel } from '../src/shared/read-model.js';
 
@@ -14,24 +14,28 @@ const at = ([a, b, c, d]: Bend, t: number): Point => {
   return { x: mix('x'), y: mix('y'), z: mix('z') };
 };
 
+interface Sizes {
+  room: { width: number; height: number; gap: number; spacing: number; free: number };
+  lane: number;
+  tip: number;
+}
+
 /** Places the cards of an example like one of the views, and looks at every line */
-function touched(file: string, room: { width: number; height: number; gap: number; spacing: number; free: number }, tip: number,
-  yOf: (position: string, lane: number, lanes: { actors: number }) => number,
-  corridor: (way: { from: Point; to: Point }) => number) {
+function follow(file: string, { room, lane, tip }: Sizes) {
   const { items, laneConfig } = buildTimelineViewModel(readModel(fs.readFileSync(folder + file, 'utf-8')).model);
   const cards = new Map(
     buildColumns(items).flatMap(({ start, items: column }) =>
-      column.map(i => [i.id, {
-        x: (start + i.place) * (room.width + room.gap),
-        y: yOf(i.position, i.laneIndex, { actors: laneConfig.actorRoles.length }),
-        z: 0,
-      }] as const)
+      column.map(i => {
+        const x = (start + i.place) * (room.width + room.gap);
+        return [i.id, { x, y: laneRow(i, laneConfig) * lane, z: 0 }] as const;
+      })
     )
   );
+  const border = ({ from, to }: { from: Point; to: Point }) => to.y + (Math.sign(from.y - to.y) * lane) / 2;
   const connections = buildConnections(items);
   const ways = connections.map(c => ({ from: cards.get(c.from)!, to: cards.get(c.to)! }));
   const problems: string[] = [];
-  findRoutes(ways, corridor, room, tip).forEach((route, i) => {
+  findRoutes(ways, border, room, tip).forEach((route, i) => {
     const { from, to } = connections[i];
     route.forEach((bend, k) => {
       // No corner between two bends: the line leaves one in the direction in which it enters the next
@@ -49,21 +53,13 @@ function touched(file: string, room: { width: number; height: number; gap: numbe
   return { problems: [...new Set(problems)], lines: ways.length };
 }
 
-describe.each(examples)('the lines of %s', file => {
-  // In one plane, which is harder than in space
-  it('run around all cards in space', () => {
-    const level = { right: 3.1, center: 0, left: -3.1 } as Record<string, number>;
-    const room = { width: 3.1, height: 1.5, gap: 1.6, spacing: 0.13, free: 0.7 };
-    const { problems, lines } = touched(file, room, 0.26, p => level[p], ({ from, to }) => (from.y + to.y) / 2);
+describe.each(examples)('the lines of %s run around all cards', file => {
+  it.each<[string, Sizes]>([
+    ['in space', { room: { width: 3.1, height: 1.5, gap: 1.6, spacing: 0.13, free: 0.45 }, lane: 2.6, tip: 0.26 }],
+    ['horizontally', { room: { width: 180, height: 84, gap: 44, spacing: 4, free: 8 }, lane: 104, tip: 9 }],
+  ])('%s', (_, sizes) => {
+    const { problems, lines } = follow(file, sizes);
     expect(problems).toEqual([]);
     expect(lines).toBeGreaterThan(2);
-  });
-
-  it('run around all cards in the horizontal timeline', () => {
-    const room = { width: 180, height: 84, gap: 44, spacing: 4, free: 8 };
-    const yOf = (position: string, lane: number, { actors }: { actors: number }) =>
-      104 * (position === 'right' ? lane : position === 'center' ? actors : actors + 1 + lane);
-    const border = ({ from, to }: { from: Point; to: Point }) => to.y + Math.sign(from.y - to.y) * 52;
-    expect(touched(file, room, 9, yOf, border).problems).toEqual([]);
   });
 });

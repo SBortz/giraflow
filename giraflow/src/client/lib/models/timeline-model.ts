@@ -197,6 +197,12 @@ export function arrangeItems(items: TimelineItem[]): TimelineViewModel {
   };
 }
 
+/** Lanes from top to bottom: actors, commands and views, events */
+export function laneRow({ position, laneIndex }: Pick<TimelineItem, 'position' | 'laneIndex'>, config: LaneConfig): number {
+  const center = config.actorRoles.length;
+  return position === 'right' ? laneIndex : position === 'center' ? center : center + 1 + laneIndex;
+}
+
 export interface TimelineColumn {
   tick: number;
   /** Counted in places, which are as wide as one card */

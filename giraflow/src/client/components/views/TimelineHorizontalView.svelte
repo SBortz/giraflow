@@ -2,7 +2,7 @@
   import { onMount, type Snippet } from 'svelte';
   import { isActor } from "../../lib/types";
   import type { TimelineElement } from "../../lib/types";
-  import { buildColumns, type Connection, type TimelineItem, type TimelineViewModel } from "../../lib/models";
+  import { buildColumns, laneRow, type Connection, type TimelineItem, type TimelineViewModel } from "../../lib/models";
   import { getExampleFields } from "../../lib/card-text";
   import { findRoutes, toSvgPath, type Way } from "../../lib/routes";
   import ElementPanel from "../shared/ElementPanel.svelte";
@@ -127,29 +127,16 @@
   let BOX_HEIGHT = $derived(Math.round(BASE_BOX_HEIGHT * zoomLevel));
   const MAX_FIELDS = 3;
 
-  // Calculate lane Y positions
-  // Order: Actors (top) → Commands/States (middle) → Events (bottom)
-  function getLaneY(position: string, laneIndex: number): number {
-    const actorLaneCount = laneConfig.actorRoles.length;
-    const eventLaneCount = laneConfig.eventSystems.length;
-
-    if (position === 'right') { // Actors at top
-      return LANES_TOP + laneIndex * LANE_HEIGHT + LANE_HEIGHT / 2;
-    } else if (position === 'center') { // Commands/States in middle
-      return LANES_TOP + actorLaneCount * LANE_HEIGHT + LANE_HEIGHT / 2;
-    } else { // Events at bottom
-      return LANES_TOP + (actorLaneCount + 1 + laneIndex) * LANE_HEIGHT + LANE_HEIGHT / 2;
-    }
-  }
+  const getLaneY = (item: TimelineItem) => LANES_TOP + (laneRow(item, laneConfig) + 0.5) * LANE_HEIGHT;
 
   /** Lines between the cards of what is selected and what it is connected with */
   let lines = $derived.by(() => {
     if (!selectedElement || !selected) return [];
     const places = new Map(
       tickColumns.flatMap(({ start, items }) =>
-        items.map(({ id, place, position, laneIndex }) => [
-          id,
-          { x: (start + place + 0.5) * TICK_WIDTH, y: getLaneY(position, laneIndex), z: 0 },
+        items.map(item => [
+          item.id,
+          { x: (start + item.place + 0.5) * TICK_WIDTH, y: getLaneY(item), z: 0 },
         ])
       )
     );
@@ -400,14 +387,15 @@
             </div>
 
             <!-- Elements in this tick -->
-            {#each items as { id, element: el, position, laneIndex, place } (id)}
+            {#each items as item (item.id)}
+              {@const { id, element: el, place } = item}
               {@const fields = getExampleFields(el)}
               <button
                 class="ht-element {el.type}"
                 class:selected={selectedElement === el}
                 style="
                   left: {(start + place) * TICK_WIDTH + (TICK_WIDTH - BOX_WIDTH) / 2}px;
-                  top: {getLaneY(position, laneIndex) - BOX_HEIGHT / 2}px;
+                  top: {getLaneY(item) - BOX_HEIGHT / 2}px;
                   width: {BOX_WIDTH}px;
                   height: {BOX_HEIGHT}px;
                 "
