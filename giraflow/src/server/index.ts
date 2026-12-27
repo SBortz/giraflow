@@ -61,15 +61,6 @@ program.addCommand(copyExampleCommand());
 program.addCommand(generateSlicesCommand());
 
 program.addHelpText('after', `
-${colors.dim('Commands:')}
-  ${colors.cyan('[file]')}                  Start live preview server (default)
-  ${colors.cyan('view')}                    Visualize model in terminal
-  ${colors.cyan('create')}                  Create new model interactively
-  ${colors.cyan('copy-schema')}             Copy schema to current directory
-  ${colors.cyan('copy-ai-instructions')}    Copy AI design guide to current directory
-  ${colors.cyan('copy-example')}            Copy an example project to current directory
-  ${colors.cyan('generate-slices')}         Generate slices.json from model
-
 ${colors.dim('Examples:')}
   ${colors.white('giraflow')} ${colors.cyan('model.giraflow.json')}           ${colors.dim('# Start live preview server')}
   ${colors.white('giraflow')} ${colors.cyan('view model.giraflow.json -v table')}   ${colors.dim('# Show table view')}

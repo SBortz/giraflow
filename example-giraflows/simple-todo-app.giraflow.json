@@ -1,5 +1,5 @@
 {
-  "$schema": "../giraflow.schema.json",
+  "$schema": "https://www.giraflow.dev/giraflow.schema.json",
   "name": "Simple Todos",
   "description": "A minimal todo app for testing deduplication and auto-scenarios",
   "version": "1.0.0",

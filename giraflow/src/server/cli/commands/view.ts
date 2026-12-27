@@ -45,9 +45,11 @@ async function runView(filePath: string, options: CliOptions & { validate?: bool
   const model = readModelFile(filePath);
 
   // Interactive prompts if view mode not specified
-  let viewMode: ViewMode = options.view as ViewMode;
+  let viewMode: ViewMode = options.view ?? 'timeline';
+  let showExamples = options.example ?? false;
 
-  if (!viewMode) {
+  // Only if somebody can answer. A script that names the view gets no questions at all
+  if (!options.view && process.stdin.isTTY) {
     const answer = await select({
       message: colors.cyan('Which view would you like?'),
       choices: [
@@ -57,16 +59,13 @@ async function runView(filePath: string, options: CliOptions & { validate?: bool
       ],
     });
     viewMode = answer as ViewMode;
-  }
 
-  // Interactive prompt for examples in timeline view
-  let showExamples = options.example ?? false;
-
-  if (viewMode === 'timeline' && options.example === undefined) {
-    showExamples = await confirm({
-      message: colors.cyan('Show example data in timeline?'),
-      default: false,
-    });
+    if (viewMode === 'timeline' && options.example === undefined) {
+      showExamples = await confirm({
+        message: colors.cyan('Show example data in timeline?'),
+        default: false,
+      });
+    }
   }
 
   // Capture output if output file is specified

@@ -46,6 +46,13 @@ describe('giraflow', { timeout: 30_000 }, () => {
     expect(wrong).toMatchObject({ status: 1, stdout: expect.stringMatching(/"type" has to be one of/) });
   });
 
+  it('asks nothing in a script', () => {
+    const cwd = folderWith({ 'order.giraflow.json': text(order) });
+    for (const args of [[], ['-v', 'timeline']]) {
+      expect(giraflow(cwd, 'view', ...args, 'order.giraflow.json').stdout).toMatch(/@40\s+ShipOrder/);
+    }
+  });
+
   it('does not start on a port that cannot be used', async () => {
     const cwd = folderWith({ 'order.giraflow.json': text(order) });
     expect(giraflow(cwd, '--no-open', '-p', '99999').stderr).toMatch(/not a port/);

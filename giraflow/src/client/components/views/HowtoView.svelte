@@ -1,5 +1,37 @@
 <script lang="ts">
   import { modelStore } from "../../stores/model.svelte";
+  import Legend from "../shared/Legend.svelte";
+
+  const scenarios = `"specifications": [
+  {
+    "type": "command",
+    "name": "GrillPatties",
+    "scenarios": [
+      {
+        "name": "Not more patties than were ordered",
+        "steps": [
+          { "type": "events-only", "events": [{ "event": "OrderPlaced", "data": { "burgers": 2 } }] },
+          { "type": "command", "when": { "count": 2 }, "produces": [{ "event": "PattiesGrilled", "data": { "count": 2 } }] },
+          { "type": "command", "when": { "count": 1 }, "fails": "Nothing to grill" }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "state",
+    "name": "GrillBoard",
+    "scenarios": [
+      {
+        "name": "Counts what is left to grill",
+        "initialState": { "pattiesToGrill": 0 },
+        "steps": [
+          { "given": { "event": "OrderPlaced", "data": { "burgers": 2 } }, "then": { "pattiesToGrill": 2 } },
+          { "given": { "event": "PattiesGrilled", "data": { "count": 2 } }, "then": { "pattiesToGrill": 0 } }
+        ]
+      }
+    ]
+  }
+]`;
 </script>
 
 <div class="howto-container">
@@ -8,14 +40,21 @@
     Giraflow is a file format for Event Modeling. Follow these steps to create and visualize your own event models.
   </p>
 
+  <div class="legend">
+    <Legend />
+  </div>
+  <p class="intro">
+    An actor reads a view and sends a command. The command leads to events, and events change the views. So it goes on.
+  </p>
+
   <div class="steps">
     <div class="step">
       <div class="step-number">1</div>
       <div class="step-content">
-        <h2>Download the Schema & AI Instructions</h2>
+        <h2>Get the Schema & AI Instructions</h2>
         <p>
-          Get the JSON Schema file to enable autocompletion and validation in your editor.
-          Most modern editors (VS Code, IntelliJ, etc.) support JSON Schema for intelligent suggestions.
+          With the line <code>$schema</code> from the next step, editors like VS Code and IntelliJ complete and
+          check what you write. To work without the internet, download the file and refer to it instead.
         </p>
         <p>
           The AI Instructions guide helps you understand how to design event models effectively
@@ -53,11 +92,11 @@
           Provide the schema and describe your domain.
         </div>
         <pre class="code-example">{`{
-  "$schema": "./giraflow.schema.json",
+  "$schema": "https://www.giraflow.dev/giraflow.schema.json",
   "name": "My Application",
   "description": "Event model for my app",
   "timeline": [
-    { "type": "event", "name": "UserRegistered", "tick": 1 }
+    { "type": "event", "name": "UserRegistered", "tick": 10 }
   ]
 }`}</pre>
       </div>
@@ -82,17 +121,18 @@
       <div class="step-content">
         <h2>Create Wireframes</h2>
         <p>
-          Add wireframe references to your actors. Wireframes are simple HTML files placed
-          in a <code>wireframes</code> folder next to your Giraflow file. They get rendered
+          Add wireframe references to your actors. Wireframes are simple HTML files. For
+          <code>shop.giraflow.json</code>, the one below is
+          <code>shop.giraflow/wireframes/user-20.html</code>. They get rendered
           as a live preview and can be edited directly in the viewer.
         </p>
         <pre class="code-example">{`{
   "type": "actor",
   "name": "User",
-  "tick": 2,
+  "tick": 20,
   "readsView": "ProductList",
   "sendsCommand": "AddToCart",
-  "wireframes": ["add-to-cart-screen.html"]
+  "wireframes": ["wireframes/user-20.html"]
 }`}</pre>
         <p>
           The <a href="https://github.com/rough-stuff/wired-elements" target="_blank" rel="noopener noreferrer">wired-elements</a> library
@@ -124,7 +164,14 @@
         <h2>Add More Scenarios</h2>
         <p>
           Extend your model with edge cases, error flows, and alternative paths.
-          Use specifications to define command behavior and state view projections.
+          Use <code>specifications</code> next to <code>timeline</code> to say what a command does and how a
+          view reacts:
+        </p>
+        <pre class="code-example">{scenarios}</pre>
+        <p>
+          A command has steps with what happened before (<code>events-only</code>), and then <code>when</code> with
+          either <code>produces</code> or <code>fails</code>. A view has an event in <code>given</code> and the state
+          after it in <code>then</code>.
         </p>
         <div class="tip">
           <strong>Tip:</strong> Think about what could go wrong. Add scenarios for validation errors,
@@ -146,8 +193,9 @@
           <li><strong>Info:</strong> Get an overview of all elements in your model</li>
         </ul>
         <p>
-          Make sure all state views have source events, all commands produce events,
-          and all actors interact with existing views and commands.
+          The <button class="inline-link" onclick={() => modelStore.setView('editor')}>Editor</button> gives hints
+          about names that do not exist, commands without an event, events without an origin, and results before
+          their command. In the terminal: <code>giraflow view model.giraflow.json --validate</code>
         </p>
       </div>
     </div>

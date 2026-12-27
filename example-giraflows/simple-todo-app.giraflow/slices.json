@@ -8,7 +8,8 @@
       9,
       13,
       20,
-      24
+      24,
+      30
     ],
     "sourcedFrom": [
       {
@@ -35,6 +36,12 @@
         "name": "AllTodosFinished",
         "ticks": [
           23
+        ]
+      },
+      {
+        "name": "CompletedTodosArchived",
+        "ticks": [
+          29
         ]
       }
     ],
@@ -102,12 +109,18 @@
             ]
           },
           {
-            "given": {
-              "event": "TodoDone",
-              "data": {
-                "todoId": "t-2"
+            "given": [
+              {
+                "event": "TodoDone",
+                "data": {
+                  "todoId": "t-2"
+                }
+              },
+              {
+                "event": "AllTodosReset",
+                "data": {}
               }
-            },
+            ],
             "then": [
               {
                 "id": "t-1",
@@ -138,6 +151,18 @@
                 "done": true
               }
             ]
+          },
+          {
+            "given": {
+              "event": "CompletedTodosArchived",
+              "data": {
+                "todoIds": [
+                  "t-1",
+                  "t-2"
+                ]
+              }
+            },
+            "then": []
           }
         ],
         "initialState": []
@@ -282,7 +307,8 @@
             "TodoAdded",
             "TodoDone",
             "AllTodosReset",
-            "AllTodosFinished"
+            "AllTodosFinished",
+            "CompletedTodosArchived"
           ],
           "example": []
         }
@@ -297,7 +323,8 @@
             "TodoAdded",
             "TodoDone",
             "AllTodosReset",
-            "AllTodosFinished"
+            "AllTodosFinished",
+            "CompletedTodosArchived"
           ],
           "example": [
             {
@@ -318,7 +345,8 @@
             "TodoAdded",
             "TodoDone",
             "AllTodosReset",
-            "AllTodosFinished"
+            "AllTodosFinished",
+            "CompletedTodosArchived"
           ],
           "example": [
             {
@@ -344,7 +372,8 @@
             "TodoAdded",
             "TodoDone",
             "AllTodosReset",
-            "AllTodosFinished"
+            "AllTodosFinished",
+            "CompletedTodosArchived"
           ],
           "example": [
             {
@@ -370,7 +399,8 @@
             "TodoAdded",
             "TodoDone",
             "AllTodosReset",
-            "AllTodosFinished"
+            "AllTodosFinished",
+            "CompletedTodosArchived"
           ],
           "example": [
             {
@@ -396,7 +426,8 @@
             "TodoAdded",
             "TodoDone",
             "AllTodosReset",
-            "AllTodosFinished"
+            "AllTodosFinished",
+            "CompletedTodosArchived"
           ],
           "example": [
             {
@@ -410,6 +441,22 @@
               "done": true
             }
           ]
+        }
+      },
+      {
+        "tick": 30,
+        "state": {
+          "type": "state",
+          "name": "Todos",
+          "tick": 30,
+          "sourcedFrom": [
+            "TodoAdded",
+            "TodoDone",
+            "AllTodosReset",
+            "AllTodosFinished",
+            "CompletedTodosArchived"
+          ],
+          "example": []
         }
       }
     ],
@@ -709,6 +756,19 @@
                 "event": "TodoDone",
                 "data": {
                   "todoId": "t-1"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "NotificationSent",
+                "data": {
+                  "type": "todo_completed",
+                  "todoId": "t-1",
+                  "channel": "push"
                 }
               }
             ]
@@ -1291,6 +1351,177 @@
             "tick": 23,
             "producedBy": "FinishAllTodos-22",
             "example": {}
+          }
+        ]
+      }
+    ],
+    "example": {}
+  },
+  {
+    "name": "ArchiveCompletedTodos",
+    "type": "command",
+    "ticks": [
+      28
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "CompletedTodosArchived",
+        "ticks": [
+          29
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "TodoAdded",
+                "data": {
+                  "todoId": "t-1",
+                  "title": "Buy milk"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "TodoAdded",
+                "data": {
+                  "todoId": "t-2",
+                  "title": "Walk dog"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "TodoDone",
+                "data": {
+                  "todoId": "t-1"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "NotificationSent",
+                "data": {
+                  "type": "todo_completed",
+                  "todoId": "t-1",
+                  "channel": "push"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "TodoDone",
+                "data": {
+                  "todoId": "t-2"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ReminderTriggered",
+                "data": {
+                  "todoId": "t-2",
+                  "message": "Don't forget to walk the dog!"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "AllTodosReset",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "AllTodosFinished",
+                "data": {}
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "NotificationSent",
+                "data": {
+                  "type": "all_completed",
+                  "channel": "email"
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "command": {
+              "name": "ArchiveCompletedTodos",
+              "data": {}
+            },
+            "producedEvents": [
+              {
+                "event": "CompletedTodosArchived",
+                "data": {
+                  "todoIds": [
+                    "t-1",
+                    "t-2"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 28,
+        "command": {
+          "type": "command",
+          "name": "ArchiveCompletedTodos",
+          "tick": 28,
+          "example": {}
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "CompletedTodosArchived",
+            "tick": 29,
+            "producedBy": "ArchiveCompletedTodos-28",
+            "example": {
+              "todoIds": [
+                "t-1",
+                "t-2"
+              ]
+            }
           }
         ]
       }

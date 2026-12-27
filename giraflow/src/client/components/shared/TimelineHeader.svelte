@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import Legend from './Legend.svelte';
 
   interface Props {
     count: number;
@@ -15,6 +16,8 @@
 <header class="timeline-header" class:sticky>
   <h2>Timeline</h2>
   <span class="header-count">{count}{totalCount !== undefined && totalCount !== count ? ` of ${totalCount}` : ''} {countLabel}</span>
+  <!-- On a phone it is in the How-To -->
+  <div class="mobile-hide"><Legend /></div>
   {#if children}
     <div class="header-controls">
       {@render children()}
@@ -117,7 +120,7 @@
 
   /* Hide elements marked mobile-hide on small screens */
   @media (max-width: 900px) {
-    .header-controls :global(.mobile-hide) {
+    .timeline-header :global(.mobile-hide) {
       display: none;
     }
   }

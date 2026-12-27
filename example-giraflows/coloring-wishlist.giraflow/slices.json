@@ -53,6 +53,566 @@
     }
   },
   {
+    "name": "ColoringPictureLibrary",
+    "type": "state",
+    "ticks": [
+      15,
+      420
+    ],
+    "sourcedFrom": [
+      {
+        "name": "ImageApproved",
+        "ticks": [
+          230
+        ]
+      },
+      {
+        "name": "ImageCategorized",
+        "ticks": [
+          370
+        ]
+      },
+      {
+        "name": "ImageViewed",
+        "ticks": [
+          450
+        ]
+      },
+      {
+        "name": "ImageDownloaded",
+        "ticks": [
+          490
+        ]
+      }
+    ],
+    "produces": [],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "steps": [
+          {
+            "given": [
+              {
+                "event": "ImageApproved",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "email": "timmy@example.com",
+                  "imageUrl": "/images/img-047.png",
+                  "approvedBy": "admin-01",
+                  "approvedAt": "2026-01-29T10:25:00Z"
+                }
+              },
+              {
+                "event": "ImageCategorized",
+                "data": {
+                  "imageId": "img-047",
+                  "title": "Friendly Dinosaur Party",
+                  "tags": [
+                    "Animals",
+                    "Dinosaurs",
+                    "Party",
+                    "Birthday"
+                  ],
+                  "categorizedAt": "2026-01-29T10:26:00Z"
+                }
+              }
+            ],
+            "then": {
+              "images": [
+                {
+                  "imageId": "img-047",
+                  "title": "Friendly Dinosaur Party",
+                  "imageUrl": "/images/img-047.png",
+                  "thumbnailUrl": "/images/img-047-thumb.png",
+                  "tags": [
+                    "Animals",
+                    "Dinosaurs",
+                    "Party",
+                    "Birthday"
+                  ],
+                  "viewCount": 234,
+                  "downloadCount": 89,
+                  "publishedAt": "2026-01-29T10:26:00Z"
+                },
+                {
+                  "imageId": "img-042",
+                  "title": "Magical Rainbow Unicorn",
+                  "imageUrl": "/images/img-042.png",
+                  "thumbnailUrl": "/images/img-042-thumb.png",
+                  "tags": [
+                    "Fantasy",
+                    "Animals",
+                    "Unicorn",
+                    "Rainbow"
+                  ],
+                  "viewCount": 567,
+                  "downloadCount": 312,
+                  "publishedAt": "2026-01-29T05:00:00Z"
+                },
+                {
+                  "imageId": "img-038",
+                  "title": "Princess Castle",
+                  "imageUrl": "/images/img-038.png",
+                  "thumbnailUrl": "/images/img-038-thumb.png",
+                  "tags": [
+                    "Fantasy",
+                    "Castle",
+                    "Princess"
+                  ],
+                  "viewCount": 678,
+                  "downloadCount": 423,
+                  "publishedAt": "2026-01-26T14:00:00Z"
+                }
+              ],
+              "totalCount": 156,
+              "availableTags": [
+                "Animals",
+                "Fantasy",
+                "Space",
+                "Nature",
+                "Vehicles",
+                "Food",
+                "Sports",
+                "Dinosaurs",
+                "Unicorn",
+                "Party"
+              ]
+            }
+          }
+        ],
+        "initialState": {
+          "images": [
+            {
+              "imageId": "img-047",
+              "title": "Friendly Dinosaur Party",
+              "thumbnailUrl": "/images/img-047-thumb.png",
+              "tags": [
+                "Animals",
+                "Dinosaurs",
+                "Party"
+              ],
+              "viewCount": 234
+            },
+            {
+              "imageId": "img-042",
+              "title": "Magical Rainbow Unicorn",
+              "thumbnailUrl": "/images/img-042-thumb.png",
+              "tags": [
+                "Fantasy",
+                "Unicorn",
+                "Rainbow"
+              ],
+              "viewCount": 567
+            },
+            {
+              "imageId": "img-038",
+              "title": "Princess Castle",
+              "thumbnailUrl": "/images/img-038-thumb.png",
+              "tags": [
+                "Fantasy",
+                "Castle",
+                "Princess"
+              ],
+              "viewCount": 678
+            }
+          ],
+          "totalCount": 156,
+          "availableTags": [
+            "Animals",
+            "Fantasy",
+            "Space",
+            "Nature",
+            "Vehicles",
+            "Dinosaurs",
+            "Unicorn",
+            "Party"
+          ]
+        }
+      },
+      {
+        "name": "Image appears in library after categorization",
+        "initialState": {
+          "images": [],
+          "totalCount": 0,
+          "availableTags": []
+        },
+        "steps": [
+          {
+            "given": {
+              "event": "ImageApproved",
+              "data": {
+                "imageId": "img-1101",
+                "wishId": "wish-1101",
+                "prompt": "A superhero dog",
+                "email": "hero@example.com",
+                "imageUrl": "/images/img-1101.png",
+                "approvedBy": "admin-01",
+                "approvedAt": "2026-01-29T10:00:00Z"
+              }
+            },
+            "then": {
+              "images": [
+                {
+                  "imageId": "img-1101",
+                  "title": null,
+                  "imageUrl": "/images/img-1101.png",
+                  "tags": [],
+                  "viewCount": 0,
+                  "downloadCount": 0,
+                  "publishedAt": "2026-01-29T10:00:00Z"
+                }
+              ],
+              "totalCount": 1,
+              "availableTags": []
+            }
+          },
+          {
+            "given": {
+              "event": "ImageCategorized",
+              "data": {
+                "imageId": "img-1101",
+                "title": "Superhero Dog",
+                "tags": [
+                  "Animals",
+                  "Dogs",
+                  "Superheroes"
+                ],
+                "categorizedAt": "2026-01-29T10:01:00Z"
+              }
+            },
+            "then": {
+              "images": [
+                {
+                  "imageId": "img-1101",
+                  "title": "Superhero Dog",
+                  "imageUrl": "/images/img-1101.png",
+                  "tags": [
+                    "Animals",
+                    "Dogs",
+                    "Superheroes"
+                  ],
+                  "viewCount": 0,
+                  "downloadCount": 0,
+                  "publishedAt": "2026-01-29T10:00:00Z"
+                }
+              ],
+              "totalCount": 1,
+              "availableTags": [
+                "Animals",
+                "Dogs",
+                "Superheroes"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "View count increases when image viewed",
+        "initialState": {
+          "images": [
+            {
+              "imageId": "img-1102",
+              "title": "Racing Car",
+              "imageUrl": "/images/img-1102.png",
+              "tags": [
+                "Vehicles",
+                "Cars"
+              ],
+              "viewCount": 10,
+              "downloadCount": 5,
+              "publishedAt": "2026-01-28T10:00:00Z"
+            }
+          ],
+          "totalCount": 1,
+          "availableTags": [
+            "Vehicles",
+            "Cars"
+          ]
+        },
+        "steps": [
+          {
+            "given": {
+              "event": "ImageViewed",
+              "data": {
+                "imageId": "img-1102",
+                "viewedAt": "2026-01-29T10:00:00Z"
+              }
+            },
+            "then": {
+              "images": [
+                {
+                  "imageId": "img-1102",
+                  "title": "Racing Car",
+                  "imageUrl": "/images/img-1102.png",
+                  "tags": [
+                    "Vehicles",
+                    "Cars"
+                  ],
+                  "viewCount": 11,
+                  "downloadCount": 5,
+                  "publishedAt": "2026-01-28T10:00:00Z"
+                }
+              ],
+              "totalCount": 1,
+              "availableTags": [
+                "Vehicles",
+                "Cars"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Download count increases when image downloaded",
+        "initialState": {
+          "images": [
+            {
+              "imageId": "img-1103",
+              "title": "Space Rocket",
+              "imageUrl": "/images/img-1103.png",
+              "tags": [
+                "Space",
+                "Vehicles"
+              ],
+              "viewCount": 50,
+              "downloadCount": 20,
+              "publishedAt": "2026-01-27T10:00:00Z"
+            }
+          ],
+          "totalCount": 1,
+          "availableTags": [
+            "Space",
+            "Vehicles"
+          ]
+        },
+        "steps": [
+          {
+            "given": {
+              "event": "ImageDownloaded",
+              "data": {
+                "imageId": "img-1103",
+                "downloadedAt": "2026-01-29T10:00:00Z"
+              }
+            },
+            "then": {
+              "images": [
+                {
+                  "imageId": "img-1103",
+                  "title": "Space Rocket",
+                  "imageUrl": "/images/img-1103.png",
+                  "tags": [
+                    "Space",
+                    "Vehicles"
+                  ],
+                  "viewCount": 50,
+                  "downloadCount": 21,
+                  "publishedAt": "2026-01-27T10:00:00Z"
+                }
+              ],
+              "totalCount": 1,
+              "availableTags": [
+                "Space",
+                "Vehicles"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 3,
+    "stateOccurrences": [
+      {
+        "tick": 15,
+        "state": {
+          "type": "state",
+          "name": "ColoringPictureLibrary",
+          "tick": 15,
+          "sourcedFrom": [
+            "ImageApproved",
+            "ImageCategorized",
+            "ImageViewed",
+            "ImageDownloaded"
+          ],
+          "example": {
+            "images": [
+              {
+                "imageId": "img-047",
+                "title": "Friendly Dinosaur Party",
+                "thumbnailUrl": "/images/img-047-thumb.png",
+                "tags": [
+                  "Animals",
+                  "Dinosaurs",
+                  "Party"
+                ],
+                "viewCount": 234
+              },
+              {
+                "imageId": "img-042",
+                "title": "Magical Rainbow Unicorn",
+                "thumbnailUrl": "/images/img-042-thumb.png",
+                "tags": [
+                  "Fantasy",
+                  "Unicorn",
+                  "Rainbow"
+                ],
+                "viewCount": 567
+              },
+              {
+                "imageId": "img-038",
+                "title": "Princess Castle",
+                "thumbnailUrl": "/images/img-038-thumb.png",
+                "tags": [
+                  "Fantasy",
+                  "Castle",
+                  "Princess"
+                ],
+                "viewCount": 678
+              }
+            ],
+            "totalCount": 156,
+            "availableTags": [
+              "Animals",
+              "Fantasy",
+              "Space",
+              "Nature",
+              "Vehicles",
+              "Dinosaurs",
+              "Unicorn",
+              "Party"
+            ]
+          }
+        }
+      },
+      {
+        "tick": 420,
+        "state": {
+          "type": "state",
+          "name": "ColoringPictureLibrary",
+          "tick": 420,
+          "sourcedFrom": [
+            "ImageApproved",
+            "ImageCategorized",
+            "ImageViewed",
+            "ImageDownloaded"
+          ],
+          "example": {
+            "images": [
+              {
+                "imageId": "img-047",
+                "title": "Friendly Dinosaur Party",
+                "imageUrl": "/images/img-047.png",
+                "thumbnailUrl": "/images/img-047-thumb.png",
+                "tags": [
+                  "Animals",
+                  "Dinosaurs",
+                  "Party",
+                  "Birthday"
+                ],
+                "viewCount": 234,
+                "downloadCount": 89,
+                "publishedAt": "2026-01-29T10:26:00Z"
+              },
+              {
+                "imageId": "img-042",
+                "title": "Magical Rainbow Unicorn",
+                "imageUrl": "/images/img-042.png",
+                "thumbnailUrl": "/images/img-042-thumb.png",
+                "tags": [
+                  "Fantasy",
+                  "Animals",
+                  "Unicorn",
+                  "Rainbow"
+                ],
+                "viewCount": 567,
+                "downloadCount": 312,
+                "publishedAt": "2026-01-29T05:00:00Z"
+              },
+              {
+                "imageId": "img-038",
+                "title": "Princess Castle",
+                "imageUrl": "/images/img-038.png",
+                "thumbnailUrl": "/images/img-038-thumb.png",
+                "tags": [
+                  "Fantasy",
+                  "Castle",
+                  "Princess"
+                ],
+                "viewCount": 678,
+                "downloadCount": 423,
+                "publishedAt": "2026-01-26T14:00:00Z"
+              }
+            ],
+            "totalCount": 156,
+            "availableTags": [
+              "Animals",
+              "Fantasy",
+              "Space",
+              "Nature",
+              "Vehicles",
+              "Food",
+              "Sports",
+              "Dinosaurs",
+              "Unicorn",
+              "Party"
+            ]
+          }
+        }
+      }
+    ],
+    "commandOccurrences": [],
+    "example": {
+      "images": [
+        {
+          "imageId": "img-047",
+          "title": "Friendly Dinosaur Party",
+          "thumbnailUrl": "/images/img-047-thumb.png",
+          "tags": [
+            "Animals",
+            "Dinosaurs",
+            "Party"
+          ],
+          "viewCount": 234
+        },
+        {
+          "imageId": "img-042",
+          "title": "Magical Rainbow Unicorn",
+          "thumbnailUrl": "/images/img-042-thumb.png",
+          "tags": [
+            "Fantasy",
+            "Unicorn",
+            "Rainbow"
+          ],
+          "viewCount": 567
+        },
+        {
+          "imageId": "img-038",
+          "title": "Princess Castle",
+          "thumbnailUrl": "/images/img-038-thumb.png",
+          "tags": [
+            "Fantasy",
+            "Castle",
+            "Princess"
+          ],
+          "viewCount": 678
+        }
+      ],
+      "totalCount": 156,
+      "availableTags": [
+        "Animals",
+        "Fantasy",
+        "Space",
+        "Nature",
+        "Vehicles",
+        "Dinosaurs",
+        "Unicorn",
+        "Party"
+      ]
+    }
+  },
+  {
     "name": "SubmitWish",
     "type": "command",
     "ticks": [
@@ -979,6 +1539,12 @@
         "ticks": [
           260
         ]
+      },
+      {
+        "name": "PromptAdjustedAndRegenerationRequested",
+        "ticks": [
+          266
+        ]
       }
     ],
     "produces": [],
@@ -1077,9 +1643,41 @@
             }
           }
         ]
+      },
+      {
+        "name": "Adjusted prompt adds to queue with new prompt and incremented attempt",
+        "initialState": {
+          "queue": []
+        },
+        "steps": [
+          {
+            "given": {
+              "event": "PromptAdjustedAndRegenerationRequested",
+              "data": {
+                "imageId": "img-1003",
+                "wishId": "wish-1003",
+                "originalPrompt": "A robot",
+                "newPrompt": "A friendly robot with big eyes waving hello",
+                "previousAttempt": 2,
+                "adjustedBy": "admin-01",
+                "requestedAt": "2026-01-29T10:00:00Z"
+              }
+            },
+            "then": {
+              "queue": [
+                {
+                  "wishId": "wish-1003",
+                  "prompt": "A friendly robot with big eyes waving hello",
+                  "attempt": 3,
+                  "queuedAt": "2026-01-29T10:00:00Z"
+                }
+              ]
+            }
+          }
+        ]
       }
     ],
-    "specScenarioCount": 2,
+    "specScenarioCount": 3,
     "stateOccurrences": [
       {
         "tick": 160,
@@ -1089,7 +1687,8 @@
           "tick": 160,
           "sourcedFrom": [
             "WishApproved",
-            "RegenerationRequested"
+            "RegenerationRequested",
+            "PromptAdjustedAndRegenerationRequested"
           ],
           "example": {
             "queue": [
@@ -1132,10 +1731,16 @@
     "name": "GenerateImage",
     "type": "command",
     "ticks": [
-      180
+      172
     ],
     "sourcedFrom": [],
     "produces": [
+      {
+        "name": "ImageGenerationStarted",
+        "ticks": [
+          175
+        ]
+      },
       {
         "name": "ImageGenerated",
         "ticks": [
@@ -1218,12 +1823,21 @@
             },
             "producedEvents": [
               {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              },
+              {
                 "event": "ImageGenerated",
                 "data": {
                   "imageId": "img-047",
                   "wishId": "wish-001",
                   "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                  "imageUrl": "/images/img-047.png",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                   "attempt": 1,
                   "generatedAt": "2026-01-29T10:21:00Z"
                 }
@@ -1237,11 +1851,11 @@
     "stateOccurrences": [],
     "commandOccurrences": [
       {
-        "tick": 180,
+        "tick": 172,
         "command": {
           "type": "command",
           "name": "GenerateImage",
-          "tick": 180,
+          "tick": 172,
           "example": {
             "wishId": "wish-001",
             "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
@@ -1251,14 +1865,26 @@
         "producedEvents": [
           {
             "type": "event",
+            "name": "ImageGenerationStarted",
+            "tick": 175,
+            "producedBy": "GenerateImage-172",
+            "example": {
+              "wishId": "wish-001",
+              "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+              "attempt": 1,
+              "startedAt": "2026-01-29T10:20:30Z"
+            }
+          },
+          {
+            "type": "event",
             "name": "ImageGenerated",
             "tick": 190,
-            "producedBy": "GenerateImage-180",
+            "producedBy": "GenerateImage-172",
             "example": {
               "imageId": "img-047",
               "wishId": "wish-001",
               "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-              "imageUrl": "/images/img-047.png",
+              "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
               "attempt": 1,
               "generatedAt": "2026-01-29T10:21:00Z"
             }
@@ -1273,16 +1899,238 @@
     }
   },
   {
-    "name": "PendingImages",
+    "name": "ImagesCurrentlyGenerating",
     "type": "state",
     "ticks": [
-      200
+      176
+    ],
+    "sourcedFrom": [
+      {
+        "name": "ImageGenerationStarted",
+        "ticks": [
+          175
+        ]
+      },
+      {
+        "name": "ImageGenerated",
+        "ticks": [
+          190
+        ]
+      }
+    ],
+    "produces": [],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "steps": [
+          {
+            "given": {
+              "event": "ImageGenerationStarted",
+              "data": {
+                "wishId": "wish-001",
+                "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                "attempt": 1,
+                "startedAt": "2026-01-29T10:20:30Z"
+              }
+            },
+            "then": {
+              "images": [
+                {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                },
+                {
+                  "wishId": "wish-015",
+                  "prompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                  "attempt": 3,
+                  "startedAt": "2026-01-29T10:19:00Z"
+                }
+              ],
+              "totalCount": 2
+            }
+          }
+        ]
+      },
+      {
+        "name": "Image appears when generation starts",
+        "initialState": {
+          "images": [],
+          "totalCount": 0
+        },
+        "steps": [
+          {
+            "given": {
+              "event": "ImageGenerationStarted",
+              "data": {
+                "wishId": "wish-1301",
+                "prompt": "A magical forest with glowing mushrooms",
+                "attempt": 1,
+                "startedAt": "2026-01-29T10:00:00Z"
+              }
+            },
+            "then": {
+              "images": [
+                {
+                  "wishId": "wish-1301",
+                  "prompt": "A magical forest with glowing mushrooms",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:00:00Z"
+                }
+              ],
+              "totalCount": 1
+            }
+          }
+        ]
+      },
+      {
+        "name": "Image disappears when generation completes",
+        "initialState": {
+          "images": [
+            {
+              "wishId": "wish-1302",
+              "prompt": "A friendly robot helping in the kitchen",
+              "attempt": 1,
+              "startedAt": "2026-01-29T10:00:00Z"
+            }
+          ],
+          "totalCount": 1
+        },
+        "steps": [
+          {
+            "given": {
+              "event": "ImageGenerated",
+              "data": {
+                "imageId": "img-1302",
+                "wishId": "wish-1302",
+                "prompt": "A friendly robot helping in the kitchen",
+                "imageUrl": "/images/img-1302.png",
+                "attempt": 1,
+                "generatedAt": "2026-01-29T10:01:00Z"
+              }
+            },
+            "then": {
+              "images": [],
+              "totalCount": 0
+            }
+          }
+        ]
+      },
+      {
+        "name": "Multiple images can be generating simultaneously",
+        "initialState": {
+          "images": [
+            {
+              "wishId": "wish-1303",
+              "prompt": "A sleeping dragon on a mountain",
+              "attempt": 2,
+              "startedAt": "2026-01-29T10:00:00Z"
+            }
+          ],
+          "totalCount": 1
+        },
+        "steps": [
+          {
+            "given": {
+              "event": "ImageGenerationStarted",
+              "data": {
+                "wishId": "wish-1304",
+                "prompt": "A pirate parrot with a treasure map",
+                "attempt": 1,
+                "startedAt": "2026-01-29T10:00:30Z"
+              }
+            },
+            "then": {
+              "images": [
+                {
+                  "wishId": "wish-1303",
+                  "prompt": "A sleeping dragon on a mountain",
+                  "attempt": 2,
+                  "startedAt": "2026-01-29T10:00:00Z"
+                },
+                {
+                  "wishId": "wish-1304",
+                  "prompt": "A pirate parrot with a treasure map",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:00:30Z"
+                }
+              ],
+              "totalCount": 2
+            }
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 3,
+    "stateOccurrences": [
+      {
+        "tick": 176,
+        "state": {
+          "type": "state",
+          "name": "ImagesCurrentlyGenerating",
+          "tick": 176,
+          "sourcedFrom": [
+            "ImageGenerationStarted",
+            "ImageGenerated"
+          ],
+          "example": {
+            "images": [
+              {
+                "wishId": "wish-001",
+                "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                "attempt": 1,
+                "startedAt": "2026-01-29T10:20:30Z"
+              },
+              {
+                "wishId": "wish-015",
+                "prompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                "attempt": 3,
+                "startedAt": "2026-01-29T10:19:00Z"
+              }
+            ],
+            "totalCount": 2
+          }
+        }
+      }
+    ],
+    "commandOccurrences": [],
+    "example": {
+      "images": [
+        {
+          "wishId": "wish-001",
+          "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+          "attempt": 1,
+          "startedAt": "2026-01-29T10:20:30Z"
+        },
+        {
+          "wishId": "wish-015",
+          "prompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+          "attempt": 3,
+          "startedAt": "2026-01-29T10:19:00Z"
+        }
+      ],
+      "totalCount": 2
+    }
+  },
+  {
+    "name": "ImagesToStore",
+    "type": "state",
+    "ticks": [
+      192
     ],
     "sourcedFrom": [
       {
         "name": "ImageGenerated",
         "ticks": [
           190
+        ]
+      },
+      {
+        "name": "ImageStoredLocally",
+        "ticks": [
+          196
         ]
       }
     ],
@@ -1299,9 +2147,260 @@
                 "imageId": "img-047",
                 "wishId": "wish-001",
                 "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                "imageUrl": "/images/img-047.png",
+                "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                 "attempt": 1,
                 "generatedAt": "2026-01-29T10:21:00Z"
+              }
+            },
+            "then": {
+              "images": [
+                {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
+                  "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [
+      {
+        "tick": 192,
+        "state": {
+          "type": "state",
+          "name": "ImagesToStore",
+          "tick": 192,
+          "sourcedFrom": [
+            "ImageGenerated",
+            "ImageStoredLocally"
+          ],
+          "example": {
+            "images": [
+              {
+                "imageId": "img-047",
+                "wishId": "wish-001",
+                "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
+                "generatedAt": "2026-01-29T10:21:00Z"
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "commandOccurrences": [],
+    "example": {
+      "images": [
+        {
+          "imageId": "img-047",
+          "wishId": "wish-001",
+          "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
+          "generatedAt": "2026-01-29T10:21:00Z"
+        }
+      ]
+    }
+  },
+  {
+    "name": "StoreImageLocally",
+    "type": "command",
+    "ticks": [
+      194
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "ImageStoredLocally",
+        "ticks": [
+          196
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "WishSubmitted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "email": "timmy@example.com",
+                  "submittedAt": "2026-01-29T10:15:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "WishApproved",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "email": "timmy@example.com",
+                  "approvedBy": "admin-01",
+                  "approvedAt": "2026-01-29T10:20:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "WishRejected",
+                "data": {
+                  "wishId": "wish-003",
+                  "prompt": "bad words",
+                  "email": "someone@example.com",
+                  "reason": "Inappropriate content",
+                  "rejectedBy": "admin-01",
+                  "rejectedAt": "2026-01-29T10:22:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "WishRejectionNotificationSent",
+                "data": {
+                  "wishId": "wish-003",
+                  "email": "someone@example.com",
+                  "sentAt": "2026-01-29T10:23:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageGenerated",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
+                  "attempt": 1,
+                  "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "command": {
+              "name": "StoreImageLocally",
+              "data": {
+                "imageId": "img-047",
+                "wishId": "wish-001",
+                "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/..."
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 194,
+        "command": {
+          "type": "command",
+          "name": "StoreImageLocally",
+          "tick": 194,
+          "example": {
+            "imageId": "img-047",
+            "wishId": "wish-001",
+            "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/..."
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "ImageStoredLocally",
+            "tick": 196,
+            "producedBy": "StoreImageLocally-194",
+            "example": {
+              "imageId": "img-047",
+              "wishId": "wish-001",
+              "localPath": "/images/img-047.png",
+              "storedAt": "2026-01-29T10:21:05Z"
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "imageId": "img-047",
+      "wishId": "wish-001",
+      "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/..."
+    }
+  },
+  {
+    "name": "PendingImages",
+    "type": "state",
+    "ticks": [
+      200
+    ],
+    "sourcedFrom": [
+      {
+        "name": "ImageStoredLocally",
+        "ticks": [
+          196
+        ]
+      }
+    ],
+    "produces": [],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "steps": [
+          {
+            "given": {
+              "event": "ImageStoredLocally",
+              "data": {
+                "imageId": "img-047",
+                "wishId": "wish-001",
+                "localPath": "/images/img-047.png",
+                "storedAt": "2026-01-29T10:21:05Z"
               }
             },
             "then": {
@@ -1444,7 +2543,7 @@
           "name": "PendingImages",
           "tick": 200,
           "sourcedFrom": [
-            "ImageGenerated"
+            "ImageStoredLocally"
           ],
           "example": {
             "images": [
@@ -1575,14 +2674,42 @@
             "type": "events-only",
             "events": [
               {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
                 "event": "ImageGenerated",
                 "data": {
                   "imageId": "img-047",
                   "wishId": "wish-001",
                   "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                  "imageUrl": "/images/img-047.png",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                   "attempt": 1,
                   "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
                 }
               }
             ]
@@ -1791,14 +2918,42 @@
             "type": "events-only",
             "events": [
               {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
                 "event": "ImageGenerated",
                 "data": {
                   "imageId": "img-047",
                   "wishId": "wish-001",
                   "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                  "imageUrl": "/images/img-047.png",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                   "attempt": 1,
                   "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
                 }
               }
             ]
@@ -1961,6 +3116,281 @@
     }
   },
   {
+    "name": "AdjustPromptAndRegenerate",
+    "type": "command",
+    "ticks": [
+      264
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "PromptAdjustedAndRegenerationRequested",
+        "ticks": [
+          266
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "WishSubmitted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "email": "timmy@example.com",
+                  "submittedAt": "2026-01-29T10:15:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "WishApproved",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "email": "timmy@example.com",
+                  "approvedBy": "admin-01",
+                  "approvedAt": "2026-01-29T10:20:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "WishRejected",
+                "data": {
+                  "wishId": "wish-003",
+                  "prompt": "bad words",
+                  "email": "someone@example.com",
+                  "reason": "Inappropriate content",
+                  "rejectedBy": "admin-01",
+                  "rejectedAt": "2026-01-29T10:22:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "WishRejectionNotificationSent",
+                "data": {
+                  "wishId": "wish-003",
+                  "email": "someone@example.com",
+                  "sentAt": "2026-01-29T10:23:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageGenerated",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
+                  "attempt": 1,
+                  "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageApproved",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "email": "timmy@example.com",
+                  "imageUrl": "/images/img-047.png",
+                  "approvedBy": "admin-01",
+                  "approvedAt": "2026-01-29T10:25:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "RegenerationRequested",
+                "data": {
+                  "imageId": "img-048",
+                  "wishId": "wish-015",
+                  "prompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                  "previousAttempt": 3,
+                  "requestedBy": "admin-01",
+                  "requestedAt": "2026-01-29T10:24:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "command": {
+              "name": "AdjustPromptAndRegenerate",
+              "data": {
+                "imageId": "img-048",
+                "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around"
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "PromptAdjustedAndRegenerationRequested",
+                "data": {
+                  "imageId": "img-048",
+                  "wishId": "wish-015",
+                  "originalPrompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                  "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around",
+                  "previousAttempt": 3,
+                  "adjustedBy": "admin-01",
+                  "requestedAt": "2026-01-29T10:24:30Z"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Adjust prompt and request regeneration",
+        "steps": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageGenerated",
+                "data": {
+                  "imageId": "img-510",
+                  "wishId": "wish-510",
+                  "prompt": "A robot",
+                  "imageUrl": "/images/img-510.png",
+                  "attempt": 2,
+                  "generatedAt": "2026-01-29T10:00:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "when": {
+              "imageId": "img-510",
+              "newPrompt": "A friendly robot with big eyes, waving hello, standing in a garden with flowers"
+            },
+            "produces": [
+              {
+                "event": "PromptAdjustedAndRegenerationRequested",
+                "data": {
+                  "imageId": "img-510",
+                  "wishId": "wish-510",
+                  "originalPrompt": "A robot",
+                  "newPrompt": "A friendly robot with big eyes, waving hello, standing in a garden with flowers",
+                  "previousAttempt": 2,
+                  "adjustedBy": "admin-01",
+                  "requestedAt": "2026-01-29T10:05:00Z"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cannot adjust prompt for non-existent image",
+        "steps": [
+          {
+            "type": "command",
+            "when": {
+              "imageId": "img-999",
+              "newPrompt": "Some new prompt"
+            },
+            "fails": "Image not found"
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 2,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 264,
+        "command": {
+          "type": "command",
+          "name": "AdjustPromptAndRegenerate",
+          "tick": 264,
+          "example": {
+            "imageId": "img-048",
+            "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around"
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "PromptAdjustedAndRegenerationRequested",
+            "tick": 266,
+            "producedBy": "AdjustPromptAndRegenerate-264",
+            "example": {
+              "imageId": "img-048",
+              "wishId": "wish-015",
+              "originalPrompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+              "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around",
+              "previousAttempt": 3,
+              "adjustedBy": "admin-01",
+              "requestedAt": "2026-01-29T10:24:30Z"
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "imageId": "img-048",
+      "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around"
+    }
+  },
+  {
     "name": "RejectImagePermanently",
     "type": "command",
     "ticks": [
@@ -2042,14 +3472,42 @@
             "type": "events-only",
             "events": [
               {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
                 "event": "ImageGenerated",
                 "data": {
                   "imageId": "img-047",
                   "wishId": "wish-001",
                   "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                  "imageUrl": "/images/img-047.png",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                   "attempt": 1,
                   "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
                 }
               }
             ]
@@ -2083,6 +3541,23 @@
                   "previousAttempt": 3,
                   "requestedBy": "admin-01",
                   "requestedAt": "2026-01-29T10:24:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "PromptAdjustedAndRegenerationRequested",
+                "data": {
+                  "imageId": "img-048",
+                  "wishId": "wish-015",
+                  "originalPrompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                  "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around",
+                  "previousAttempt": 3,
+                  "adjustedBy": "admin-01",
+                  "requestedAt": "2026-01-29T10:24:30Z"
                 }
               }
             ]
@@ -2367,14 +3842,42 @@
             "type": "events-only",
             "events": [
               {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
                 "event": "ImageGenerated",
                 "data": {
                   "imageId": "img-047",
                   "wishId": "wish-001",
                   "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                  "imageUrl": "/images/img-047.png",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                   "attempt": 1,
                   "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
                 }
               }
             ]
@@ -2408,6 +3911,23 @@
                   "previousAttempt": 3,
                   "requestedBy": "admin-01",
                   "requestedAt": "2026-01-29T10:24:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "PromptAdjustedAndRegenerationRequested",
+                "data": {
+                  "imageId": "img-048",
+                  "wishId": "wish-015",
+                  "originalPrompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                  "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around",
+                  "previousAttempt": 3,
+                  "adjustedBy": "admin-01",
+                  "requestedAt": "2026-01-29T10:24:30Z"
                 }
               }
             ]
@@ -2661,14 +4181,42 @@
             "type": "events-only",
             "events": [
               {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
                 "event": "ImageGenerated",
                 "data": {
                   "imageId": "img-047",
                   "wishId": "wish-001",
                   "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                  "imageUrl": "/images/img-047.png",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                   "attempt": 1,
                   "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
                 }
               }
             ]
@@ -2702,6 +4250,23 @@
                   "previousAttempt": 3,
                   "requestedBy": "admin-01",
                   "requestedAt": "2026-01-29T10:24:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "PromptAdjustedAndRegenerationRequested",
+                "data": {
+                  "imageId": "img-048",
+                  "wishId": "wish-015",
+                  "originalPrompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                  "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around",
+                  "previousAttempt": 3,
+                  "adjustedBy": "admin-01",
+                  "requestedAt": "2026-01-29T10:24:30Z"
                 }
               }
             ]
@@ -3024,14 +4589,42 @@
             "type": "events-only",
             "events": [
               {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
                 "event": "ImageGenerated",
                 "data": {
                   "imageId": "img-047",
                   "wishId": "wish-001",
                   "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                  "imageUrl": "/images/img-047.png",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                   "attempt": 1,
                   "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
                 }
               }
             ]
@@ -3065,6 +4658,23 @@
                   "previousAttempt": 3,
                   "requestedBy": "admin-01",
                   "requestedAt": "2026-01-29T10:24:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "PromptAdjustedAndRegenerationRequested",
+                "data": {
+                  "imageId": "img-048",
+                  "wishId": "wish-015",
+                  "originalPrompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                  "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around",
+                  "previousAttempt": 3,
+                  "adjustedBy": "admin-01",
+                  "requestedAt": "2026-01-29T10:24:30Z"
                 }
               }
             ]
@@ -3258,452 +4868,6 @@
     }
   },
   {
-    "name": "ColoringPictureLibrary",
-    "type": "state",
-    "ticks": [
-      420
-    ],
-    "sourcedFrom": [
-      {
-        "name": "ImageApproved",
-        "ticks": [
-          230
-        ]
-      },
-      {
-        "name": "ImageCategorized",
-        "ticks": [
-          370
-        ]
-      },
-      {
-        "name": "ImageViewed",
-        "ticks": [
-          450
-        ]
-      },
-      {
-        "name": "ImageDownloaded",
-        "ticks": [
-          490
-        ]
-      }
-    ],
-    "produces": [],
-    "attachments": [],
-    "scenarios": [
-      {
-        "name": "Timeline Scenario",
-        "steps": [
-          {
-            "given": {
-              "event": "ImageApproved",
-              "data": {
-                "imageId": "img-047",
-                "wishId": "wish-001",
-                "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                "email": "timmy@example.com",
-                "imageUrl": "/images/img-047.png",
-                "approvedBy": "admin-01",
-                "approvedAt": "2026-01-29T10:25:00Z"
-              }
-            },
-            "then": {
-              "images": [
-                {
-                  "imageId": "img-047",
-                  "title": "Friendly Dinosaur Party",
-                  "imageUrl": "/images/img-047.png",
-                  "thumbnailUrl": "/images/img-047-thumb.png",
-                  "tags": [
-                    "Animals",
-                    "Dinosaurs",
-                    "Party",
-                    "Birthday"
-                  ],
-                  "viewCount": 234,
-                  "downloadCount": 89,
-                  "publishedAt": "2026-01-29T10:26:00Z"
-                },
-                {
-                  "imageId": "img-042",
-                  "title": "Magical Rainbow Unicorn",
-                  "imageUrl": "/images/img-042.png",
-                  "thumbnailUrl": "/images/img-042-thumb.png",
-                  "tags": [
-                    "Fantasy",
-                    "Animals",
-                    "Unicorn",
-                    "Rainbow"
-                  ],
-                  "viewCount": 567,
-                  "downloadCount": 312,
-                  "publishedAt": "2026-01-29T05:00:00Z"
-                },
-                {
-                  "imageId": "img-038",
-                  "title": "Princess Castle",
-                  "imageUrl": "/images/img-038.png",
-                  "thumbnailUrl": "/images/img-038-thumb.png",
-                  "tags": [
-                    "Fantasy",
-                    "Castle",
-                    "Princess"
-                  ],
-                  "viewCount": 678,
-                  "downloadCount": 423,
-                  "publishedAt": "2026-01-26T14:00:00Z"
-                }
-              ],
-              "totalCount": 156,
-              "availableTags": [
-                "Animals",
-                "Fantasy",
-                "Space",
-                "Nature",
-                "Vehicles",
-                "Food",
-                "Sports",
-                "Dinosaurs",
-                "Unicorn",
-                "Party"
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "name": "Image appears in library after categorization",
-        "initialState": {
-          "images": [],
-          "totalCount": 0,
-          "availableTags": []
-        },
-        "steps": [
-          {
-            "given": {
-              "event": "ImageApproved",
-              "data": {
-                "imageId": "img-1101",
-                "wishId": "wish-1101",
-                "prompt": "A superhero dog",
-                "email": "hero@example.com",
-                "imageUrl": "/images/img-1101.png",
-                "approvedBy": "admin-01",
-                "approvedAt": "2026-01-29T10:00:00Z"
-              }
-            },
-            "then": {
-              "images": [
-                {
-                  "imageId": "img-1101",
-                  "title": null,
-                  "imageUrl": "/images/img-1101.png",
-                  "tags": [],
-                  "viewCount": 0,
-                  "downloadCount": 0,
-                  "publishedAt": "2026-01-29T10:00:00Z"
-                }
-              ],
-              "totalCount": 1,
-              "availableTags": []
-            }
-          },
-          {
-            "given": {
-              "event": "ImageCategorized",
-              "data": {
-                "imageId": "img-1101",
-                "title": "Superhero Dog",
-                "tags": [
-                  "Animals",
-                  "Dogs",
-                  "Superheroes"
-                ],
-                "categorizedAt": "2026-01-29T10:01:00Z"
-              }
-            },
-            "then": {
-              "images": [
-                {
-                  "imageId": "img-1101",
-                  "title": "Superhero Dog",
-                  "imageUrl": "/images/img-1101.png",
-                  "tags": [
-                    "Animals",
-                    "Dogs",
-                    "Superheroes"
-                  ],
-                  "viewCount": 0,
-                  "downloadCount": 0,
-                  "publishedAt": "2026-01-29T10:00:00Z"
-                }
-              ],
-              "totalCount": 1,
-              "availableTags": [
-                "Animals",
-                "Dogs",
-                "Superheroes"
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "name": "View count increases when image viewed",
-        "initialState": {
-          "images": [
-            {
-              "imageId": "img-1102",
-              "title": "Racing Car",
-              "imageUrl": "/images/img-1102.png",
-              "tags": [
-                "Vehicles",
-                "Cars"
-              ],
-              "viewCount": 10,
-              "downloadCount": 5,
-              "publishedAt": "2026-01-28T10:00:00Z"
-            }
-          ],
-          "totalCount": 1,
-          "availableTags": [
-            "Vehicles",
-            "Cars"
-          ]
-        },
-        "steps": [
-          {
-            "given": {
-              "event": "ImageViewed",
-              "data": {
-                "imageId": "img-1102",
-                "viewedAt": "2026-01-29T10:00:00Z"
-              }
-            },
-            "then": {
-              "images": [
-                {
-                  "imageId": "img-1102",
-                  "title": "Racing Car",
-                  "imageUrl": "/images/img-1102.png",
-                  "tags": [
-                    "Vehicles",
-                    "Cars"
-                  ],
-                  "viewCount": 11,
-                  "downloadCount": 5,
-                  "publishedAt": "2026-01-28T10:00:00Z"
-                }
-              ],
-              "totalCount": 1,
-              "availableTags": [
-                "Vehicles",
-                "Cars"
-              ]
-            }
-          }
-        ]
-      },
-      {
-        "name": "Download count increases when image downloaded",
-        "initialState": {
-          "images": [
-            {
-              "imageId": "img-1103",
-              "title": "Space Rocket",
-              "imageUrl": "/images/img-1103.png",
-              "tags": [
-                "Space",
-                "Vehicles"
-              ],
-              "viewCount": 50,
-              "downloadCount": 20,
-              "publishedAt": "2026-01-27T10:00:00Z"
-            }
-          ],
-          "totalCount": 1,
-          "availableTags": [
-            "Space",
-            "Vehicles"
-          ]
-        },
-        "steps": [
-          {
-            "given": {
-              "event": "ImageDownloaded",
-              "data": {
-                "imageId": "img-1103",
-                "downloadedAt": "2026-01-29T10:00:00Z"
-              }
-            },
-            "then": {
-              "images": [
-                {
-                  "imageId": "img-1103",
-                  "title": "Space Rocket",
-                  "imageUrl": "/images/img-1103.png",
-                  "tags": [
-                    "Space",
-                    "Vehicles"
-                  ],
-                  "viewCount": 50,
-                  "downloadCount": 21,
-                  "publishedAt": "2026-01-27T10:00:00Z"
-                }
-              ],
-              "totalCount": 1,
-              "availableTags": [
-                "Space",
-                "Vehicles"
-              ]
-            }
-          }
-        ]
-      }
-    ],
-    "specScenarioCount": 3,
-    "stateOccurrences": [
-      {
-        "tick": 420,
-        "state": {
-          "type": "state",
-          "name": "ColoringPictureLibrary",
-          "tick": 420,
-          "sourcedFrom": [
-            "ImageApproved",
-            "ImageCategorized",
-            "ImageViewed",
-            "ImageDownloaded"
-          ],
-          "example": {
-            "images": [
-              {
-                "imageId": "img-047",
-                "title": "Friendly Dinosaur Party",
-                "imageUrl": "/images/img-047.png",
-                "thumbnailUrl": "/images/img-047-thumb.png",
-                "tags": [
-                  "Animals",
-                  "Dinosaurs",
-                  "Party",
-                  "Birthday"
-                ],
-                "viewCount": 234,
-                "downloadCount": 89,
-                "publishedAt": "2026-01-29T10:26:00Z"
-              },
-              {
-                "imageId": "img-042",
-                "title": "Magical Rainbow Unicorn",
-                "imageUrl": "/images/img-042.png",
-                "thumbnailUrl": "/images/img-042-thumb.png",
-                "tags": [
-                  "Fantasy",
-                  "Animals",
-                  "Unicorn",
-                  "Rainbow"
-                ],
-                "viewCount": 567,
-                "downloadCount": 312,
-                "publishedAt": "2026-01-29T05:00:00Z"
-              },
-              {
-                "imageId": "img-038",
-                "title": "Princess Castle",
-                "imageUrl": "/images/img-038.png",
-                "thumbnailUrl": "/images/img-038-thumb.png",
-                "tags": [
-                  "Fantasy",
-                  "Castle",
-                  "Princess"
-                ],
-                "viewCount": 678,
-                "downloadCount": 423,
-                "publishedAt": "2026-01-26T14:00:00Z"
-              }
-            ],
-            "totalCount": 156,
-            "availableTags": [
-              "Animals",
-              "Fantasy",
-              "Space",
-              "Nature",
-              "Vehicles",
-              "Food",
-              "Sports",
-              "Dinosaurs",
-              "Unicorn",
-              "Party"
-            ]
-          }
-        }
-      }
-    ],
-    "commandOccurrences": [],
-    "example": {
-      "images": [
-        {
-          "imageId": "img-047",
-          "title": "Friendly Dinosaur Party",
-          "imageUrl": "/images/img-047.png",
-          "thumbnailUrl": "/images/img-047-thumb.png",
-          "tags": [
-            "Animals",
-            "Dinosaurs",
-            "Party",
-            "Birthday"
-          ],
-          "viewCount": 234,
-          "downloadCount": 89,
-          "publishedAt": "2026-01-29T10:26:00Z"
-        },
-        {
-          "imageId": "img-042",
-          "title": "Magical Rainbow Unicorn",
-          "imageUrl": "/images/img-042.png",
-          "thumbnailUrl": "/images/img-042-thumb.png",
-          "tags": [
-            "Fantasy",
-            "Animals",
-            "Unicorn",
-            "Rainbow"
-          ],
-          "viewCount": 567,
-          "downloadCount": 312,
-          "publishedAt": "2026-01-29T05:00:00Z"
-        },
-        {
-          "imageId": "img-038",
-          "title": "Princess Castle",
-          "imageUrl": "/images/img-038.png",
-          "thumbnailUrl": "/images/img-038-thumb.png",
-          "tags": [
-            "Fantasy",
-            "Castle",
-            "Princess"
-          ],
-          "viewCount": 678,
-          "downloadCount": 423,
-          "publishedAt": "2026-01-26T14:00:00Z"
-        }
-      ],
-      "totalCount": 156,
-      "availableTags": [
-        "Animals",
-        "Fantasy",
-        "Space",
-        "Nature",
-        "Vehicles",
-        "Food",
-        "Sports",
-        "Dinosaurs",
-        "Unicorn",
-        "Party"
-      ]
-    }
-  },
-  {
     "name": "ViewImage",
     "type": "command",
     "ticks": [
@@ -3785,14 +4949,42 @@
             "type": "events-only",
             "events": [
               {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
                 "event": "ImageGenerated",
                 "data": {
                   "imageId": "img-047",
                   "wishId": "wish-001",
                   "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                  "imageUrl": "/images/img-047.png",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                   "attempt": 1,
                   "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
                 }
               }
             ]
@@ -3826,6 +5018,23 @@
                   "previousAttempt": 3,
                   "requestedBy": "admin-01",
                   "requestedAt": "2026-01-29T10:24:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "PromptAdjustedAndRegenerationRequested",
+                "data": {
+                  "imageId": "img-048",
+                  "wishId": "wish-015",
+                  "originalPrompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                  "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around",
+                  "previousAttempt": 3,
+                  "adjustedBy": "admin-01",
+                  "requestedAt": "2026-01-29T10:24:30Z"
                 }
               }
             ]
@@ -3972,18 +5181,34 @@
         "name": "Timeline Scenario",
         "steps": [
           {
-            "given": {
-              "event": "ImageApproved",
-              "data": {
-                "imageId": "img-047",
-                "wishId": "wish-001",
-                "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                "email": "timmy@example.com",
-                "imageUrl": "/images/img-047.png",
-                "approvedBy": "admin-01",
-                "approvedAt": "2026-01-29T10:25:00Z"
+            "given": [
+              {
+                "event": "ImageApproved",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "email": "timmy@example.com",
+                  "imageUrl": "/images/img-047.png",
+                  "approvedBy": "admin-01",
+                  "approvedAt": "2026-01-29T10:25:00Z"
+                }
+              },
+              {
+                "event": "ImageCategorized",
+                "data": {
+                  "imageId": "img-047",
+                  "title": "Friendly Dinosaur Party",
+                  "tags": [
+                    "Animals",
+                    "Dinosaurs",
+                    "Party",
+                    "Birthday"
+                  ],
+                  "categorizedAt": "2026-01-29T10:26:00Z"
+                }
               }
-            },
+            ],
             "then": {
               "imageId": "img-047",
               "title": "Friendly Dinosaur Party",
@@ -4186,14 +5411,42 @@
             "type": "events-only",
             "events": [
               {
+                "event": "ImageGenerationStarted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "attempt": 1,
+                  "startedAt": "2026-01-29T10:20:30Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
                 "event": "ImageGenerated",
                 "data": {
                   "imageId": "img-047",
                   "wishId": "wish-001",
                   "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
-                  "imageUrl": "/images/img-047.png",
+                  "temporaryUrl": "https://oaidalleapiprodscus.blob.core.windows.net/...",
                   "attempt": 1,
                   "generatedAt": "2026-01-29T10:21:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
                 }
               }
             ]
@@ -4227,6 +5480,23 @@
                   "previousAttempt": 3,
                   "requestedBy": "admin-01",
                   "requestedAt": "2026-01-29T10:24:00Z"
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "PromptAdjustedAndRegenerationRequested",
+                "data": {
+                  "imageId": "img-048",
+                  "wishId": "wish-015",
+                  "originalPrompt": "A magical unicorn flying over a rainbow with sparkles and stars",
+                  "newPrompt": "A magical unicorn with a flowing rainbow mane, flying gracefully over a colorful rainbow with sparkles and twinkling stars all around",
+                  "previousAttempt": 3,
+                  "adjustedBy": "admin-01",
+                  "requestedAt": "2026-01-29T10:24:30Z"
                 }
               }
             ]

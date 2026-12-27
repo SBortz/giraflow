@@ -6,6 +6,16 @@ test.beforeEach(async ({ page }) => {
   await tab(page, 'Editor');
 });
 
+test('begins with the smallest example, and says what the symbols mean', async ({ page }) => {
+  await expect(page.getByRole('combobox')).toHaveValue('kitchen');
+  await tab(page, 'Timeline');
+  await expect(page.locator('.timeline-header')).toContainText(/○ Actor\s*▶ Command\s*● Event\s*◆ View/);
+  await page.mouse.wheel(0, 2000);
+  await tab(page, 'How-To');
+  await expect(page.getByRole('heading', { name: 'How to use Giraflow' })).toBeInViewport();
+  await expect(page.getByText('"Not more patties than were ordered"')).toBeVisible();
+});
+
 test('elements without an example do not stop the views', async ({ page }) => {
   await write(page, text(order));
   await tab(page, 'Slices & Scenarios');

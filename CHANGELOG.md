@@ -8,6 +8,9 @@ All notable changes to this project will be documented in this file.
 
 - **Giraflow checks the model** and gives hints, in the editor and with `giraflow view --validate`: names that do not exist (and what may be meant), commands without an event, events without an origin, results before their command. Hints never keep you from saving.
 - **The editor underlines** what does not fit the format or breaks the JSON. A click on a message goes there.
+- **A small kitchen as the first example**, and a legend for the symbols.
+- **Scenarios and wireframes are documented** in the README, the How-To and the AI instructions.
+- **One address for the schema**: `https://www.giraflow.dev/giraflow.schema.json`. Editors like VS Code complete and check with it, without a copy of the file.
 
 ### Changed
 
@@ -21,6 +24,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- **How-To and AI instructions** named a wrong folder for wireframes and a wrong file for the slices.
+- **`giraflow view -v timeline`** no longer asks a question, so it works in scripts. `--help` lists the commands once.
+- **Another tab** begins at its top.
 - **Messages of `--validate`** only say what is wrong with an element as what it claims to be, not as each of the four kinds.
 - **Examples**: a scheduler sent a command that did not exist, and an image was started before its command.
 - **Unsaved text got lost** when switching tabs, reloading, opening another file or when the file changed on the disk. The editor asks now, and if somebody else has changed the file, you choose which version counts. Saving never replaces a change you have not seen.

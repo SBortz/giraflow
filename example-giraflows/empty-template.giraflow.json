@@ -1,5 +1,5 @@
 {
-  "$schema": "../giraflow/giraflow.schema.json",
+  "$schema": "https://www.giraflow.dev/giraflow.schema.json",
   "name": "Empty Template",
   "description": "A blank template to start your own model",
   "version": "1.0.0",

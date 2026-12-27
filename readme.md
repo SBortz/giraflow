@@ -54,7 +54,7 @@ A minimal information flow model showing the core flow: **Event → StateView �
 
 ```json
 {
-  "$schema": "./giraflow.schema.json",
+  "$schema": "https://www.giraflow.dev/giraflow.schema.json",
   "name": "Simple Order Flow",
   "description": "Minimal example showing the core cycle: Event → State → Actor → Command → Event",
   "version": "1.0.0",
@@ -109,18 +109,69 @@ A minimal information flow model showing the core flow: **Event → StateView �
 
 ### The `tick` Property
 
-The `tick` determines position on the timeline. Elements display in ascending order.
+The `tick` determines position on the timeline. Elements display in ascending order, wherever they stand in the file. Steps of 10 leave room for more.
+
+### Scenarios
+
+The timeline shows one course of events. Scenarios say what happens otherwise: when a command is refused, or how a view reacts to an event. They stand next to the timeline, in `specifications`, grouped by the command or view they belong to:
+
+```json
+"specifications": [
+  {
+    "type": "command",
+    "name": "GrillPatties",
+    "scenarios": [
+      {
+        "name": "Not more patties than were ordered",
+        "steps": [
+          { "type": "events-only", "events": [{ "event": "OrderPlaced", "data": { "burgers": 2 } }] },
+          { "type": "command", "when": { "count": 2 }, "produces": [{ "event": "PattiesGrilled", "data": { "count": 2 } }] },
+          { "type": "command", "when": { "count": 1 }, "fails": "Nothing to grill" }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "state",
+    "name": "GrillBoard",
+    "scenarios": [
+      {
+        "name": "Counts what is left to grill",
+        "initialState": { "pattiesToGrill": 0 },
+        "steps": [
+          { "given": { "event": "OrderPlaced", "data": { "burgers": 2 } }, "then": { "pattiesToGrill": 2 } },
+          { "given": { "event": "PattiesGrilled", "data": { "count": 2 } }, "then": { "pattiesToGrill": 0 } }
+        ]
+      }
+    ]
+  }
+]
+```
+
+**For a command**, the steps happen one after the other:
+
+- `events-only`: what has happened before
+- `command`: `when` is what the command carries. Then either `produces` with the events it leads to (an empty list if nothing happens), or `fails` with the reason.
+
+**For a view**, `initialState` is where it starts (optional). Each step has an event in `given` (or a list, if the state between them does not matter) and the state after it in `then`.
+
+Giraflow adds a "Timeline Scenario" to every command and view by itself, made of the examples in the timeline.
+
+### Wireframes
+
+An actor can show what they see: `"wireframes": ["wireframes/customer-30.html"]`. The files are HTML or pictures. For `shop.giraflow.json`, this one is `shop.giraflow/wireframes/customer-30.html`.
 
 ### Example Files
 
 The folder `example-giraflows/` has models to look at. `giraflow copy-example` copies one of them:
 
+- `kitchen`: a burger from the order to the counter, the smallest one with everything in it
 - `shopping`: shopping cart with inventory and archiving
 - `simple-todo-app`: a small todo application
 - `habit-tracker`, `coloring-wishlist`: small apps with wireframes
 - `empty-template`: to begin with
 
-[The kitchen](https://github.com/SBortz/boundlessdb/tree/main/examples/kitchen) is a model with its implementation, and a test that keeps both the same.
+[The larger kitchen](https://github.com/SBortz/boundlessdb/tree/main/examples/kitchen) of BoundlessDB is a model with its implementation, and a test that keeps both the same.
 
 ---
 
@@ -129,7 +180,6 @@ The folder `example-giraflows/` has models to look at. `giraflow copy-example` c
 There are still some challenges to be solved. I will write more about them soon.
 
 - **Duplicate definitions** - How to handle elements that appear multiple times with diverging details? The current approach is to simply keep duplication.
-- **Model validation** - Detecting errors and inconsistencies in the model.
 
 ---
 
@@ -140,16 +190,17 @@ A lightweight dev server that watches `.giraflow.json` files and provides a live
 ### Features
 
 - **Live Reload** – Browser refreshes automatically on file changes
-- **Three Views** – Info, Timeline, Slices & Scenarios
-- **Expand All** – Toggle to show/hide JSON data and details
+- **Views** – Timeline (vertical and horizontal), Slices & Scenarios, Info
+- **Editor** – With hints: names that do not exist, commands without an event, events without an origin, results before their command
+- **Wireframes** – What an actor sees, next to the timeline
 - **Scenario Display** – Given-When-Then scenarios for Commands and State Views
 
 ### Quick Start
 
 ```bash
 npm install -g giraflow
-giraflow copy-example shopping
-giraflow shopping.giraflow.json
+giraflow copy-example kitchen
+giraflow kitchen.giraflow.json
 ```
 
 The browser opens at `http://localhost:4321`. Without installing anything: [giraflow.dev/app](https://giraflow.dev/app).
@@ -170,7 +221,7 @@ Swimlane-style timeline with color-coded symbols. Events, Commands, State Views,
 
 #### Slices & Scenarios
 
-Expandable cards for Commands and State Views. Each card shows JSON examples, relationships (sourced from, read by), and Given-When-Then scenarios when expanded.
+One card for each command and view, however often it is in the timeline: JSON examples, relationships (sourced from, read by), and scenarios.
 
 ![Slices & Scenarios](docs/images/web-slices.png)
 
@@ -186,7 +237,7 @@ Expandable cards for Commands and State Views. Each card shows JSON examples, re
 giraflow view model.giraflow.json                        # asks which view you want
 giraflow view model.giraflow.json -v timeline -e         # timeline with example data
 giraflow view model.giraflow.json -v table               # tables, for documentation
-giraflow view model.giraflow.json -v slice --validate    # check against the schema first
+giraflow view model.giraflow.json -v slice --validate    # check it first, with hints
 giraflow view model.giraflow.json -v timeline -o out.txt # write to a file
 ```
 
@@ -195,7 +246,7 @@ giraflow view model.giraflow.json -v timeline -o out.txt # write to a file
 | `-v, --view <mode>` | Display mode (see below) |
 | `-e, --example` | Show example data in the timeline |
 | `-o, --output <file>` | Write to a text file |
-| `--validate` | Validate against the bundled schema |
+| `--validate` | Validate against the bundled schema, and give hints about wrong references |
 | `-s, --schema <path>` | Validate against a schema of your own |
 
 Other commands: `giraflow create` (new model), `copy-schema`, `copy-ai-instructions`, `generate-slices`. `giraflow --help` shows all of them.
