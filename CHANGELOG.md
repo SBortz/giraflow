@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.6.0] - 2026-12-27
 
 ### Added
 
@@ -17,9 +17,14 @@ All notable changes to this project will be documented in this file.
 - **A hint for commands that nobody sends.** Three of them in the examples have a sender now.
 - **Lines in the horizontal timeline** show what the selected card is connected with. They run through the space between lanes and columns, around all other cards.
 
+### Changed
+
+- **New landing page and README**: they begin with the conversation with your AI.
+
 ### Fixed
 
 - **The filter** left the commands and views of a hidden role behind, did nothing in the horizontal timeline, and was forgotten with every change of the tab. Now you choose roles, actors or systems and see their whole part: what they see, what they do, and what comes of it. It works in both timelines and stays until another model is opened.
+- **Horizontal timeline**: a card at the right edge disappeared behind its own details when clicked. It stays in sight now.
 - **Shopping example** pointed to a wireframe that does not exist.
 
 ## [0.5.0] - 2026-12-27

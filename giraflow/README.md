@@ -1,8 +1,8 @@
 # Giraflow
 
-Live preview server for `.giraflow.json` models — edit your model file and see changes instantly in the browser.
+**Talk about your system. Watch it take shape.** You describe it, your AI writes the model, and Giraflow shows every change the moment it happens. The model is a readable JSON file next to your code, and you can also write it by hand.
 
-![Timeline View](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-timeline.png)
+![The timeline in space](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-space.png)
 
 ## Installation
 
@@ -16,7 +16,20 @@ npm install -g giraflow
 giraflow my-model.giraflow.json
 ```
 
-This starts a local server and opens your browser. Any changes you save to the file are reflected immediately via hot reload.
+This starts a local server and opens your browser. Every change of the file is shown at once, and what is new lights up.
+
+## Talk to Your AI
+
+```bash
+giraflow copy-ai-instructions
+giraflow
+```
+
+Then say to the AI that you use anyway, in the same folder:
+
+> Read giraflow-ai-instructions.md. Then let us talk about my system, and write the model step by step.
+
+It only has to be able to edit a file.
 
 ## Options
 
@@ -41,9 +54,15 @@ Switch between views using the navigation bar in the browser.
 
 ### Timeline
 
-Chronological flow of events, state views, commands, and actors with colored symbols and example data.
+Events, views, commands and actors in the order of time: from top to bottom with all details, from left to right as an overview, or in space.
 
 ![Timeline View](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-timeline.png)
+
+### Story
+
+Goes through the model step by step, with the arrow keys or by itself.
+
+![A step of the story](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-story.png)
 
 ### Slices & Scenarios
 

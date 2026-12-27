@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, type Snippet, untrack } from 'svelte';
+  import { onMount, type Snippet, tick, untrack } from 'svelte';
   import { isActor } from "../../lib/types";
   import type { TimelineElement } from "../../lib/types";
   import { buildColumns, laneRow, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from "../../lib/models";
@@ -317,6 +317,14 @@
     return card && box ? { x: card.x - box.x, y: card.y - box.y, width: card.width, height: card.height } : null;
   }
 
+  /** The details open next to the timeline and make it narrower: a card at the right edge would be gone */
+  async function keepInSight(id: string, elementTick: number) {
+    await tick();
+    const card = placeOf(id);
+    if (!card || !scrollAreaEl) return;
+    if (card.x < LABEL_WIDTH || card.x + card.width > scrollAreaEl.clientWidth) scrollToTick(elementTick, true);
+  }
+
   let handledRequest: unknown = null;
   $effect(() => {
     if (!wanted || storyStep || !scrollAreaEl || wanted.request === handledRequest) return;
@@ -468,7 +476,7 @@
                 "
                 title="{el.name} @{el.tick}"
                 data-id={id}
-                onclick={() => selectElement(id, el)}
+                onclick={() => { selectElement(id, el); keepInSight(id, el.tick); }}
               >
                 <div class="ht-element-header">
                   <span class="ht-symbol">{symbols[el.type]}</span>
