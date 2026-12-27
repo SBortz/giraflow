@@ -300,12 +300,11 @@
   }
 
   .tip {
-    background: var(--bg-secondary);
-    border-left: 3px solid var(--color-command);
+    background: color-mix(in srgb, var(--color-command) 8%, var(--bg-card));
     padding: 0.75rem 1rem;
     font-size: 0.85rem;
     color: var(--text-secondary);
-    border-radius: 0 0.25rem 0.25rem 0;
+    border-radius: 0.375rem;
     margin: 0.75rem 0;
   }
 

@@ -425,24 +425,22 @@
     background: var(--bg-secondary);
     border-radius: 0.375rem;
     padding: 0.5rem 0.75rem;
-    border-left: 3px solid var(--border);
     overflow: hidden;
   }
 
   .scenario-box-event {
-    border-left-color: var(--color-event);
+    background: color-mix(in srgb, var(--color-event) 12%, var(--bg-card));
   }
 
   .scenario-box-command {
-    border-left-color: var(--color-command);
+    background: color-mix(in srgb, var(--color-command) 12%, var(--bg-card));
   }
 
   .scenario-box-state {
-    border-left-color: var(--color-state);
+    background: color-mix(in srgb, var(--color-state) 14%, var(--bg-card));
   }
 
   .scenario-box-initial {
-    border-left-color: var(--text-secondary);
     background: var(--bg-primary);
   }
 

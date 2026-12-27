@@ -33,17 +33,17 @@
   }
 
   .tab {
-    padding: 0.75rem 1.25rem;
+    padding: 0.4rem 1rem;
     background: transparent;
     border: none;
-    border-bottom: 2px solid transparent;
+    border-radius: 0.5rem;
     color: var(--text-secondary);
     cursor: pointer;
     font-size: 0.875rem;
     font-weight: 500;
     font-family: inherit;
-    transition: color 0.15s, border-color 0.15s;
-    margin-bottom: -1px;
+    margin: 0.375rem 0;
+    transition: color 0.15s, background 0.15s;
   }
 
   .tab:hover {
@@ -52,7 +52,7 @@
 
   .tab.active {
     color: var(--color-command);
-    border-bottom-color: var(--color-command);
+    background: color-mix(in srgb, var(--color-command) 12%, var(--bg-card));
   }
 
   /* Mobile responsive styles */

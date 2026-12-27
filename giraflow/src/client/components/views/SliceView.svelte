@@ -610,7 +610,6 @@
     width: 100%;
     padding: 0.875rem;
     border: 1px solid transparent;
-    border-left: 3px solid transparent;
     border-radius: 0.5rem;
     background: transparent;
     cursor: pointer;
@@ -640,14 +639,12 @@
 
   /* State active styling */
   .slice-nav-item.state.active .slice-item-button {
-    background: rgba(156, 206, 106, 0.08);
-    border-left-color: var(--color-state);
+    background: rgba(156, 206, 106, 0.16);
   }
 
   /* Command active styling */
   .slice-nav-item.command.active .slice-item-button {
-    background: rgba(122, 162, 247, 0.08);
-    border-left-color: var(--color-command);
+    background: rgba(122, 162, 247, 0.14);
   }
 
   .slice-item-button .name {
