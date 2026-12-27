@@ -97,12 +97,13 @@ test.describe('on a phone', () => {
     await touch('touchStart', { x: px, y: py });
     for (let i = 1; i <= 5; i++) await touch('touchMove', { x: px - i * 20, y: py });
     await touch('touchEnd');
-    await page.waitForTimeout(200);
-    expect((await picture()) === last, 'dragged the cube').toBe(false);
+    // However long this computer needs to draw
+    await expect.poll(async () => (await picture()) === last, { message: 'dragged the cube' }).toBe(false);
+    await page.waitForTimeout(500);
     last = await picture();
     await page.touchscreen.tap(px, py);
+    await expect.poll(async () => (await picture()) === last, { message: 'tapped the cube', timeout: 10_000 }).toBe(false);
     await page.waitForTimeout(900);
-    expect((await picture()) === last, 'tapped the cube').toBe(false);
 
     // Moving is no tap either
     await page.getByRole('button', { name: 'Fit' }).click();
