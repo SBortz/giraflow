@@ -199,7 +199,7 @@
         </ul>
         <p>
           The <button class="inline-link" onclick={() => modelStore.setView('editor')}>Editor</button> gives hints
-          about names that do not exist, commands without an event, events without an origin, and results before
+          about names that do not exist, commands without an event or a sender, events without an origin, and results before
           their command. In the terminal: <code>giraflow view model.giraflow.json --validate</code>
         </p>
       </div>

@@ -193,7 +193,7 @@ A lightweight dev server that watches `.giraflow.json` files and provides a live
 
 - **Live Reload** – Browser refreshes automatically on file changes
 - **Views** – Timeline (vertical, horizontal and in space), Slices & Scenarios, Info
-- **Editor** – With hints: names that do not exist, commands without an event, events without an origin, results before their command
+- **Editor** – With hints: names that do not exist, commands without an event or a sender, events without an origin, results before their command
 - **Wireframes** – What an actor sees, next to the timeline
 - **Scenario Display** – Given-When-Then scenarios for Commands and State Views
 

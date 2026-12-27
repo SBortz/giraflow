@@ -103,9 +103,11 @@ export function checkModel(json: unknown): Problem[] {
   }
 
   // Loose ends, once for each name
+  const sent = new Set(actors.map(a => a.data.sendsCommand));
   const productive = new Set(events.map(e => commandKeys.get(e.data.producedBy as string)?.name));
   for (const { index, name } of firstOfEach(commands)) {
     if (!productive.has(name)) add(['timeline', index, 'name'], 'No event comes from this command');
+    if (!sent.has(name)) add(['timeline', index, 'name'], 'Nobody sends this command');
   }
   const explained = names(events.filter(e => e.data.producedBy || e.data.system));
   for (const { index, name } of firstOfEach(events)) {

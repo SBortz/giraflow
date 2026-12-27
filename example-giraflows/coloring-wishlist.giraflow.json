@@ -370,6 +370,14 @@
       }
     },
     {
+      "type": "actor",
+      "name": "ImageStorage",
+      "tick": 193,
+      "readsView": "ImagesToStore",
+      "sendsCommand": "StoreImageLocally",
+      "role": "System"
+    },
+    {
       "type": "command",
       "name": "StoreImageLocally",
       "tick": 194,

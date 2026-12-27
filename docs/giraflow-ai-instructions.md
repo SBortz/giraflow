@@ -201,7 +201,7 @@ Giraflow adds a "Timeline Scenario" to every command and view by itself. Do not 
 
 ### Check the Model
 
-`npx giraflow view [model].giraflow.json -v table --validate` checks the format and gives hints: names that do not exist, commands without an event, events without an origin, results before their command. Fix them before the implementation, or ask if it is not clear what was meant.
+`npx giraflow view [model].giraflow.json -v table --validate` checks the format and gives hints: names that do not exist, commands without an event or a sender, events without an origin, results before their command. Fix them before the implementation, or ask if it is not clear what was meant.
 
 ---
 

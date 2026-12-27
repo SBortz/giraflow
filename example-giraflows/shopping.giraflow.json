@@ -274,9 +274,20 @@
       }
     },
     {
+      "type": "actor",
+      "name": "Customer",
+      "tick": 21,
+      "readsView": "CartItemsStateView",
+      "sendsCommand": "RemoveItemCommand",
+      "role": "Customer",
+      "wireframes": [
+        "wireframes/customer-cart-8.html"
+      ]
+    },
+    {
       "type": "command",
       "name": "RemoveItemCommand",
-      "tick": 21,
+      "tick": 22,
       "example": {
         "ItemId": "550e8400-e29b-41d4-a716-446655440020",
         "CartId": "550e8400-e29b-41d4-a716-446655440010"
@@ -285,17 +296,25 @@
     {
       "type": "event",
       "name": "ItemRemoved",
-      "tick": 22,
-      "producedBy": "RemoveItemCommand-21",
+      "tick": 23,
+      "producedBy": "RemoveItemCommand-22",
       "example": {
         "ItemId": "550e8400-e29b-41d4-a716-446655440020",
         "CartId": "550e8400-e29b-41d4-a716-446655440010"
       }
     },
     {
+      "type": "actor",
+      "name": "Customer",
+      "tick": 24,
+      "readsView": "CartItemsStateView",
+      "sendsCommand": "CartClearedCommand",
+      "role": "Customer"
+    },
+    {
       "type": "command",
       "name": "CartClearedCommand",
-      "tick": 23,
+      "tick": 25,
       "example": {
         "CartId": "550e8400-e29b-41d4-a716-446655440010"
       }
@@ -303,8 +322,8 @@
     {
       "type": "event",
       "name": "CartCleared",
-      "tick": 24,
-      "producedBy": "CartClearedCommand-23",
+      "tick": 26,
+      "producedBy": "CartClearedCommand-25",
       "example": {
         "CartId": "550e8400-e29b-41d4-a716-446655440010"
       }
@@ -312,7 +331,7 @@
     {
       "type": "event",
       "name": "CartPublicationFailed",
-      "tick": 25,
+      "tick": 27,
       "producedBy": "PublishCartCommand-13",
       "example": {
         "CommandCartId": "550e8400-e29b-41d4-a716-446655440010"
