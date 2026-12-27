@@ -29,6 +29,10 @@ export interface Room {
 export interface Way {
   from: Point;
   to: Point;
+  /** Above the card it comes from, for example a button on the screen of an actor */
+  start?: Point;
+  /** Above the card it leads to: the left edge of a screen */
+  end?: Point;
 }
 
 /** An S that begins and ends in the direction of time */
@@ -63,14 +67,24 @@ export function findRoutes(ways: Way[], corridor: (way: Way) => number, room: Ro
     }
     const a = { ...from, x: from.x + room.width / 2 };
     const b = { ...to, x: to.x - room.width / 2 - tip };
+    const isNeighbour = b.x - a.x <= room.gap;
+    if (isNeighbour && way.start) return fromAbove(way.start, a.x + room.gap / 2, b);
+    if (isNeighbour && way.end) return toAbove(a, to.x - (room.width + room.gap) / 2, way.end);
     // Nothing is between neighbours
-    if (b.x - a.x <= room.gap) return [swing(a, b)];
+    if (isNeighbour) return [swing(a, b)];
 
     // 0, 1, -1, 2, -2 and so on, from the middle of the free space
     const track = Math.ceil(tracks[i] / 2) * (tracks[i] % 2 ? 1 : -1);
     const y = corridor(way) + track * spacing;
     const enter = { x: a.x + room.gap, y, z: to.z };
     const leave = { x: to.x - room.width / 2 - room.gap, y, z: to.z };
+    if (way.start) {
+      return [...fromAbove(way.start, a.x + room.gap / 2, enter), straight(enter, leave), swing(leave, b)];
+    }
+    if (way.end) {
+      const past = leave.x > enter.x ? [straight(enter, leave)] : [];
+      return [swing(a, enter), ...past, ...toAbove(past.length > 0 ? leave : enter, to.x - (room.width + room.gap) / 2, way.end)];
+    }
     return [
       swing(a, enter),
       // With only one column between them, there may be nothing to run past
@@ -78,6 +92,32 @@ export function findRoutes(ways: Way[], corridor: (way: Way) => number, room: Ro
       swing(leave.x > enter.x ? leave : enter, b),
     ];
   });
+}
+
+/** To the front and to the right, down between two columns, and on to the right */
+function fromAbove(start: Point, x: number, to: Point): Bend[] {
+  const turn = Math.min(0.9, (start.y - to.y) / 3);
+  const front = { ...start, z: start.z + 0.7 };
+  const top = { x, y: start.y - turn, z: front.z };
+  const bottom = { x, y: to.y + turn, z: to.z };
+  const third = (top.y - bottom.y) / 3;
+  return [
+    [start, { ...front, x: start.x + (x - start.x) / 3 }, { ...front, x }, top],
+    [top, { ...top, y: top.y - third }, { ...bottom, y: bottom.y + third }, bottom],
+    [bottom, { ...to, x }, { ...to, x: (x + to.x) / 2 }, to],
+  ];
+}
+
+/** On to the right, up between two columns, and to the right again */
+function toAbove(from: Point, x: number, end: Point): Bend[] {
+  const turn = Math.min(0.9, (end.y - from.y) / 3);
+  const bottom = { x, y: from.y + turn, z: from.z };
+  const top = { x, y: end.y - turn, z: end.z };
+  return [
+    [from, { ...from, x: (from.x + x) / 2 }, { ...from, x }, bottom],
+    straight(bottom, top),
+    [top, { ...end, x }, { ...end, x: (x + end.x) / 2 }, end],
+  ];
 }
 
 /** Lines that run in the same space at the same time get different tracks, short ones in the middle */

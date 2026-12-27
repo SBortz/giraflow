@@ -144,7 +144,7 @@
 
   <div class="stats">
     <wired-card class="stat-card" elevation="1">
-      <div class="stat-number">12</div>
+      <div class="stat-number" data-show="totalCount"></div>
       <div class="stat-label">Pending Review</div>
     </wired-card>
     <wired-card class="stat-card" elevation="1">
@@ -158,57 +158,19 @@
   </div>
 
   <div class="wish-list">
-    <wired-card class="wish-card" elevation="2">
+    <wired-card class="wish-card" elevation="2" data-each="wishes">
       <div class="wish-header">
-        <span class="wish-id">WISH-001</span>
-        <span class="wish-time">2 minutes ago</span>
+        <span class="wish-id" data-show="wishId"></span>
+        <span class="wish-time" data-show="submittedAt"></span>
       </div>
-      <div class="wish-content">
-        A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake
-      </div>
+      <div class="wish-content" data-show="prompt"></div>
       <div class="wish-email">
-        <strong>Email:</strong> timmy@example.com
+        <strong>Email:</strong> <span data-show="email"></span>
       </div>
       <div class="action-row">
-        <wired-button elevation="1" class="approve-btn">Approve</wired-button>
-        <wired-button elevation="1" class="reject-btn">Reject</wired-button>
+        <wired-button elevation="1" class="approve-btn" data-command="ApproveWish">Approve</wired-button>
+        <wired-button elevation="1" class="reject-btn" data-command="RejectWish">Reject</wired-button>
         <wired-input placeholder="Rejection reason (optional)"></wired-input>
-      </div>
-    </wired-card>
-
-    <wired-card class="wish-card" elevation="2">
-      <div class="wish-header">
-        <span class="wish-id">WISH-002</span>
-        <span class="wish-time">5 minutes ago</span>
-      </div>
-      <div class="wish-content">
-        A magical unicorn flying over a rainbow with sparkles and stars
-      </div>
-      <div class="wish-email">
-        <span class="no-email">No email provided</span>
-      </div>
-      <div class="action-row">
-        <wired-button elevation="1" class="approve-btn">Approve</wired-button>
-        <wired-button elevation="1" class="reject-btn">Reject</wired-button>
-        <wired-input placeholder="Rejection reason (optional)"></wired-input>
-      </div>
-    </wired-card>
-
-    <wired-card class="wish-card flagged" elevation="2">
-      <div class="wish-header">
-        <span class="wish-id">WISH-003</span>
-        <span class="wish-time">8 minutes ago</span>
-      </div>
-      <div class="wish-content">
-        bad word bad word bad word
-      </div>
-      <div class="wish-email">
-        <span class="no-email">No email provided</span>
-      </div>
-      <div class="action-row">
-        <wired-button elevation="1" class="approve-btn">Approve</wired-button>
-        <wired-button elevation="1" class="reject-btn">Reject</wired-button>
-        <wired-input placeholder="Rejection reason (optional)" value="Inappropriate content"></wired-input>
       </div>
     </wired-card>
   </div>

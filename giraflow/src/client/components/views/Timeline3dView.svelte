@@ -2,7 +2,7 @@
   import { onMount, type Snippet, untrack } from 'svelte';
   import { buildPath, type Connection, type TimelineItem, type TimelineViewModel } from '../../lib/models';
   import type { Screen, TimelineScene } from '../../lib/timeline-scene';
-  import { DEVICES, type Device, deviceOf, isImage, loadWireframe, SANDBOX, withBase } from '../../lib/wireframes';
+  import { DEVICES, type Device, deviceOf, isImage, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
   import ElementPanel from '../shared/ElementPanel.svelte';
   import TimelineHeader from '../shared/TimelineHeader.svelte';
@@ -88,9 +88,7 @@
         if (text === undefined) return null;
         const page = document.createElement('iframe');
         page.setAttribute('sandbox', SANDBOX);
-        page.loading = 'lazy';
-        if (own === undefined) page.src = address;
-        else page.srcdoc = withBase(own, src);
+        page.srcdoc = pageAt(text, src, momentOf(id, allItems, connections));
         return { id, device: deviceOf(text) ?? 'desktop', element: framed(page) };
       })
     ).then(screens => {
@@ -101,6 +99,14 @@
     });
     return () => (isStale = true);
   });
+
+  /** The pages tell where the button is that sends the command. They are strangers, so only numbers are taken */
+  function hear({ data, source }: MessageEvent) {
+    if (data?.giraflow !== 'button' || typeof data.x !== 'number' || typeof data.y !== 'number') return;
+    const pages = container.querySelectorAll('iframe');
+    const page = [...pages].find(p => p.contentWindow === source);
+    if (page) scene?.placeButton(page.parentElement!, { x: data.x, y: data.y });
+  }
 
   /** Nobody has moved anything, so the beginning can be shown again once the devices are there */
   let hasMoved = false;
@@ -156,7 +162,7 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
+<svelte:window onkeydown={handleKeydown} onmessage={hear} />
 
 <div class="view">
   <TimelineHeader count={viewModel.count} totalCount={allItems.length} countLabel="elements">
@@ -191,7 +197,7 @@
       </p>
     {/if}
     {#if selected}
-      <ElementPanel element={selected.element} items={allItems} onGo={select} onClose={() => choose(null)} />
+      <ElementPanel element={selected.element} items={allItems} {connections} onGo={select} onClose={() => choose(null)} />
     {/if}
   </div>
 </div>

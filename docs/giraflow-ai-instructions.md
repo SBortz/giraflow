@@ -73,8 +73,8 @@ For each actor in the timeline, let's create a simple wireframe.
 The actor reads [STATE VIEW] and sends [COMMAND].
 
 Create an HTML wireframe showing:
-- What information from the state view is displayed
-- What inputs/actions trigger the command
+- What information from the state view is displayed (data-show, data-each)
+- What inputs/actions trigger the command (data-input, data-command)
 - Keep it simple - use wired-elements for sketch-style UI
 - Say in the viewport what it is made for: width=390 for a phone, 768 for a tablet, 1280 for a desktop
 
@@ -100,6 +100,25 @@ Save as [model].giraflow/wireframes/[actor]-[tick].html, next to [model].giraflo
 </body>
 </html>
 ```
+
+### State and Action
+
+A wireframe shows the exact state at its place in the timeline, and what the actor does there. It takes both from the model:
+
+```html
+<h2>Table <span data-input="table"></span></h2>
+<p data-each="next">Order <b data-show="order"></b></p>
+<wired-button data-command="FinishBurger">Finished</wired-button>
+```
+
+- `data-show="order"`: a value from the example of the view that the actor reads. `next.0.order` leads further in. A checkbox is ticked if the value is true.
+- `data-each="next"`: once for each entry of a list. Inside, `data-show` starts at the entry, and `.` is the entry itself.
+- `data-input="table"`: what the actor enters, from the example of the command.
+- `data-command="FinishBurger"`: what the actor clicks to send this command. It is marked, and in the timeline in space the line to the command starts there.
+
+So one wireframe can be used at many places. Something that the view does not have gets a red dashed frame: then the model is not complete.
+
+Use one wireframe for all places in the timeline where the same page is shown, not a copy for each state.
 
 ### Reference in Timeline
 

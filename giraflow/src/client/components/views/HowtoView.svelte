@@ -147,14 +147,22 @@
 <body>
   <wired-card>
     <h2>Add to Cart</h2>
-    <wired-input placeholder="Quantity"></wired-input>
-    <wired-button>Add</wired-button>
+    <p data-each="products">
+      <b data-show="name"></b>
+      <wired-button data-command="AddToCart">Add</wired-button>
+    </p>
   </wired-card>
 </body>
 </html>`}</pre>
         <p>
           The viewport says what it is made for: 390 for a phone, 768 for a tablet, 1280 for a desktop. The timeline in
           space (3D) shows it on such a device.
+        </p>
+        <p>
+          It shows the exact state at its place in the timeline: <code>data-show</code> takes a value from the example
+          of the view, <code>data-each</code> repeats something for each entry of a list, and <code>data-input</code>
+          takes what somebody enters from the command. <code>data-command</code> marks what sends the command, and in
+          3D the line starts there. So one wireframe can be used at many places.
         </p>
         <div class="tip">
           <strong>Tip:</strong> You can also use PNG, JPG, or SVG images as wireframes for quick sketches.

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
-  import { DEVICES, deviceOf, isImage as isImageFile, loadWireframe, SANDBOX, withBase } from '../../lib/wireframes';
+  import { DEVICES, deviceOf, isImage as isImageFile, loadWireframe, type Moment, pageAt, SANDBOX } from '../../lib/wireframes';
   import CodeEditor from '../editor/CodeEditor.svelte';
 
   const TEMPLATE = `<!DOCTYPE html>
@@ -21,8 +21,10 @@
   interface Props {
     src: string;
     title?: string;
+    /** What it shows. The same wireframe can be used at several places */
+    moment: Moment;
   }
-  let { src, title = 'Wireframe' }: Props = $props();
+  let { src, title = 'Wireframe', moment }: Props = $props();
 
   let showCode = $state(false);
   let isSaving = $state(false);
@@ -36,8 +38,6 @@
   let draft = $derived(modelStore.wireframeDrafts.get(src));
   let text = $derived(draft?.text ?? saved);
   let changedOutside = $derived(draft && status === 'there' && draft.from !== saved);
-  /** Applied in the web version, where there is no file to load */
-  let isEdited = $derived(modelStore.editedWireframes[src] !== undefined);
 
   let displayFilename = $derived(decodeURIComponent(src.split('/').pop() || src));
   let isImage = $derived(isImageFile(src));
@@ -200,14 +200,13 @@
   {:else}
     <div class="stage" bind:clientWidth={room}>
       <div class="space" style={size?.space}>
-        {#if draft || isEdited}
-          <iframe {title} srcdoc={withBase(text, src)} sandbox={SANDBOX} class="wireframe-iframe" style={size?.frame}
-          ></iframe>
-        {:else}
-          {#key currentSrc}
-            <iframe {title} src={currentSrc} sandbox={SANDBOX} class="wireframe-iframe" style={size?.frame}></iframe>
-          {/key}
-        {/if}
+        <iframe
+          {title}
+          srcdoc={pageAt(text, src, moment)}
+          sandbox={SANDBOX}
+          class="wireframe-iframe"
+          style={size?.frame}
+        ></iframe>
       </div>
     </div>
   {/if}

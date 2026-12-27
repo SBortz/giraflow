@@ -1,17 +1,18 @@
 <!-- The details of the selected element, next to the timeline. On a phone in front of it -->
 <script lang="ts">
-  import type { TimelineItem } from '../../lib/models';
+  import type { Connection, TimelineItem } from '../../lib/models';
   import type { TimelineElement } from '../../lib/types';
   import ElementDetails from './ElementDetails.svelte';
 
   interface Props {
     element: TimelineElement;
     items: TimelineItem[];
+    connections: Connection[];
     onGo: (item: TimelineItem) => void;
     onClose: () => void;
   }
 
-  let { element, items, onGo, onClose }: Props = $props();
+  let { element, items, connections, onGo, onClose }: Props = $props();
 
   const symbols = { event: '●', state: '◆', command: '▶', actor: '○' };
 </script>
@@ -29,7 +30,7 @@
     </div>
   </div>
   <div class="ht-detail-content">
-    <ElementDetails element={element} {items} {onGo} />
+    <ElementDetails element={element} {items} {connections} {onGo} />
   </div>
 </aside>
 

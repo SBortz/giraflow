@@ -33,6 +33,23 @@ test('the timeline in space: arrow keys, details, references and the filter', as
   await expect(panel).toContainText('ShipOrder @40');
 });
 
+test('the sketched elements show values too, although they are ready later', async ({ page, open }) => {
+  const actor = { type: 'actor', name: 'Guest', tick: 2, readsView: 'Menu', sendsCommand: 'Order', wireframes: ['a.html'] };
+  const timeline = [
+    { type: 'state', name: 'Menu', tick: 1, sourcedFrom: [], example: { open: true } },
+    actor,
+    { type: 'command', name: 'Order', tick: 3, example: { burgers: 3 } },
+  ];
+  await open({
+    'm.giraflow.json': text({ name: 'M', timeline }),
+    'm.giraflow/a.html': `<!DOCTYPE html><html><head><script type="module" src="/lib/wired-elements.js"></script></head>
+      <body><wired-input data-input="burgers"></wired-input><wired-checkbox data-show="open"></wired-checkbox></body></html>`,
+  });
+  const frame = page.frameLocator('#tick-2 iframe');
+  await expect(frame.locator('wired-input input')).toHaveValue('3');
+  await expect.poll(() => frame.locator('wired-checkbox').evaluate(el => (el as HTMLInputElement).checked)).toBe(true);
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true });
 
@@ -114,4 +131,44 @@ test('wireframes stand on the device they are made for', async ({ page, open }) 
   await expect(page.frameLocator('.canvas iframe').first().getByText('On the phone')).toBeVisible();
   const sizes = await screens.evaluateAll(all => all.map(el => (el as HTMLElement).offsetWidth));
   expect(sizes).toEqual([390, 1280]);
+});
+
+test('a wireframe shows the state of the model, and which button sends the command', async ({ page, open }) => {
+  const todos = (tick: number, example: unknown) => ({ type: 'state', name: 'Todos', tick, sourcedFrom: [], example });
+  const user = (tick: number, sendsCommand: string) => ({
+    type: 'actor', name: 'User', tick, readsView: 'Todos', sendsCommand, wireframes: ['wireframes/todos.html'],
+  });
+  const timeline = [
+    todos(1, []),
+    user(2, 'AddTodo'),
+    { type: 'command', name: 'AddTodo', tick: 3, example: { title: 'Buy milk' } },
+    todos(4, [{ id: 't-1', title: 'Buy milk', done: true }, { id: 't-2', title: 'Walk dog', done: false }]),
+    user(5, 'FinishTodo'),
+    { type: 'command', name: 'FinishTodo', tick: 6, example: { todoId: 't-2' } },
+  ];
+  await open({
+    'todo.giraflow.json': text({ name: 'Todo', timeline }),
+    'todo.giraflow/wireframes/todos.html': `<!DOCTYPE html><html><head><meta name="viewport" content="width=390"></head><body>
+      <input data-input="title"><button data-command="AddTodo">Add</button>
+      <ul><li data-each="."><input type="checkbox" data-show="done" data-command="FinishTodo"><b data-show="title"></b></li></ul>
+      <p data-show="count"></p></body></html>`,
+  });
+  // The same file at two places
+  const first = page.frameLocator('#tick-2 iframe');
+  const second = page.frameLocator('#tick-5 iframe');
+  await expect(first.locator('li')).toHaveCount(0);
+  await expect(first.locator('input').first()).toHaveValue('Buy milk');
+  await expect(first.getByTitle('Sends AddTodo')).toHaveText('Add');
+  await expect(second.locator('li')).toHaveText(['Buy milk', 'Walk dog']);
+  await expect(second.getByRole('checkbox').first()).toBeChecked();
+  // The entry that the command is about, not the first
+  await expect(second.locator('li').nth(1).getByTitle('Sends FinishTodo')).toHaveCount(1);
+  await expect(second.locator('li').nth(0).getByTitle('Sends FinishTodo')).toHaveCount(0);
+  // What belongs to another command stays empty
+  await expect(second.locator('input').first()).toHaveValue('');
+  // Something that the view does not have
+  await expect(second.getByTitle('"count" is not in the example of the view')).toHaveCount(1);
+
+  await page.getByRole('button', { name: '3D' }).click();
+  await expect(page.frameLocator('.canvas iframe').last().locator('li')).toHaveText(['Buy milk', 'Walk dog']);
 });

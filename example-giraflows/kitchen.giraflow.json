@@ -15,12 +15,12 @@
     { "type": "state", "name": "GrillBoard", "tick": 80, "sourcedFrom": ["OrderPlaced", "PattiesGrilled"], "example": { "pattiesToGrill": 0 } },
 
     { "type": "state", "name": "AssemblyBoard", "tick": 90, "sourcedFrom": ["OrderPlaced", "PattiesGrilled", "BurgerFinished"], "example": { "pattiesReady": 1, "next": [{ "order": "A", "table": 2 }] } },
-    { "type": "actor", "name": "Assembly", "tick": 100, "readsView": "AssemblyBoard", "sendsCommand": "FinishBurger" },
+    { "type": "actor", "name": "Assembly", "tick": 100, "readsView": "AssemblyBoard", "sendsCommand": "FinishBurger", "wireframes": ["wireframes/assembly-100.html"] },
     { "type": "command", "name": "FinishBurger", "tick": 110, "example": { "order": "A" } },
     { "type": "event", "name": "BurgerFinished", "tick": 120, "producedBy": "FinishBurger-110", "example": { "order": "A" } },
 
     { "type": "state", "name": "CounterBoard", "tick": 130, "sourcedFrom": ["OrderPlaced", "BurgerFinished", "OrderHandedOver"], "example": { "ready": [{ "order": "A", "table": 2 }] } },
-    { "type": "actor", "name": "Counter", "tick": 140, "readsView": "CounterBoard", "sendsCommand": "HandOverOrder" },
+    { "type": "actor", "name": "Counter", "tick": 140, "readsView": "CounterBoard", "sendsCommand": "HandOverOrder", "wireframes": ["wireframes/counter-140.html"] },
     { "type": "command", "name": "HandOverOrder", "tick": 150, "example": { "order": "A" } },
     { "type": "event", "name": "OrderHandedOver", "tick": 160, "producedBy": "HandOverOrder-150", "example": { "order": "A" } },
     { "type": "state", "name": "CounterBoard", "tick": 170, "sourcedFrom": ["OrderPlaced", "BurgerFinished", "OrderHandedOver"], "example": { "ready": [] } }

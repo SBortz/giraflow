@@ -531,7 +531,7 @@
           {/if}
         </div>
         <div class="tl-detail-content">
-          <ElementDetails element={el} items={all.items} onGo={(item) => goTo(item)} />
+          <ElementDetails element={el} items={all.items} {connections} onGo={(item) => goTo(item)} />
         </div>
       </section>
     {/each}
