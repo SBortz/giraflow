@@ -74,6 +74,7 @@
     background: var(--bg-card);
     color: var(--text-secondary);
     cursor: pointer;
+    font-size: 0.75rem;
     transition: all 0.15s;
   }
 
@@ -102,9 +103,12 @@
     border-radius: 0;
   }
 
+  .header-controls :global(.toggle-group .ctrl-btn:not(:last-child)) {
+    border-right: none;
+  }
+
   .header-controls :global(.toggle-group .ctrl-btn:first-child) {
     border-radius: 0.375rem 0 0 0.375rem;
-    border-right: none;
   }
 
   .header-controls :global(.toggle-group .ctrl-btn:last-child) {

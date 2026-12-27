@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **The timeline in space**: actors at the top, commands and views in the middle, events at the bottom, roles and systems behind each other, and all connections between them. Click a card to follow its path.
 - **Lines in the horizontal timeline** show what the selected card is connected with. They run through the space between lanes and columns, around all other cards.
 
 ### Fixed
