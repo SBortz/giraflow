@@ -37,20 +37,10 @@ export const examples: Example[] = Object.entries(exampleModules)
     };
   })
   .sort((a, b) => {
-    // Empty template always last
+    // The smallest one first, to understand the format. The empty template always last
+    if (a.id === 'kitchen') return -1;
+    if (b.id === 'kitchen') return 1;
     if (a.id === 'empty-template') return 1;
     if (b.id === 'empty-template') return -1;
     return a.name.localeCompare(b.name);
   });
-
-export function getExampleById(id: string): Example | undefined {
-  return examples.find(e => e.id === id);
-}
-
-export function getDefaultExample(): Example {
-  return examples[0];
-}
-
-export function getEmptyTemplate(): Example | undefined {
-  return examples.find(e => e.id === 'empty-template');
-}

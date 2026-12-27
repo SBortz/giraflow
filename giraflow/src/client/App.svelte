@@ -38,6 +38,12 @@
     if (reset) untrack(reset);
   });
 
+  // Another view begins at its top, unless the address names a place in it
+  $effect(() => {
+    void modelStore.view;
+    if (!window.location.hash.includes("/")) window.scrollTo(0, 0);
+  });
+
   // Handle browser back/forward navigation and hash changes
   $effect(() => {
     const handleHashChange = () => {

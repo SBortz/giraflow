@@ -45,9 +45,9 @@ Chronological flow of events, state views, commands, and actors with colored sym
 
 ![Timeline View](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-timeline.png)
 
-### Slices
+### Slices & Scenarios
 
-Each element as an expandable card with JSON examples and Given-When-Then scenarios.
+Each command and view once, with JSON examples and scenarios.
 
 ![Slice View](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-slices.png)
 
@@ -55,7 +55,7 @@ Expanded:
 
 ![Slice Expanded](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-slice-expanded.png)
 
-### Table
+### Info
 
 Consolidated tabular overview of all elements grouped by type.
 
@@ -75,17 +75,19 @@ Models are JSON files following the [Giraflow JSON Schema](https://github.com/SB
 
 ```json
 {
+  "$schema": "https://www.giraflow.dev/giraflow.schema.json",
   "name": "My Model",
   "timeline": [
     { "type": "event", "name": "OrderPlaced", "tick": 10 },
     { "type": "state", "name": "OrdersSV", "tick": 20, "sourcedFrom": ["OrderPlaced"] },
     { "type": "actor", "name": "WarehouseWorker", "tick": 30, "readsView": "OrdersSV", "sendsCommand": "ShipOrder" },
-    { "type": "command", "name": "ShipOrder", "tick": 40 }
+    { "type": "command", "name": "ShipOrder", "tick": 40 },
+    { "type": "event", "name": "OrderShipped", "tick": 50, "producedBy": "ShipOrder-40" }
   ]
 }
 ```
 
-See more in the [examples directory](https://github.com/SBortz/giraflow/tree/main/example-giraflows).
+Scenarios and wireframes are explained in the [documentation](https://github.com/SBortz/giraflow#scenarios). See more in the [examples directory](https://github.com/SBortz/giraflow/tree/main/example-giraflows).
 
 ## Links
 

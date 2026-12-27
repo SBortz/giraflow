@@ -1,5 +1,5 @@
 {
-  "$schema": "../giraflow.schema.json",
+  "$schema": "https://www.giraflow.dev/giraflow.schema.json",
   "name": "Habit Tracker",
   "description": "A habit tracking application where users can define daily/weekly habits, track completions, and monitor streaks. The system automatically calculates streaks at the end of each day and sends reminders for incomplete habits.",
   "version": "1.0.0",

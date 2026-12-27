@@ -1,0 +1,69 @@
+{
+  "$schema": "https://www.giraflow.dev/giraflow.schema.json",
+  "name": "Kitchen",
+  "description": "A guest orders a burger. Grill, assembly and counter each see only what they need for their part.",
+  "version": "1.0.0",
+  "timeline": [
+    { "type": "actor", "name": "Guest", "tick": 10, "readsView": [], "sendsCommand": "PlaceOrder", "wireframes": ["wireframes/guest-10.html"] },
+    { "type": "command", "name": "PlaceOrder", "tick": 20, "example": { "table": 2, "burgers": 1 } },
+    { "type": "event", "name": "OrderPlaced", "tick": 30, "producedBy": "PlaceOrder-20", "example": { "order": "A", "table": 2, "burgers": 1 } },
+
+    { "type": "state", "name": "GrillBoard", "tick": 40, "sourcedFrom": ["OrderPlaced", "PattiesGrilled"], "example": { "pattiesToGrill": 1 } },
+    { "type": "actor", "name": "Grill", "tick": 50, "readsView": "GrillBoard", "sendsCommand": "GrillPatties", "wireframes": ["wireframes/grill-50.html"] },
+    { "type": "command", "name": "GrillPatties", "tick": 60, "example": { "count": 1 } },
+    { "type": "event", "name": "PattiesGrilled", "tick": 70, "producedBy": "GrillPatties-60", "example": { "count": 1 } },
+    { "type": "state", "name": "GrillBoard", "tick": 80, "sourcedFrom": ["OrderPlaced", "PattiesGrilled"], "example": { "pattiesToGrill": 0 } },
+
+    { "type": "state", "name": "AssemblyBoard", "tick": 90, "sourcedFrom": ["OrderPlaced", "PattiesGrilled", "BurgerFinished"], "example": { "pattiesReady": 1, "next": [{ "order": "A", "table": 2 }] } },
+    { "type": "actor", "name": "Assembly", "tick": 100, "readsView": "AssemblyBoard", "sendsCommand": "FinishBurger" },
+    { "type": "command", "name": "FinishBurger", "tick": 110, "example": { "order": "A" } },
+    { "type": "event", "name": "BurgerFinished", "tick": 120, "producedBy": "FinishBurger-110", "example": { "order": "A" } },
+
+    { "type": "state", "name": "CounterBoard", "tick": 130, "sourcedFrom": ["OrderPlaced", "BurgerFinished", "OrderHandedOver"], "example": { "ready": [{ "order": "A", "table": 2 }] } },
+    { "type": "actor", "name": "Counter", "tick": 140, "readsView": "CounterBoard", "sendsCommand": "HandOverOrder" },
+    { "type": "command", "name": "HandOverOrder", "tick": 150, "example": { "order": "A" } },
+    { "type": "event", "name": "OrderHandedOver", "tick": 160, "producedBy": "HandOverOrder-150", "example": { "order": "A" } },
+    { "type": "state", "name": "CounterBoard", "tick": 170, "sourcedFrom": ["OrderPlaced", "BurgerFinished", "OrderHandedOver"], "example": { "ready": [] } }
+  ],
+  "specifications": [
+    {
+      "type": "command",
+      "name": "PlaceOrder",
+      "scenarios": [
+        {
+          "name": "Nobody can order nothing",
+          "steps": [{ "type": "command", "when": { "table": 2, "burgers": 0 }, "fails": "Order at least one burger" }]
+        }
+      ]
+    },
+    {
+      "type": "command",
+      "name": "GrillPatties",
+      "scenarios": [
+        {
+          "name": "Not more patties than were ordered",
+          "steps": [
+            { "type": "events-only", "events": [{ "event": "OrderPlaced", "data": { "order": "A", "table": 2, "burgers": 2 } }] },
+            { "type": "command", "when": { "count": 2 }, "produces": [{ "event": "PattiesGrilled", "data": { "count": 2 } }] },
+            { "type": "command", "when": { "count": 1 }, "fails": "Nothing to grill" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "state",
+      "name": "GrillBoard",
+      "scenarios": [
+        {
+          "name": "Counts what is left to grill",
+          "initialState": { "pattiesToGrill": 0 },
+          "steps": [
+            { "given": { "event": "OrderPlaced", "data": { "order": "A", "table": 2, "burgers": 1 } }, "then": { "pattiesToGrill": 1 } },
+            { "given": { "event": "OrderPlaced", "data": { "order": "B", "table": 5, "burgers": 3 } }, "then": { "pattiesToGrill": 4 } },
+            { "given": { "event": "PattiesGrilled", "data": { "count": 3 } }, "then": { "pattiesToGrill": 1 } }
+          ]
+        }
+      ]
+    }
+  ]
+}

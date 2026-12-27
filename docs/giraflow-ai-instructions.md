@@ -33,12 +33,14 @@ Use tick values spaced by 10 (10, 20, 30...) for future insertions.
 
 ```json
 {
+  "$schema": "https://www.giraflow.dev/giraflow.schema.json",
   "name": "[Application Name]",
   "timeline": [
     { "type": "event", "name": "...", "tick": 10 },
     { "type": "state", "name": "...", "tick": 20, "sourcedFrom": ["..."] },
     { "type": "actor", "name": "...", "tick": 30, "readsView": "...", "sendsCommand": "..." },
-    { "type": "command", "name": "...", "tick": 40 }
+    { "type": "command", "name": "...", "tick": 40 },
+    { "type": "event", "name": "...", "tick": 50, "producedBy": "[Command]-40" }
   ]
 }
 ```
@@ -55,7 +57,7 @@ Use tick values spaced by 10 (10, 20, 30...) for future insertions.
 3. **Relationships:**
    - State views `sourcedFrom` events they subscribe to
    - Actors `readsView` and `sendsCommand`
-   - Events can have `producedBy: "CommandName-Tick"`
+   - Events have `producedBy: "CommandName-Tick"`, or `system` if they come from another system
 
 ---
 
@@ -75,7 +77,7 @@ Create an HTML wireframe showing:
 - What inputs/actions trigger the command
 - Keep it simple - use wired-elements for sketch-style UI
 
-Save as [actor]-[tick].html
+Save as [model].giraflow/wireframes/[actor]-[tick].html, next to [model].giraflow.json
 ```
 
 ### Output Format
@@ -106,7 +108,7 @@ Save as [actor]-[tick].html
   "tick": 30,
   "readsView": "CartItems",
   "sendsCommand": "Checkout",
-  "wireframes": ["customer-30.html"]
+  "wireframes": ["wireframes/customer-30.html"]
 }
 ```
 
@@ -145,11 +147,59 @@ Use realistic but simple data (e.g., "ord-123", "user-456").
 }
 ```
 
-### Phase 4: Scenarios & Specifications
-- Define Given-When-Then scenarios for commands
-- Define Given-Then scenarios for state projections
-- Cover success paths and error cases
+---
 
+## Phase 4: Scenarios & Specifications
+
+**Goal:** Define what the timeline does not show: Given-When-Then for commands, Given-Then for state views. Cover success paths and error cases.
+
+The timeline shows one course of events. Scenarios say what happens otherwise: when a command is refused, or how a view reacts to an event. They stand next to the timeline, in `specifications`, grouped by the command or view they belong to:
+
+```json
+"specifications": [
+  {
+    "type": "command",
+    "name": "GrillPatties",
+    "scenarios": [
+      {
+        "name": "Not more patties than were ordered",
+        "steps": [
+          { "type": "events-only", "events": [{ "event": "OrderPlaced", "data": { "burgers": 2 } }] },
+          { "type": "command", "when": { "count": 2 }, "produces": [{ "event": "PattiesGrilled", "data": { "count": 2 } }] },
+          { "type": "command", "when": { "count": 1 }, "fails": "Nothing to grill" }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "state",
+    "name": "GrillBoard",
+    "scenarios": [
+      {
+        "name": "Counts what is left to grill",
+        "initialState": { "pattiesToGrill": 0 },
+        "steps": [
+          { "given": { "event": "OrderPlaced", "data": { "burgers": 2 } }, "then": { "pattiesToGrill": 2 } },
+          { "given": { "event": "PattiesGrilled", "data": { "count": 2 } }, "then": { "pattiesToGrill": 0 } }
+        ]
+      }
+    ]
+  }
+]
+```
+
+**For a command**, the steps happen one after the other:
+
+- `events-only`: what has happened before
+- `command`: `when` is what the command carries. Then either `produces` with the events it leads to (an empty list if nothing happens), or `fails` with the reason.
+
+**For a view**, `initialState` is where it starts (optional). Each step has an event in `given` (or a list, if the state between them does not matter) and the state after it in `then`.
+
+Giraflow adds a "Timeline Scenario" to every command and view by itself. Do not repeat it here.
+
+### Check the Model
+
+`npx giraflow view [model].giraflow.json -v table --validate` checks the format and gives hints: names that do not exist, commands without an event, events without an origin, results before their command. Fix them before the implementation, or ask if it is not clear what was meant.
 
 ---
 
@@ -161,7 +211,7 @@ Use realistic but simple data (e.g., "ord-123", "user-456").
 
 1. **Information flow and slices**
    - The *.giraflow.json contains the complete timeline model of the application. Use that to understand how the flow of the application works.
-   - Use the *.giraflow-slices.json (which is generated from  *.giraflow.json) file to understand what the distinct slices to be implemented are.
+   - Use the file slices.json in the folder [model].giraflow to understand what the distinct slices to be implemented are. Giraflow generates it from [model].giraflow.json, with `npx giraflow generate-slices [model].giraflow.json` or while the preview is running.
    - Respect these files as the exact source of truth for the implementation. Take all the data models precisely from that. If there are any changes necessary generate a question for the user to ask.
 
 2. **Slice-by-Slice Implementation**
@@ -169,7 +219,7 @@ Use realistic but simple data (e.g., "ord-123", "user-456").
    - Implement one complete vertical slice at a time
    - Finish and verify one slice before starting the next
    - Respect the exact models from the giraflow model
-   - Track the status of implementation of a slice (command || state) in the status field of the particular slice  *.giraflow.json file. Use "implemented" for completed slices.
+   - Track the status of implementation of a slice (command || state) in the `status` field of the command or state in the *.giraflow.json file. Use "implemented" for completed slices.
 
 3. **No Shared Components | Isolation Over DRY**
    - Do NOT create reusable utilities, helpers, or shared abstractions
@@ -199,6 +249,6 @@ Use realistic but simple data (e.g., "ord-123", "user-456").
 | Type | Symbol | Naming | Required Properties | Optional Properties |
 |------|--------|--------|---------------------|---------------------|
 | Event | ● | Past tense | name, tick | producedBy, system, example |
-| State | ◆ | Noun | name, tick, sourcedFrom | example, attachments |
+| State | ◆ | Noun | name, tick, sourcedFrom | example, attachments, status |
 | Actor | ○ | Role | name, tick, readsView | sendsCommand (leave out if the actor only looks), wireframes, role |
-| Command | ▶ | Imperative | name, tick | example, attachments |
+| Command | ▶ | Imperative | name, tick | example, attachments, status |

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTableViewModel } from '../src/client/lib/models/table-model.js';
 import { getReadingActors } from '../src/client/lib/models/slice-model.js';
 import { readModel } from '../src/shared/read-model.js';
-import { buildSliceViewModel } from '../src/shared/slice-builder.js';
+import { buildSliceViewModel, exportSlicesToJson } from '../src/shared/slice-builder.js';
 
 const event = (name: string, tick: number, more = {}) => ({ type: 'event', name, tick, example: { at: tick }, ...more });
 const command = (name: string, tick: number) => ({ type: 'command', name, tick });
@@ -111,4 +111,12 @@ it('is fast with a large model', () => {
   const start = performance.now();
   buildSliceViewModel(model(timeline));
   expect(performance.now() - start).toBeLessThan(1000);
+});
+
+it('the slices next to the examples are up to date', () => {
+  const folder = '../example-giraflows/';
+  for (const name of fs.readdirSync(folder).filter(f => fs.existsSync(`${folder}${f}/slices.json`))) {
+    const { slices } = buildSliceViewModel(readModel(fs.readFileSync(`${folder}${name}.json`, 'utf-8')).model!);
+    expect(fs.readFileSync(`${folder}${name}/slices.json`, 'utf-8'), name).toBe(exportSlicesToJson(slices));
+  }
 });

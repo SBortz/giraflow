@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/SBortz/giraflow/blob/main/giraflow.schema.json",
+  "$id": "https://www.giraflow.dev/giraflow.schema.json",
   "title": "Giraflow Schema",
   "description": "A human-readable format for describing event-driven systems using Event Modeling.",
   "type": "object",
@@ -28,7 +28,7 @@
     
     "timeline": {
       "type": "array",
-      "description": "The chronologically ordered sequence. The order in the array determines the position on the timeline from left to right.",
+      "description": "What happens, in the order of the ticks. Elements with the same tick keep the order they have here.",
       "items": {
         "oneOf": [
           { "$ref": "#/$defs/Event" },
@@ -290,7 +290,7 @@
         },
         "wireframes": {
           "type": "array",
-          "description": "Wireframe HTML files for this actor's UI (relative paths within the assets folder)",
+          "description": "What this actor sees: HTML files or pictures, relative to the folder <name>.giraflow next to <name>.giraflow.json, for example wireframes/customer-30.html",
           "items": { "type": "string" }
         },
         "role": {
