@@ -90,6 +90,14 @@
   Object.assign(button.style, { outline: '4px solid #2f57c4', outlineOffset: '3px', borderRadius: '4px' });
   button.title = `Sends ${command.name}`;
 
+  addEventListener('message', ({ data, source }) => {
+    if (source !== parent || data?.giraflow !== 'press') return;
+    button.animate(
+      [{ transform: 'none' }, { transform: 'scale(0.88)', outlineWidth: '10px' }, { transform: 'none' }],
+      { duration: 500, easing: 'ease-in-out' }
+    );
+  });
+
   let isFirst = true;
   const tell = () => {
     let box = button.getBoundingClientRect();

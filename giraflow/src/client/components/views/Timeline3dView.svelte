@@ -7,6 +7,7 @@
   import { DEVICES, type Device, deviceOf, isImage, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
   import ElementPanel from '../shared/ElementPanel.svelte';
+  import StoryStage from '../shared/StoryStage.svelte';
   import TimelineHeader from '../shared/TimelineHeader.svelte';
   import TurnPad from '../shared/TurnPad.svelte';
 
@@ -51,7 +52,7 @@
           document.fonts.load("600 16px 'JetBrains Mono'"),
           document.fonts.load("400 16px 'JetBrains Mono'"),
         ]);
-        if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten, hover);
+        if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten, hover, () => moves++);
       } catch (error) {
         console.error(error);
         failure = 'This browser cannot show the timeline in space.';
@@ -73,8 +74,10 @@
     scene.show(viewModel, shownConnections, isFocused, arriving);
     const { focusId, isWholeWay, timelineFilter: filter } = modelStore;
     untrack(() => {
-      if (storyStep) scene!.tell(storyStep.id, storyStep.sources, null);
-      else scene!.highlight(selected?.id ?? null, path);
+      if (storyStep) {
+        scene!.makeRoom(storyStep.id);
+        scene!.tell(storyStep.id, storyStep.sources, null);
+      } else scene!.highlight(selected?.id ?? null, path);
       if (isPlaced) {
         // Into the focus, to another place of the same element, or back to where it stands among the others
         if (filter !== lastFilter && !isFocused) {
@@ -152,8 +155,10 @@
     ).then(screens => {
       if (isStale) return;
       scene?.showScreens(screens.filter(s => s !== null));
-      if (storyStep) scene?.tell(storyStep.id, storyStep.sources, null);
-      else if (isFocused) scene?.overview();
+      if (storyStep) {
+        scene?.makeRoom(storyStep.id);
+        scene?.tell(storyStep.id, storyStep.sources, null);
+      } else if (isFocused) scene?.overview();
       else if (following.length > 0) scene?.flyToAll(following);
       else if (selected) scene?.flyTo(selected.id);
       else if (!hasMoved) scene?.start();
@@ -199,6 +204,8 @@
     markedId = selected?.id ?? null;
   });
 
+  /** Counts how often somebody has turned or moved the timeline */
+  let moves = $state(0);
   let hovered = $state<{ id: string; x: number; y: number } | null>(null);
   let hoveredElement = $derived(allItems.find(i => i.id === hovered?.id)?.element);
   const symbols = { event: '●', state: '◆', command: '▶', actor: '○' };
@@ -222,6 +229,7 @@
     if (!scene) return;
     if (storyStep) {
       const before = toldId;
+      scene.makeRoom(storyStep.id);
       toldId = storyStep.id;
       const { id, sources } = storyStep;
       untrack(() => {
@@ -231,6 +239,7 @@
         scene!.tell(id, sources, before !== null && sources.includes(before) ? before : null);
       });
     } else {
+      if (toldId !== null) scene.flyTo(toldId);
       toldId = null;
       scene.highlight(selected?.id ?? null, path);
     }
@@ -280,7 +289,7 @@
     {@render controls()}
   </TimelineHeader>
   <div class="stage">
-    <div class="scene">
+    <div class="scene" class:told={storyStep !== null}>
       <div
         class="canvas"
         onpointerdown={() => {
@@ -296,7 +305,16 @@
         role="img"
         aria-label="The timeline in space. The arrow keys go from one element to the next"
       ></div>
-      {#if hovered && hoveredElement}
+      {#if storyStep && scene}
+        <StoryStage
+          step={storyStep}
+          items={viewModel.items}
+          connections={connections}
+          placeOf={id => scene?.placeOf(id) ?? null}
+          version={moves}
+        />
+      {/if}
+      {#if hovered && hoveredElement && !storyStep}
         <p class="hover" style="left: {hovered.x}px; top: {hovered.y}px">
           {symbols[hoveredElement.type]} {hoveredElement.name} @{hoveredElement.tick}
         </p>
@@ -391,6 +409,13 @@
     font-size: 0.85rem;
     text-align: center;
     pointer-events: none;
+  }
+
+  /* There, the player of the story needs its place */
+  @media (max-width: 900px) {
+    .scene.told > :global(button) {
+      display: none;
+    }
   }
 
   .hover {

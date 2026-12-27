@@ -26,3 +26,22 @@ it('everything is in the picture, and as large as possible, from every side', ()
     }
   }
 });
+
+it('everything is in a part of the picture', () => {
+  const box = new Box3(new Vector3(0, -10, -1), new Vector3(80, 5, 1));
+  const area = { x: [-0.9, 0.9] as [number, number], y: [-0.95, -0.2] as [number, number] };
+  for (const [x, y, z] of angles) {
+    const { target, position } = frameBox(box, new Vector3(x, y, z), 32, 1.7, area);
+    const camera = new PerspectiveCamera(32, 1.7, 0.1, 5000);
+    camera.position.copy(position);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    const seen = new Box3().setFromPoints(
+      [0, 80].flatMap(a => [-10, 5].flatMap(b => [-1, 1].map(c => new Vector3(a, b, c).project(camera))))
+    );
+    expect(seen.min.x).toBeGreaterThan(-0.901);
+    expect(seen.max.x).toBeLessThan(0.901);
+    expect(seen.min.y).toBeGreaterThan(-0.951);
+    expect(seen.max.y).toBeLessThan(-0.199);
+  }
+});

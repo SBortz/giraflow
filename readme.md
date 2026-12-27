@@ -159,10 +159,12 @@ Giraflow adds a "Timeline Scenario" to every command and view by itself, made of
 
 ### The Story
 
-"Story" tells the timeline step by step, from the beginning or from what is marked. What it says comes from the model: *GrillBoard changes: pattiesToGrill 1 → 0.* With a `note`, a step says what you want:
+"Story" goes through the timeline step by step, from the beginning or from what is marked. Each step comes forward large, with what has led to it. The arrow keys turn the pages, and the space key lets it run.
+
+A `note` says something that cannot be seen anyway, for example why a step matters:
 
 ```json
-{ "type": "event", "name": "OrderPlaced", "tick": 30, "producedBy": "PlaceOrder-20", "note": "It has happened: this is order A." }
+{ "type": "event", "name": "OrderPlaced", "tick": 30, "producedBy": "PlaceOrder-20", "note": "Nobody can undo this." }
 ```
 
 ### Wireframes

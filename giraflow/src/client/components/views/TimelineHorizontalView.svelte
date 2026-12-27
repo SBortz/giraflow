@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, type Snippet } from 'svelte';
+  import { onMount, type Snippet, untrack } from 'svelte';
   import { isActor } from "../../lib/types";
   import type { TimelineElement } from "../../lib/types";
   import { buildColumns, laneRow, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from "../../lib/models";
@@ -8,6 +8,7 @@
   import { findRoutes, toSvgPath, type Way } from "../../lib/routes";
   import type { StoryStep } from "../../lib/story";
   import ElementPanel from "../shared/ElementPanel.svelte";
+  import StoryStage from "../shared/StoryStage.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
 
   // Props
@@ -290,12 +291,31 @@
     markedId = selected?.id ?? null;
   });
 
-  // The story shows its own step, and needs the room
+  // The story shows its step large above the timeline, which gets smaller for it
+  let zoomBefore: number | null = null;
   $effect(() => {
-    if (!storyStep) return;
-    selected = null;
-    scrollToTick(storyStep.element.tick, true);
+    const isTold = storyStep !== null;
+    untrack(() => {
+      if (isTold && zoomBefore === null) {
+        selected = null;
+        zoomBefore = zoomLevel;
+        requestAnimationFrame(fit);
+      } else if (!isTold && zoomBefore !== null) {
+        zoomLevel = zoomBefore;
+        zoomBefore = null;
+      }
+    });
+    if (storyStep) requestAnimationFrame(() => storyStep && scrollToTick(storyStep.element.tick, true));
   });
+
+  let container = $state<HTMLElement>();
+  let scrolls = $state(0);
+
+  function placeOf(id: string) {
+    const card = container?.querySelector(`[data-id="${id}"]`)?.getBoundingClientRect();
+    const box = container?.getBoundingClientRect();
+    return card && box ? { x: card.x - box.x, y: card.y - box.y, width: card.width, height: card.height } : null;
+  }
 
   let handledRequest: unknown = null;
   $effect(() => {
@@ -353,7 +373,10 @@
     {@render controls()}
   </TimelineHeader>
 
-  <div class="ht-container">
+  <div class="ht-container" class:told={storyStep !== null} bind:this={container}>
+    {#if storyStep}
+      <StoryStage step={storyStep} items={timelineItems} {connections} {placeOf} version={[scrolls, zoomLevel]} />
+    {/if}
     <!-- Scrollable timeline area -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
@@ -364,7 +387,10 @@
       onmouseup={handleMouseUp}
       onmouseleave={handleMouseLeave}
       oncontextmenu={(e) => e.preventDefault()}
-      onscroll={updateActiveTickFromScroll}
+      onscroll={() => {
+        scrolls++;
+        updateActiveTickFromScroll();
+      }}
     >
       <div class="ht-content">
         <!-- They stay at the left, but scroll up and down with the lanes -->
@@ -441,6 +467,7 @@
                   height: {BOX_HEIGHT}px;
                 "
                 title="{el.name} @{el.tick}"
+                data-id={id}
                 onclick={() => selectElement(id, el)}
               >
                 <div class="ht-element-header">
@@ -492,7 +519,17 @@
     overflow: hidden;
   }
 
+  .ht-container.told {
+    align-items: flex-end;
+  }
+
+  .ht-container.told .ht-scroll-area {
+    height: 34%;
+    margin-bottom: 5rem;
+  }
+
   .ht-container {
+    position: relative;
     display: flex;
     flex: 1;
     min-width: 0;

@@ -19,7 +19,7 @@ import {
 } from './models';
 import { type Bend, findRoutes, type Point, type Way } from './routes';
 import type { TimelineElement } from './types';
-import { frameBox } from './framing';
+import { type Area, frameBox } from './framing';
 import { FRESH_MS } from './fresh';
 import { type Device, DEVICES } from './wireframes';
 
@@ -33,8 +33,8 @@ const LARGE_CARD: CardSize = { ...CARD, height: 2.75, lines: 8 };
 const PLACE = 4.7;
 /** The length of the arrows */
 const TIP = 0.26;
-/** So near that everything on a card can be read, with some of what is around it */
-const STORY_DISTANCE = 15;
+/** How long the dot takes to the next step of the story */
+export const GUIDE_MS = 900;
 /** Between two lanes, for the lines */
 const BETWEEN_LANES = 1.1;
 /** Of the floor that the cards of a lane stand on */
@@ -121,16 +121,15 @@ export class TimelineScene {
     to: THREE.Vector3[];
     start: number;
     duration: number;
-    /** The arrow that the view follows */
-    along?: THREE.Curve<THREE.Vector3>;
   } | null = null;
-  /** Runs ahead on the arrow */
-  private guide: THREE.Mesh | null = null;
+  /** Runs along the arrow to the next step of the story */
+  private guide: { mesh: THREE.Mesh; curve: THREE.Curve<THREE.Vector3>; start: number } | null = null;
   private pulses: { mesh: THREE.Mesh; line: Line; offset: number }[] = [];
   private gliding: { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3 }[] = [];
   private glideStart = 0;
   /** New cards, which grow one after the other */
   private arriving: string[] = [];
+  private isTelling = false;
   private brightUntil = new Map<string, number>();
   private halos: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; card: THREE.Mesh; until: number }[] = [];
   private frame = 0;
@@ -148,7 +147,8 @@ export class TimelineScene {
     /** The lines are new. What is bright has to be said again */
     private readonly onRedraw: () => void,
     /** From far away, only this says what a card is */
-    private readonly onHover: (id: string | null, x: number, y: number) => void
+    private readonly onHover: (id: string | null, x: number, y: number) => void,
+    private readonly onMove: () => void
   ) {
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue(name).trim();
@@ -188,7 +188,9 @@ export class TimelineScene {
     this.controls.minPolarAngle = 0.25;
     this.controls.maxPolarAngle = 1.85;
     this.controls.addEventListener('change', () => {
-      this.stayNear();
+      // The story looks above the timeline
+      if (!this.flight && !this.isTelling) this.stayNear();
+      this.onMove();
       this.requestRender();
     });
     this.controls.addEventListener('start', () => (this.flight = null));
@@ -438,53 +440,80 @@ export class TimelineScene {
   }
 
   /**
-   * One step of the story: the card comes near, everything else steps back
-   * @param along From where the view follows the arrow. Null to go there directly
+   * One step of the story. The whole timeline stays in sight at the bottom, because the step itself is shown large above
+   * @param along From where a dot runs along the arrow. Null if there was no step before
    */
   tell(id: string, sources: string[], along: string | null): void {
     this.highlighted = { id, path: { before: new Set(sources), after: new Set() } };
+    const opacityOf = (other: string) => (other === id || sources.includes(other) ? 1 : 0.45);
     for (const [other, { materials, mesh }] of this.cards) {
-      setOpacity(materials, other === id ? 1 : sources.includes(other) ? 0.75 : 0.2);
-      mesh.scale.setScalar(other === id ? 1.12 : 1);
+      setOpacity(materials, opacityOf(other));
+      mesh.scale.setScalar(other === id ? 1.3 : 1);
     }
     for (const { id: other, materials, page } of this.screens) {
-      const opacity = other === id ? 1 : sources.includes(other) ? 0.75 : 0.2;
-      setOpacity(materials, opacity);
-      page.element.style.opacity = String(opacity);
+      setOpacity(materials, opacityOf(other));
+      page.element.style.opacity = String(opacityOf(other));
     }
     this.pulses.forEach(({ mesh }) => mesh.removeFromParent());
     this.pulses = [];
     for (const { connection, materials } of this.lines) {
-      setOpacity(materials, connection.to === id && sources.includes(connection.from) ? 1 : 0.07);
+      setOpacity(materials, connection.to === id && sources.includes(connection.from) ? 1 : 0.2);
     }
-
-    this.guide?.removeFromParent();
+    this.guide?.mesh.removeFromParent();
     this.guide = null;
-    this.flyTo(id, STORY_DISTANCE);
-    // Higher up, because the words are at the bottom
-    if (this.flight) {
-      const [target, position] = this.flight.to;
-      const height = 2 * target.distanceTo(position) * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-      const back = position.clone().sub(target).multiplyScalar(0.22);
-      position.add(back);
-      for (const point of [target, position]) point.y -= height * 0.14;
-    }
     const line = this.lines.find(l => l.connection.from === along && l.connection.to === id);
-    if (!line || !this.flight) return;
-    this.flight = { ...this.flight, along: line.curve, duration: 1500 };
-    this.guide = new THREE.Mesh(
-      new THREE.SphereGeometry(0.17, 20, 14),
-      new THREE.MeshBasicMaterial({ color: line.materials[0].color })
-    );
-    this.guide.position.copy(line.curve.getPointAt(0));
-    this.scene.add(this.guide);
+    if (line && !this.isCalm) {
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 20, 14),
+        new THREE.MeshBasicMaterial({ color: line.materials[0].color })
+      );
+      this.scene.add(mesh);
+      this.guide = { mesh, curve: line.curve, start: performance.now() };
+    }
     this.requestRender();
   }
 
-  /** Brings a card to the middle. Turns nobody around who has turned the view */
-  flyTo(id: string, farthest = 24): void {
+  /** Makes room for the story above the timeline. A long one goes along with the step that is told */
+  makeRoom(id: string): void {
     const card = this.cards.get(id);
     if (!card) return;
+    // As many places as can still be told apart
+    const window = Math.max(6, Math.round(this.camera.aspect * 13)) * PLACE;
+    const from = Math.max(0, Math.min(this.length - window, card.place.x - window / 2));
+    const to = Math.min(this.length, from + window);
+    const { target, position } = this.frameOf(from, to, { x: [-0.95, 0.95], y: [-0.66, -0.26] });
+    this.controls.maxDistance = Infinity;
+    this.isTelling = true;
+    const [goal] = this.flight?.to ?? [this.controls.target];
+    if (goal.distanceTo(target) > 0.1) this.fly(target, position);
+  }
+
+  /** Where a card, or the device above it, is in the picture. In pixels */
+  placeOf(id: string): { x: number; y: number; width: number; height: number } | null {
+    const card = this.cards.get(id);
+    if (!card) return null;
+    const box = this.screens.find(s => s.id === id)?.box.clone();
+    const size = new THREE.Vector3(this.card.width, this.card.height, 0);
+    const seen = box ?? new THREE.Box3().setFromCenterAndSize(card.place, size);
+    // Where the camera will be, if it is on the way
+    const eye = this.camera.clone();
+    if (this.flight) {
+      eye.position.copy(this.flight.to[1]);
+      eye.lookAt(this.flight.to[0]);
+    }
+    eye.updateMatrixWorld();
+    const { clientWidth, clientHeight } = this.container;
+    const points = [seen.min, seen.max].map(corner => corner.clone().project(eye));
+    const [x1, x2] = points.map(({ x }) => ((x + 1) / 2) * clientWidth).sort((a, b) => a - b);
+    const [y1, y2] = points.map(({ y }) => ((1 - y) / 2) * clientHeight).sort((a, b) => a - b);
+    return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+  }
+
+  /** Brings a card to the middle. Turns nobody around who has turned the view */
+  flyTo(id: string): void {
+    const card = this.cards.get(id);
+    if (!card) return;
+    this.isTelling = false;
     const box = new THREE.Box3().setFromCenterAndSize(card.place, new THREE.Vector3(this.card.width, this.card.height, 0));
     for (const screen of this.screens) if (screen.id === id) box.union(screen.box);
     const target = box.getCenter(new THREE.Vector3());
@@ -492,7 +521,7 @@ export class TimelineScene {
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const needed = Math.max(size.y, size.x / this.camera.aspect) / 2 / halfHeight;
     const offset = this.camera.position.clone().sub(this.controls.target);
-    offset.setLength(Math.max(needed, Math.min(offset.length(), farthest)));
+    offset.setLength(Math.max(needed, Math.min(offset.length(), 24)));
     this.fly(target, target.clone().add(offset));
   }
 
@@ -557,20 +586,18 @@ export class TimelineScene {
   }
 
   /** Where to look from to see a part of the timeline, as near as possible, from the side that somebody has chosen */
-  private frameOf(from: number, to: number) {
+  private frameOf(from: number, to: number, area?: Area) {
     const box = new THREE.Box3(
       new THREE.Vector3(from - this.card.width / 2, this.bottom - this.card.height / 2, -LANE_DEPTH / 2),
       new THREE.Vector3(to + this.card.width / 2, this.top, LANE_DEPTH / 2)
     );
-    return frameBox(box, this.angle, this.camera.fov, this.camera.aspect);
+    return frameBox(box, this.angle, this.camera.fov, this.camera.aspect, area);
   }
 
   private look(from: number, to: number, isFlight: boolean): void {
-    const { target, distance, position } = this.frameOf(from, to);
+    this.isTelling = false;
+    const { target, position } = this.frameOf(from, to);
     this.controls.maxDistance = this.frameOf(0, this.length).distance * 1.3;
-    const fog = this.scene.fog as THREE.Fog;
-    fog.near = distance * 1.6;
-    fog.far = distance * 5;
     if (isFlight) this.fly(target, position);
     else {
       this.controls.target.copy(target);
@@ -615,26 +642,21 @@ export class TimelineScene {
   private render(now: number): void {
     this.frame = 0;
     if (this.flight) {
-      const { from, to, start, duration, along } = this.flight;
+      const { from, to, start, duration } = this.flight;
       const t = Math.max(0, Math.min(1, (now - start) / duration));
-      const eased = along ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3;
+      const eased = 1 - (1 - t) ** 3;
       this.controls.target.lerpVectors(from[0], to[0], eased);
       this.camera.position.lerpVectors(from[1], to[1], eased);
-      if (along && this.guide) {
-        // Along the arrow in the middle of the way, and at both ends where the view was and will be
-        const point = along.getPointAt(eased);
-        const share = Math.sin(Math.PI * t) ** 0.7 * 0.8;
-        const aside = point.clone().sub(this.controls.target).multiplyScalar(share);
-        this.controls.target.add(aside);
-        this.camera.position.add(aside);
-        this.guide.position.copy(point);
-      }
+      if (t === 1) this.flight = null;
+      this.controls.update();
+    }
+    if (this.guide) {
+      const t = Math.min(1, Math.max(0, now - this.guide.start) / GUIDE_MS);
+      this.guide.mesh.position.copy(this.guide.curve.getPointAt(t * t * (3 - 2 * t)));
       if (t === 1) {
-        this.flight = null;
-        this.guide?.removeFromParent();
+        this.guide.mesh.removeFromParent();
         this.guide = null;
       }
-      this.controls.update();
     }
     if (this.gliding.length > 0) {
       const t = Math.min(1, (now - this.glideStart) / 700);
@@ -672,13 +694,17 @@ export class TimelineScene {
     for (const label of this.labels) label.position.x = Math.max(-CARD.width * 0.75, left);
     // Depth is more exact if the range is not larger than necessary
     const distance = Math.max(1, this.camera.position.distanceTo(this.controls.target)); // 0 at the very first
+    // What is much farther away than what somebody looks at fades
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = distance * 1.6;
+    fog.far = distance * 5;
     this.camera.near = distance / 30;
     this.camera.far = distance * 20;
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
     this.pages.render(this.pageScene, this.camera);
     const isBright = this.halos.some(({ until }) => until > performance.now());
-    if (this.flight || !isSettled || isBright || (this.pulses.length > 0 && !document.hidden)) this.requestRender();
+    if (this.flight || this.guide || !isSettled || isBright || (this.pulses.length > 0 && !document.hidden)) this.requestRender();
   }
 
   private visibleWidth(): number {
@@ -764,14 +790,35 @@ export class TimelineScene {
       new THREE.MeshBasicMaterial({
         color: this.colors[type],
         transparent: true,
-        opacity: 0.13,
+        opacity: 0.16,
         side: THREE.DoubleSide,
         depthWrite: false,
       })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(this.length / 2, floorY - 0.02, 0);
-    this.world.add(floor);
+
+    // A frame of soft lines around the room that the lane has, and a wall behind it
+    const room = new THREE.BoxGeometry(width, this.laneHeight, LANE_DEPTH);
+    const frame = new THREE.LineSegments(
+      new THREE.EdgesGeometry(room),
+      new THREE.LineBasicMaterial({ color: this.lineColors[type], transparent: true, opacity: 0.32, depthWrite: false })
+    );
+    room.dispose();
+    const middle = floorY - 0.02 + this.laneHeight / 2;
+    frame.position.set(this.length / 2, middle, 0);
+    const wall = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, this.laneHeight),
+      new THREE.MeshBasicMaterial({
+        color: this.colors[type],
+        transparent: true,
+        opacity: 0.05,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    wall.position.set(this.length / 2, middle, -LANE_DEPTH / 2);
+    this.world.add(floor, wall, frame);
 
     const size = { width: 4.5, height: 0.5 };
     const texture = this.draw(size.width, size.height, 120, context => {
@@ -879,7 +926,7 @@ export class TimelineScene {
 
 function free(group: THREE.Group): void {
   group.traverse(object => {
-    if (!(object instanceof THREE.Mesh)) return;
+    if (!(object instanceof THREE.Mesh || object instanceof THREE.LineSegments)) return;
     object.geometry.dispose();
     for (const material of [object.material].flat()) {
       material.map?.dispose();

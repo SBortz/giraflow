@@ -14,16 +14,23 @@ for (const kind of ['Vertical', 'Horizontal', '3D']) {
 
     await page.getByRole('button', { name: 'Story' }).click();
     const story = page.getByRole('region', { name: 'Story' });
-    await expect(story).toContainText('OrderPlaced has happened.');
+    await expect(story).toContainText('OrderPlaced.');
+    await expect(story).toContainText('1 / 5');
     // It goes on by itself, without hurry
-    await expect(story).toContainText('Orders', { timeout: 8000 });
-    await expect(story).toContainText('2 / 5');
-    await page.keyboard.press(' ');
+    await expect(story).toContainText('2 / 5', { timeout: 8000 });
+    // Whoever turns the pages sets the pace
+    await page.keyboard.press('ArrowRight');
+    await expect(story).toContainText('3 / 5');
     await expect(story.getByRole('button', { name: 'Go on' })).toBeVisible();
-    await page.keyboard.press('ArrowRight');
-    await expect(story).toContainText('Worker sees Orders, and sends ShipOrder.');
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('ArrowRight');
+    if (kind !== 'Vertical') {
+      // What it is about is large, with what has led to it
+      const stage = page.locator('.stage .thing');
+      await expect(stage).toHaveCount(2);
+      await expect(page.locator('.thing.now')).toContainText('Worker');
+    }
+    await page.keyboard.press('ArrowLeft');
+    await expect(story).toContainText('2 / 5');
+    await page.keyboard.press('End');
     await expect(story).toContainText('The parcel is gone.');
     await expect(story).toContainText('5 / 5');
     await page.keyboard.press('Escape');

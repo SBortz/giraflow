@@ -224,7 +224,7 @@ Giraflow adds a "Timeline Scenario" to every command and view by itself. Do not 
 
 ### Notes for the Story
 
-Giraflow can tell the timeline step by step. Write a `note` for each step, one or two short sentences for somebody who does not know the system: what happens, and why it matters. Do not repeat the names and values, they are shown anyway.
+Giraflow can go through the timeline step by step, and shows each step large with its values. Write a `note` only where it adds something that cannot be seen: why a step matters, what is easily misunderstood. One short sentence. Never repeat names and values. Most steps need none.
 
 ---
 

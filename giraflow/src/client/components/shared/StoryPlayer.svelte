@@ -15,8 +15,6 @@
 
   let { steps, current, onStep, onClose, isInterrupted = $bindable() }: Props = $props();
 
-  const symbols = { event: '●', state: '◆', command: '▶', actor: '○' };
-
   let isPlaying = $state(true);
   let index = $derived(Math.max(0, steps.findIndex(s => s.id === current)));
   let step = $derived(steps[index]);
@@ -40,8 +38,15 @@
   });
 
   function go(by: number) {
-    const next = steps[index + by];
-    if (next) onStep(next.id);
+    const next = steps[Math.max(0, Math.min(steps.length - 1, index + by))];
+    if (next && next.id !== current) onStep(next.id);
+  }
+
+  /** Whoever turns the pages sets the pace too */
+  function turnPage(by: number) {
+    isPlaying = false;
+    isInterrupted = false;
+    go(by);
   }
 
   function toggle() {
@@ -56,8 +61,14 @@
     if ((e.target as HTMLElement).closest?.('input, textarea, select, .cm-editor')) return;
     const action = {
       ' ': toggle,
-      ArrowRight: () => go(1),
-      ArrowLeft: () => go(-1),
+      ArrowRight: () => turnPage(1),
+      ArrowDown: () => turnPage(1),
+      PageDown: () => turnPage(1),
+      ArrowLeft: () => turnPage(-1),
+      ArrowUp: () => turnPage(-1),
+      PageUp: () => turnPage(-1),
+      Home: () => turnPage(-steps.length),
+      End: () => turnPage(steps.length),
       Escape: onClose,
     }[e.key];
     if (!action) return;
@@ -75,17 +86,13 @@
     <div class="progress" aria-hidden="true">
       <span style="width: {((index + 1) / steps.length) * 100}%"></span>
     </div>
-    <p aria-live="polite">
-      <small class={step.element.type}>{symbols[step.element.type]} {step.element.name}</small>
-      {#key step.id}
-        <span class="text">
-          {#each step.text as part}{#if typeof part === 'string'}{part}{:else}<b class={part.type}>{part.name}</b
-              >{/if}{/each}
-        </span>
-      {/key}
+    <!-- Somebody who cannot see the stage hears the name too -->
+    <p aria-live="polite" class:empty={!step.text}>
+      <span class="spoken">{step.element.name}.</span>
+      {#key step.id}<span class="text">{step.text}</span>{/key}
     </p>
     <div class="controls">
-      <button onclick={() => go(-1)} disabled={index === 0} aria-label="The step before">‹</button>
+      <button onclick={() => turnPage(-1)} disabled={index === 0} aria-label="The step before">‹</button>
       <button class="play" bind:this={playButton} onclick={toggle} aria-label={isPlaying ? 'Pause' : 'Go on'}>
         {#if isPlaying}
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
@@ -97,8 +104,9 @@
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l12 7-12 7z" /></svg>
         {/if}
       </button>
-      <button onclick={() => go(1)} disabled={isLast} aria-label="The next step">›</button>
+      <button onclick={() => turnPage(1)} disabled={isLast} aria-label="The next step">›</button>
       <small>{index + 1} / {steps.length}</small>
+      <small class="keys" aria-hidden="true"><kbd>←</kbd> <kbd>→</kbd> <kbd>space</kbd></small>
       <button onclick={onClose} aria-label="End the story">✕</button>
     </div>
   </section>
@@ -107,18 +115,17 @@
 <style>
   section {
     position: fixed;
-    bottom: 1.25rem;
+    bottom: 1rem;
     left: 50%;
     z-index: 95;
-    display: grid;
-    gap: 0.25rem;
-    width: min(44rem, calc(100vw - 2rem));
+    width: max-content;
+    max-width: min(44rem, calc(100vw - 2rem));
     transform: translateX(-50%);
     overflow: hidden;
-    padding: 1.25rem 1.5rem 0.9rem;
+    padding: 0.7rem 0.9rem 0.5rem;
     border-radius: 1rem;
     background: var(--bg-card);
-    box-shadow: 0 0.75rem 3rem rgba(26, 29, 38, 0.25);
+    box-shadow: 0 0.5rem 2rem rgba(26, 29, 38, 0.2);
     font-family: var(--font-sans);
   }
 
@@ -136,23 +143,29 @@
     transition: width 0.4s;
   }
 
-  p small {
-    display: block;
-    margin-bottom: 0.15rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 600;
-  }
-
   p {
-    min-height: 4em;
-    font-size: 1.15rem;
-    line-height: 1.5;
+    padding: 0.2rem 0.4rem 0.3rem;
+    font-size: 1.1rem;
+    line-height: 1.45;
+    text-align: center;
     overflow-wrap: anywhere;
   }
 
+  p.empty {
+    padding: 0;
+    line-height: 0;
+  }
+
+  .spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .text {
-    animation: tell 0.5s ease-out;
+    animation: tell 0.6s 0.9s ease-out backwards;
   }
 
   @keyframes tell {
@@ -161,25 +174,37 @@
     }
   }
 
-  b {
-    font-weight: 600;
-  }
-
-  .event { color: var(--text-event); }
-  .state { color: var(--text-state); }
-  .command { color: var(--text-command); }
-  .actor { color: var(--text-secondary); }
-
   .controls {
     display: flex;
+    justify-content: center;
     align-items: center;
     gap: 0.4rem;
+    min-width: 17rem;
   }
 
   .controls small {
     flex: 1;
     padding-left: 0.5rem;
     color: var(--text-secondary);
+  }
+
+  .controls .keys {
+    flex: none;
+    padding-right: 0.5rem;
+  }
+
+  kbd {
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+    background: var(--bg-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+  }
+
+  @media (pointer: coarse) {
+    .controls .keys {
+      display: none;
+    }
   }
 
   button {
@@ -212,16 +237,5 @@
   .play:hover:not(:disabled) {
     background: var(--text-command);
     opacity: 0.9;
-  }
-
-  @media (max-width: 900px) {
-    section {
-      bottom: 0.75rem;
-      padding: 1rem 1rem 0.6rem;
-    }
-
-    p {
-      font-size: 1rem;
-    }
   }
 </style>
