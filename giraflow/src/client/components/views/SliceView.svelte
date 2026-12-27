@@ -200,7 +200,7 @@
   }
 
   function navigateCarousel(sliceKey: string, direction: number, total: number) {
-    const current = carouselIndices.get(sliceKey) ?? 0;
+    const current = Math.min(carouselIndices.get(sliceKey) ?? 0, total - 1);
     const next = (current + direction + total) % total;
     carouselIndices.set(sliceKey, next);
     carouselIndices = new Map(carouselIndices);
@@ -297,7 +297,7 @@
                 </div>
 
                 {#if examples.length > 0}
-                  {@const currentIndex = carouselIndices.get(sliceKey) ?? 0}
+                  {@const currentIndex = Math.min(carouselIndices.get(sliceKey) ?? 0, examples.length - 1)}
                   <div class="example-carousel">
                     <div class="carousel-header">
                       <span class="carousel-label">Example @{examples[currentIndex].tick}</span>

@@ -6,5 +6,8 @@
     { "source": "/", "destination": "/landing/index.html" },
     { "source": "/app", "destination": "/index-public.html" },
     { "source": "/app/(.*)", "destination": "/index-public.html" }
+  ],
+  "headers": [
+    { "source": "/lib/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
   ]
 }

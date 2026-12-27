@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Only this computer reaches the preview server.** It used to answer everybody in the network. To allow that again, start it with `--host 0.0.0.0`.
+- **Web version: the examples stay as they are.** Whoever changes one gets a copy, which is listed under "Yours" and can be deleted.
+- **The editor saves the text as it is**, without formatting the whole file. Line ends stay too.
+- **`copy-example` and `create`** do not replace files any more, except with `--force`.
+
+### Fixed
+
+- **Unsaved text got lost** when switching tabs, reloading, opening another file or when the file changed on the disk. The editor asks now, and if somebody else has changed the file, you choose which version counts. Saving never replaces a change you have not seen.
+- **Live reload stopped** after the first change with editors that replace the file when they save, after a Git checkout and after switching files.
+- **Incomplete models** no longer freeze the app or leave a white page: missing `example`, `sourcedFrom` or `timeline`, text that is not JSON. A broken file can be repaired in the editor.
+- **An empty folder** says how to start instead of loading forever.
+- **Characters like ü** could break in large files when saving.
+- **The terminal commands** say what is wrong instead of showing a stack trace: broken JSON, port in use, unknown view, Ctrl+C.
+
+### Security
+
+- Other web pages open in the same browser could change and read models through the preview server. Now only its own page can.
+- The browser could open any file on the computer as a model. Now only models in the folder.
+- Scripts in wireframes run in a sandbox and cannot reach the model.
+- An address like `/wireframes/%` ended the server.
+
 ## [0.4.9] - 2026-12-27
 
 ### Changed

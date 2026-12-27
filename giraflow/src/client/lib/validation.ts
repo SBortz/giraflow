@@ -9,6 +9,8 @@ export interface ValidationError {
 
 export interface ValidationResult {
   valid: boolean;
+  /** It can be saved, even if something is missing in the model */
+  isJson: boolean;
   errors: ValidationError[];
 }
 
@@ -20,7 +22,7 @@ export function validateJson(jsonString: string): ValidationResult {
   const errors: ValidationError[] = [];
 
   if (!jsonString.trim()) {
-    return { valid: false, errors: [{ path: '', message: 'JSON is empty' }] };
+    return { valid: false, isJson: false, errors: [{ path: '', message: 'JSON is empty' }] };
   }
 
   let parsed: unknown;
@@ -28,13 +30,13 @@ export function validateJson(jsonString: string): ValidationResult {
     parsed = JSON.parse(jsonString);
   } catch (e) {
     const error = e instanceof Error ? e.message : 'Invalid JSON';
-    return { valid: false, errors: [{ path: '', message: error }] };
+    return { valid: false, isJson: false, errors: [{ path: '', message: error }] };
   }
 
   // Basic structural validation for Giraflow models
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     errors.push({ path: '', message: 'Root must be an object' });
-    return { valid: false, errors };
+    return { valid: false, isJson: true, errors };
   }
 
   const model = parsed as Record<string, unknown>;
@@ -86,6 +88,7 @@ export function validateJson(jsonString: string): ValidationResult {
 
   return {
     valid: errors.length === 0,
+    isJson: true,
     errors
   };
 }

@@ -1,19 +1,22 @@
-import { Command } from 'commander';
-import { readFile, writeFile } from 'fs/promises';
+import { Command, Option } from 'commander';
+import { writeFile } from 'fs/promises';
 import { existsSync } from 'fs';
 import { select, confirm } from '@inquirer/prompts';
-import { GiraflowModel, ViewMode, CliOptions } from '../../types.js';
+import { ViewMode, CliOptions } from '../../types.js';
 import { renderTimeline } from '../views/timeline.js';
 import { renderSlice } from '../views/slice.js';
 import { renderTable } from '../views/table.js';
 import { validateAgainstSchema, getBundledSchemaPath, printValidationResult } from '../validation.js';
 import { colors } from '../colors.js';
+import { readJsonFile, readModelFile } from '../read-file.js';
 
 export function viewCommand(): Command {
   return new Command('view')
     .description('Visualize a .giraflow.json model in the terminal')
     .argument('<file>', 'Path to the .giraflow.json file to parse')
-    .option('-v, --view <mode>', 'Display mode: timeline, slice, or table')
+    .addOption(
+      new Option('-v, --view <mode>', 'Display mode').choices(['timeline', 'slice', 'table'])
+    )
     .option('-e, --example', 'Show example data in timeline view')
     .option('-o, --output <file>', 'Save output to a text file')
     .option('-s, --schema <path>', 'Path to JSON schema file for validation')
@@ -24,23 +27,7 @@ export function viewCommand(): Command {
 }
 
 async function runView(filePath: string, options: CliOptions & { validate?: boolean }): Promise<void> {
-  // Check if file exists
-  if (!existsSync(filePath)) {
-    console.error(colors.red('Error:') + ` File not found: ${filePath}`);
-    process.exit(1);
-  }
-
-  // Read the file
-  let model: GiraflowModel;
-
-  try {
-    const json = await readFile(filePath, 'utf-8');
-    model = JSON.parse(json) as GiraflowModel;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.error(colors.red('Error parsing JSON:') + ` ${message}`);
-    process.exit(1);
-  }
+  const json = readJsonFile(filePath);
 
   // Schema validation
   const schemaPath = options.validate ? getBundledSchemaPath() : options.schema;
@@ -52,13 +39,15 @@ async function runView(filePath: string, options: CliOptions & { validate?: bool
     }
 
     console.log(colors.dim('Validating against schema...'));
-    const result = await validateAgainstSchema(model, schemaPath);
+    const result = await validateAgainstSchema(json, schemaPath);
     printValidationResult(result);
 
     if (!result.valid) {
       process.exit(1);
     }
   }
+
+  const model = readModelFile(filePath);
 
   // Interactive prompts if view mode not specified
   let viewMode: ViewMode = options.view as ViewMode;

@@ -71,7 +71,7 @@ async function fetchWireframe(wireframePath: string, exampleFolder: string | nul
 export async function downloadProjectZip(
   model: GiraflowModel,
   rawJson: string,
-  editedWireframes: Map<string, string>,
+  editedWireframes: Record<string, string>,
   exampleFolder: string | null
 ): Promise<void> {
   const zip = new JSZip();
@@ -130,7 +130,7 @@ export async function downloadProjectZip(
       // Look for edited version (check various key formats)
       let content: string | null = null;
 
-      for (const [key, value] of editedWireframes) {
+      for (const [key, value] of Object.entries(editedWireframes)) {
         const keyFilename = key.split('/').pop() || key;
         if (keyFilename === filename || key === wireframePath) {
           content = value;

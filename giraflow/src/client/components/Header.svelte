@@ -1,90 +1,31 @@
 <script lang="ts">
   import { modelStore } from '../stores/model.svelte';
-  import { examples, getEmptyTemplate } from '../lib/examples';
-  import { buildSliceViewModel } from '../lib/models/slice-model';
+  import { examples } from '../lib/examples';
   import { downloadProjectZip } from '../lib/download-zip';
 
-  function handleExampleSelect(e: Event) {
+  async function handleSelect(e: Event) {
     const select = e.currentTarget as HTMLSelectElement;
-    const selectedId = select.value;
-
-    // Check if it's a session-based giraflow
-    if (selectedId.startsWith('session-')) {
-      const sessionGiraflow = modelStore.getSessionGiraflow(selectedId);
-      if (sessionGiraflow) {
-        modelStore.selectedExampleId = sessionGiraflow.id;
-        modelStore.editedWireframes = new Map(Object.entries(sessionGiraflow.editedWireframes));
-        modelStore.setCurrentExampleFolder(null);
-        modelStore.loadFromJson(sessionGiraflow.rawJson);
-        if (modelStore.model) {
-          modelStore.updateSlices(buildSliceViewModel(modelStore.model));
-        }
-      }
-      return;
-    }
-
-    // It's a regular example
-    const example = examples.find(ex => ex.id === selectedId);
-    if (example) {
-      modelStore.selectedExampleId = example.id;
-      modelStore.clearAllEditedWireframes();
-      modelStore.setCurrentExampleFolder(example.folderName);
-      const json = JSON.stringify(example.model, null, 2);
-      modelStore.loadFromJson(json);
-      if (modelStore.model) {
-        modelStore.updateSlices(buildSliceViewModel(modelStore.model));
-      }
-    }
+    if (!modelStore.isPublicMode) await modelStore.selectFile(select.value);
+    else if (modelStore.mayLeave()) modelStore.select(select.value);
+    // Whoever does not want to leave stays, and then the list must not show another name
+    select.value = modelStore.isPublicMode ? modelStore.selectedExampleId : modelStore.watchedFile;
   }
 
-  function handleFileSelect(e: Event) {
-    const select = e.currentTarget as HTMLSelectElement;
-    modelStore.selectFile(select.value);
-  }
-
-  function handleCreateNew() {
-    if (modelStore.isPublicMode) {
-      createNewPublic();
-    } else {
-      createNewLocal();
-    }
-  }
-
-  function createNewPublic() {
-    const name = prompt('Name for the new Giraflow:');
+  async function handleCreateNew() {
+    const name = prompt('Name for the new Giraflow:')?.trim();
     if (!name) return;
-
-    const template = getEmptyTemplate();
-    if (!template) return;
-
-    const newModel = {
-      ...template.model,
-      name,
-      description: '',
-    };
-
-    const sessionId = `session-${Date.now()}`;
-    const json = JSON.stringify(newModel, null, 2);
-
-    modelStore.addOrUpdateSessionGiraflow(sessionId, name, json, new Map());
-    modelStore.selectedExampleId = sessionId;
-    modelStore.clearAllEditedWireframes();
-    modelStore.setCurrentExampleFolder(null);
-    modelStore.loadFromJson(json);
-    if (modelStore.model) {
-      modelStore.updateSlices(buildSliceViewModel(modelStore.model));
+    try {
+      if (!modelStore.isPublicMode) await modelStore.createNewFile(name);
+      else if (modelStore.mayLeave()) modelStore.addOwnModel(name);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : String(error));
     }
   }
 
-  async function createNewLocal() {
-    const name = prompt('Name for the new Giraflow:');
-    if (!name) return;
-
-    const result = await modelStore.createNewFile(name);
-    if (result.success && result.fileName) {
-      await modelStore.selectFile(result.fileName);
-    } else if (result.error) {
-      alert(`Error: ${result.error}`);
+  function handleDelete() {
+    const name = modelStore.ownModels.find(m => m.id === modelStore.selectedExampleId)?.name;
+    if (confirm(`Delete “${name}”? It is only in this browser and cannot be brought back.`)) {
+      modelStore.deleteOwnModel();
     }
   }
 
@@ -109,17 +50,20 @@
         <select
           id="example-select"
           value={modelStore.selectedExampleId}
-          onchange={handleExampleSelect}
+          onchange={handleSelect}
         >
-          {#each modelStore.sessionGiraflows as session}
-            <option value={session.id}>{session.name}</option>
-          {/each}
-          {#if modelStore.sessionGiraflows.length > 0}
-            <option disabled>──────────</option>
+          {#if modelStore.ownModels.length > 0}
+            <optgroup label="Yours, in this browser">
+              {#each modelStore.ownModels as own (own.id)}
+                <option value={own.id}>{own.name}</option>
+              {/each}
+            </optgroup>
           {/if}
-          {#each examples as example}
-            <option value={example.id}>{example.name}</option>
-          {/each}
+          <optgroup label="Examples">
+            {#each examples as example (example.id)}
+              <option value={example.id}>{example.name}</option>
+            {/each}
+          </optgroup>
         </select>
         <button class="icon-button" onclick={handleCreateNew} title="Create new Giraflow">
           <span class="icon">+</span>
@@ -129,6 +73,12 @@
           <span class="icon">↓</span>
           <span class="label">Download</span>
         </button>
+        {#if modelStore.isOwnModel}
+          <button class="icon-button" onclick={handleDelete} title="Delete this model">
+            <span class="icon">×</span>
+            <span class="label">Delete</span>
+          </button>
+        {/if}
       </div>
     {:else}
       <div class="file-selector">
@@ -136,14 +86,14 @@
           <select
             id="file-select"
             value={modelStore.watchedFile}
-            onchange={handleFileSelect}
+            onchange={handleSelect}
           >
             {#each modelStore.availableFiles as file}
               <option value={file}>{file.replace('.giraflow.json', '')}</option>
             {/each}
           </select>
-        {:else}
-          <span class="status">
+        {:else if modelStore.watchedFile}
+          <span class="status" class:lost={modelStore.notice}>
             Watching {modelStore.watchedFile}
           </span>
         {/if}
@@ -254,6 +204,10 @@
     color: var(--color-success);
   }
 
+  .status.lost {
+    color: var(--text-secondary);
+  }
+
   .status::before {
     content: '';
     width: 8px;
@@ -261,6 +215,11 @@
     background: var(--color-success);
     border-radius: 50%;
     animation: pulse 2s infinite;
+  }
+
+  .status.lost::before {
+    background: var(--color-error);
+    animation: none;
   }
 
   /* Mobile responsive styles */

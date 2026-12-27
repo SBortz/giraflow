@@ -21,7 +21,8 @@
     "start": "node dist/server/server/index.js",
     "preview:public": "vite preview --mode public --port 4321",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "node scripts/check-package.mjs",
+    "test": "node scripts/check-package.mjs && vitest run",
+    "test:browser": "playwright test --trace off",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -47,12 +48,12 @@
     "cli-table3": "^0.6.5",
     "codemirror": "^6.0.2",
     "commander": "^14.0.3",
-    "highlight.js": "^11.11.1",
     "jszip": "^3.10.1",
     "open": "^11.0.0",
     "wired-elements": "^3.0.0-rc.6"
   },
   "devDependencies": {
+    "@playwright/test": "^1.58.1",
     "@sveltejs/vite-plugin-svelte": "^6.2.4",
     "@types/node": "^25.3.0",
     "esbuild": "^0.27.2",
@@ -60,7 +61,8 @@
     "svelte-check": "^4.3.5",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vite": "^7.3.1"
+    "vite": "^7.3.1",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "roughjs": "4.4.1"

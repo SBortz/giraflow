@@ -4,6 +4,7 @@ import { join, basename } from 'path';
 import { select } from '@inquirer/prompts';
 import { getBundledExamplesPath } from '../validation.js';
 import { colors } from '../colors.js';
+import { fail } from '../read-file.js';
 
 interface ExampleInfo {
   name: string;
@@ -63,8 +64,12 @@ function copyDirectoryRecursive(src: string, dest: string): number {
   return fileCount;
 }
 
-function copyExample(example: ExampleInfo, examplesDir: string): void {
+function copyExample(example: ExampleInfo, examplesDir: string, force: boolean): void {
   const destJson = join(process.cwd(), example.jsonFile);
+  const existing = [example.jsonFile, `${example.name}.giraflow`].filter(f => existsSync(f));
+  if (existing.length > 0 && !force) {
+    fail(`${existing.join(' and ')} exists already. To replace it with the example, use --force`);
+  }
   copyFileSync(join(examplesDir, example.jsonFile), destJson);
   console.log(`${colors.green('✔')} Copied ${example.jsonFile}`);
 
@@ -79,7 +84,8 @@ export function copyExampleCommand(): Command {
   return new Command('copy-example')
     .description('Copy an example giraflow project to the current directory')
     .argument('[name]', 'Name of the example to copy')
-    .action(async (name?: string) => {
+    .option('--force', 'Replace files that exist')
+    .action(async (name: string | undefined, { force = false }: { force?: boolean }) => {
       const examplesDir = getBundledExamplesPath();
       if (!examplesDir) {
         console.error(colors.red('Error: Bundled examples not found'));
@@ -117,7 +123,7 @@ export function copyExampleCommand(): Command {
 
       if (selectedExample) {
         console.log();
-        copyExample(selectedExample, examplesDir);
+        copyExample(selectedExample, examplesDir, force);
         console.log();
         console.log(`${colors.dim('Run')} ${colors.cyan(`giraflow ${selectedExample.jsonFile}`)} ${colors.dim('to start the preview')}`);
       }

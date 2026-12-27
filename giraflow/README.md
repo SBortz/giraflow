@@ -23,6 +23,7 @@ This starts a local server and opens your browser. Any changes you save to the f
 | Option | Description |
 |--------|-------------|
 | `-p, --port <port>` | Port to run server on (default: 4321) |
+| `--host <address>` | Let other computers reach it too, for example `0.0.0.0`. They can then change the models in this folder (default: only this computer) |
 | `--no-open` | Don't open browser automatically |
 | `-h, --help` | Show help |
 

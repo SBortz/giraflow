@@ -1,15 +1,9 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
-  import { wireframeReloadSignal, modelStore } from "../../stores/model.svelte";
-  import hljs from "highlight.js/lib/core";
-  import xml from "highlight.js/lib/languages/xml";
-  import HtmlEditor from "../editor/HtmlEditor.svelte";
+  import { untrack } from 'svelte';
+  import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
+  import CodeEditor from '../editor/CodeEditor.svelte';
 
-  // Register HTML/XML language
-  hljs.registerLanguage("xml", xml);
-
-  // Default template for new wireframes in public mode
-  const DEFAULT_WIREFRAME_TEMPLATE = `<!DOCTYPE html>
+  const TEMPLATE = `<!DOCTYPE html>
 <html>
 <head>
   <script type="module" src="/lib/wired-elements.js"><\/script>
@@ -26,222 +20,94 @@
     src: string;
     title?: string;
   }
-  let { src, title = "Wireframe" }: Props = $props();
+  let { src, title = 'Wireframe' }: Props = $props();
 
   let showCode = $state(false);
-  let code = $state("");
-  let editedCode = $state("");
-  let highlightedCode = $state("");
-  let loading = $state(false);
-  let hasUnsavedChanges = $state(false);
   let isSaving = $state(false);
   let saveError = $state<string | null>(null);
-  let saveSuccess = $state(false);
-  let blobUrl = $state<string | null>(null);
+  let justSaved = $state(false);
 
-  // Extract filename for display
-  let displayFilename = $derived(src.split("/").pop() || src);
+  let status = $state<'loading' | 'there' | 'new' | 'failed'>('loading');
+  /** As it is in the file */
+  let saved = $state('');
 
-  // Check if the file is an image
-  const imageExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'];
-  let isImage = $derived(
-    imageExtensions.some(ext => src.toLowerCase().endsWith(ext))
+  let draft = $derived(modelStore.wireframeDrafts.get(src));
+  let text = $derived(draft?.text ?? saved);
+  let changedOutside = $derived(draft && status === 'there' && draft.from !== saved);
+  /** Applied in the web version, where there is no file to load */
+  let isEdited = $derived(modelStore.editedWireframes[src] !== undefined);
+
+  let displayFilename = $derived(decodeURIComponent(src.split('/').pop() || src));
+  let isImage = $derived(/\.(png|jpe?g|gif|svg|webp)$/i.test(src));
+  // Otherwise the browser would show the old one again
+  let currentSrc = $derived(
+    wireframeReloadSignal.value > 0 ? `${src}?_t=${wireframeReloadSignal.value}` : src
   );
 
-  // Extract relative path within wireframes folder (for API calls)
-  // src is like "/wireframes/subdir/file.html" - we need "subdir/file.html"
-  let relativePath = $derived(
-    src.startsWith("/wireframes/") ? src.slice("/wireframes/".length) : src.split("/").pop() || src
-  );
+  $effect(() => {
+    if (isImage) return;
+    const edited = modelStore.editedWireframes[src];
+    const address = currentSrc;
+    let isStale = false;
+    void load(address, edited).then(result => {
+      if (!isStale) ({ status, saved } = result);
+    });
+    return () => (isStale = true);
+  });
 
-  // Add cache-buster query param to force fresh load
-  let cacheBustedSrc = $derived(
-    wireframeReloadSignal.value > 0
-      ? `${src}${src.includes("?") ? "&" : "?"}_t=${wireframeReloadSignal.value}`
-      : src,
-  );
-
-  async function loadCode() {
-    if (code && wireframeReloadSignal.value === 0) return;
-    loading = true;
+  async function load(address: string, edited: string | undefined) {
+    if (edited !== undefined) return { status: 'there' as const, saved: edited };
     try {
-      const res = await fetch(cacheBustedSrc);
-      code = await res.text();
-      editedCode = code;
-      hasUnsavedChanges = false;
-      highlightedCode = hljs.highlight(code, { language: "xml" }).value;
-    } catch (e) {
-      code = "// Failed to load source";
-      editedCode = code;
-      highlightedCode = code;
+      const res = await fetch(address);
+      const content = await res.text();
+      // Vite answers with the page of Giraflow itself if there is no such file
+      if (res.status === 404 || (res.ok && content.includes('<div id="app">'))) {
+        return { status: 'new' as const, saved: TEMPLATE };
+      }
+      if (res.ok) return { status: 'there' as const, saved: content };
+    } catch {
+      // Nobody knows whether there is such a file, so it must not look like a new one
     }
-    loading = false;
+    return { status: 'failed' as const, saved: untrack(() => saved) };
   }
 
-  function handleCodeChange(newCode: string) {
-    editedCode = newCode;
-    hasUnsavedChanges = editedCode !== code;
+  function edit(newText: string) {
     saveError = null;
-    saveSuccess = false;
+    modelStore.setWireframeDraft(
+      src,
+      newText === saved ? null : { text: newText, from: draft?.from ?? saved }
+    );
   }
 
-  async function saveWireframe() {
-    if (!hasUnsavedChanges || isSaving) return;
-
-    if (modelStore.isPublicMode) {
-      // Session-only: store in memory and create blob URL for preview
-      modelStore.setEditedWireframe(src, editedCode);
-      code = editedCode;
-      hasUnsavedChanges = false;
-      saveSuccess = true;
-
-      // Create blob URL for preview
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-      const blob = new Blob([editedCode], { type: 'text/html' });
-      blobUrl = URL.createObjectURL(blob);
-
-      setTimeout(() => { saveSuccess = false; }, 2000);
-      return;
-    }
-
+  async function save() {
+    if ((!draft && status !== 'new') || isSaving) return;
+    const content = text;
+    const target = src;
     isSaving = true;
     saveError = null;
-    saveSuccess = false;
-
     try {
-      const res = await fetch('/api/wireframe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: relativePath, content: editedCode }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        saveError = data.error || 'Failed to save';
-      } else {
-        code = editedCode;
-        hasUnsavedChanges = false;
-        saveSuccess = true;
-        isNewFile = false;
-        // Clear blob URL since file now exists on server
-        if (blobUrl) {
-          URL.revokeObjectURL(blobUrl);
-          blobUrl = null;
-        }
-        // Clear success message after 2 seconds
-        setTimeout(() => { saveSuccess = false; }, 2000);
-      }
-    } catch (e) {
-      saveError = e instanceof Error ? e.message : 'Network error';
-    } finally {
-      isSaving = false;
+      await modelStore.saveWireframe(target, content, status === 'new');
+      saved = content;
+      status = 'there';
+      // What was typed meanwhile is not saved yet
+      const now = modelStore.wireframeDrafts.get(target);
+      modelStore.setWireframeDraft(
+        target,
+        now && now.text !== content ? { text: now.text, from: content } : null
+      );
+      justSaved = true;
+      setTimeout(() => (justSaved = false), 2000);
+    } catch (error) {
+      saveError = error instanceof Error ? error.message : String(error);
     }
+    isSaving = false;
   }
 
-  // Reload code when wireframe changes
-  $effect(() => {
-    if (wireframeReloadSignal.value > 0 && showCode) {
-      loadCode();
-    }
-  });
-
-  // Track whether the file exists (for showing "new file" indicator)
-  let isNewFile = $state(false);
-
-  // Initialize blob URL from stored edits in public mode, or check if file exists
-  $effect(() => {
-    if (modelStore.isPublicMode) {
-      const edited = modelStore.getEditedWireframe(src);
-      if (edited) {
-        // Use stored edited content
-        if (!blobUrl) {
-          const blob = new Blob([edited], { type: 'text/html' });
-          blobUrl = URL.createObjectURL(blob);
-          code = edited;
-          editedCode = edited;
-        }
-      } else if (!isImage) {
-        // No edited content - fetch the file and check if it's a real wireframe
-        const currentSrc = src;
-        fetch(src).then(res => {
-          // Guard against race conditions if src changed
-          if (currentSrc !== src) return Promise.reject('stale');
-
-          // Check for 404 or other HTTP errors (Vercel returns real 404s)
-          if (!res.ok) {
-            return Promise.reject('not-found');
-          }
-          return res.text();
-        }).then(content => {
-          if (currentSrc !== src) return;
-
-          // Check if the content is the Giraflow app (SPA fallback) rather than a real wireframe
-          // In dev mode, Vite returns 200 with index.html for non-existent files
-          // The Giraflow app has <div id="app"> which wireframes don't have
-          const isGiraflowApp = content.includes('<div id="app">') || content.includes('id="app"');
-
-          if (isGiraflowApp) {
-            // File doesn't exist - create default template
-            modelStore.setEditedWireframe(src, DEFAULT_WIREFRAME_TEMPLATE);
-            const blob = new Blob([DEFAULT_WIREFRAME_TEMPLATE], { type: 'text/html' });
-            if (blobUrl) URL.revokeObjectURL(blobUrl);
-            blobUrl = URL.createObjectURL(blob);
-            code = DEFAULT_WIREFRAME_TEMPLATE;
-            editedCode = DEFAULT_WIREFRAME_TEMPLATE;
-            isNewFile = true;
-          }
-        }).catch((err) => {
-          // 404, network error, or stale request - treat as non-existent (except stale)
-          if (err === 'stale' || currentSrc !== src) return;
-          modelStore.setEditedWireframe(src, DEFAULT_WIREFRAME_TEMPLATE);
-          const blob = new Blob([DEFAULT_WIREFRAME_TEMPLATE], { type: 'text/html' });
-          if (blobUrl) URL.revokeObjectURL(blobUrl);
-          blobUrl = URL.createObjectURL(blob);
-          code = DEFAULT_WIREFRAME_TEMPLATE;
-          editedCode = DEFAULT_WIREFRAME_TEMPLATE;
-          isNewFile = true;
-        });
-      }
-    }
-  });
-
-  // Check if file exists in local mode and use default template for new files
-  $effect(() => {
-    if (!modelStore.isPublicMode && !isImage) {
-      const currentSrc = src;
-      fetch(src, { method: 'HEAD' }).then(res => {
-        // Guard against race conditions if src changed
-        if (currentSrc !== src) return;
-
-        if (!res.ok) {
-          // File doesn't exist - use default template
-          code = DEFAULT_WIREFRAME_TEMPLATE;
-          editedCode = DEFAULT_WIREFRAME_TEMPLATE;
-          hasUnsavedChanges = true;
-          isNewFile = true;
-          // Create blob URL for preview
-          if (blobUrl) URL.revokeObjectURL(blobUrl);
-          const blob = new Blob([DEFAULT_WIREFRAME_TEMPLATE], { type: 'text/html' });
-          blobUrl = URL.createObjectURL(blob);
-        }
-      }).catch(() => {
-        // Network error - treat as non-existent
-        if (currentSrc !== src) return;
-        code = DEFAULT_WIREFRAME_TEMPLATE;
-        editedCode = DEFAULT_WIREFRAME_TEMPLATE;
-        hasUnsavedChanges = true;
-        isNewFile = true;
-        if (blobUrl) URL.revokeObjectURL(blobUrl);
-        const blob = new Blob([DEFAULT_WIREFRAME_TEMPLATE], { type: 'text/html' });
-        blobUrl = URL.createObjectURL(blob);
-      });
-    }
-  });
-
-  // Cleanup blob URL on destroy
-  onDestroy(() => {
-    if (blobUrl) URL.revokeObjectURL(blobUrl);
-  });
+  /** Text that is not in the file has no address, so what it refers to needs one */
+  function withBase(html: string): string {
+    const base = `<base href="${src}">`;
+    return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, head => head + base) : base + html;
+  }
 </script>
 
 <div class="wireframe-container">
@@ -252,11 +118,7 @@
     {#if !isImage}
       <label class="toggle-switch">
         <span class="toggle-label">Preview</span>
-        <input
-          type="checkbox"
-          bind:checked={showCode}
-          onchange={() => showCode && !code && loadCode()}
-        />
+        <input type="checkbox" bind:checked={showCode} />
         <span class="toggle-slider"></span>
         <span class="toggle-label">Code</span>
       </label>
@@ -265,52 +127,63 @@
 
   {#if isImage}
     <div class="wireframe-image">
-      {#key cacheBustedSrc}
-        <img src={cacheBustedSrc} alt={title} />
+      {#key currentSrc}
+        <img src={currentSrc} alt={title} />
       {/key}
     </div>
+  {:else if status === 'loading'}
+    <p class="message">Loading...</p>
+  {:else if status === 'failed' && !draft}
+    <p class="message">This wireframe could not be loaded. Is giraflow still running?</p>
   {:else if showCode}
     <div class="code-view">
-      {#if loading}
-        <span class="loading">Loading...</span>
-      {:else}
-        <div class="code-toolbar">
-          <button
-            class="save-button"
-            onclick={saveWireframe}
-            disabled={!hasUnsavedChanges || isSaving}
-          >
-            {#if isSaving}
-              {isNewFile ? 'Creating...' : 'Saving...'}
-            {:else if modelStore.isPublicMode}
-              Apply
-            {:else if isNewFile}
-              Create
-            {:else}
-              Save
-            {/if}
+      <div class="code-toolbar">
+        <button
+          class="save-button"
+          onclick={save}
+          disabled={(!draft && status !== 'new') || isSaving}
+        >
+          {#if modelStore.isPublicMode}
+            Apply
+          {:else if status === 'new'}
+            {isSaving ? 'Creating...' : 'Create'}
+          {:else}
+            {isSaving ? 'Saving...' : 'Save'}
+          {/if}
+        </button>
+        {#if saveError}
+          <span class="save-error" role="alert">{saveError}</span>
+        {:else if changedOutside}
+          <span class="unsaved-indicator">The file was changed elsewhere. Save replaces that</span>
+          <button class="link-button" onclick={() => modelStore.setWireframeDraft(src, null)}>
+            Load the file instead
           </button>
-          {#if hasUnsavedChanges}
-            <span class="unsaved-indicator">{isNewFile ? 'New file' : 'Unsaved changes'}</span>
-          {/if}
-          {#if saveError}
-            <span class="save-error">{saveError}</span>
-          {/if}
-          {#if saveSuccess}
-            <span class="save-success">{modelStore.isPublicMode ? 'Applied!' : 'Saved!'}</span>
-          {/if}
-          <span class="save-hint">
-            {modelStore.isPublicMode ? 'Ctrl+S to apply (session only)' : 'Ctrl+S to save'}
-          </span>
-        </div>
-        <div class="editor-wrapper">
-          <HtmlEditor value={editedCode} onChange={handleCodeChange} onSave={saveWireframe} />
-        </div>
-      {/if}
+        {:else if status === 'new'}
+          <span class="unsaved-indicator">New file</span>
+        {:else if draft}
+          <span class="unsaved-indicator">Unsaved changes</span>
+        {:else if justSaved}
+          <span class="save-success">{modelStore.isPublicMode ? 'Applied!' : 'Saved!'}</span>
+        {/if}
+        <span class="save-hint">
+          {modelStore.isPublicMode ? 'Ctrl+S to apply. Kept in this browser' : 'Ctrl+S to save'}
+        </span>
+      </div>
+      <div class="editor-wrapper">
+        {#key src}
+          <CodeEditor language="html" value={text} onChange={edit} onSave={save} />
+        {/key}
+      </div>
     </div>
+  {:else if draft || isEdited}
+    <iframe {title} srcdoc={withBase(text)} sandbox="allow-scripts allow-forms" class="wireframe-iframe"
+    ></iframe>
+  {:else if status === 'new'}
+    <p class="message">There is no such file yet. Switch to Code to create it.</p>
   {:else}
-    {#key blobUrl || cacheBustedSrc}
-      <iframe {title} src={blobUrl || cacheBustedSrc} class="wireframe-iframe"></iframe>
+    {#key currentSrc}
+      <iframe {title} src={currentSrc} sandbox="allow-scripts allow-forms" class="wireframe-iframe"
+      ></iframe>
     {/key}
   {/if}
 </div>
@@ -485,36 +358,20 @@
     overflow: hidden;
   }
 
-  .loading {
-    display: block;
-    padding: 1rem;
-    color: var(--text-secondary);
+  .link-button {
+    border: none;
+    background: none;
+    color: var(--text-secondary, #666);
+    font: inherit;
+    font-size: 0.75rem;
+    text-decoration: underline;
+    cursor: pointer;
   }
 
-  /* highlight.js GitHub-style theme */
-  .code-view :global(.hljs-tag) {
-    color: #22863a;
-  }
-  .code-view :global(.hljs-name) {
-    color: #22863a;
-  }
-  .code-view :global(.hljs-attr) {
-    color: #6f42c1;
-  }
-  .code-view :global(.hljs-string) {
-    color: #032f62;
-  }
-  .code-view :global(.hljs-comment) {
-    color: #6a737d;
-    font-style: italic;
-  }
-  .code-view :global(.hljs-doctag) {
-    color: #6a737d;
-  }
-  .code-view :global(.hljs-keyword) {
-    color: #d73a49;
-  }
-  .code-view :global(.hljs-meta) {
-    color: #6a737d;
+  .message {
+    padding: 2rem 1rem;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
   }
 </style>

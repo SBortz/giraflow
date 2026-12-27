@@ -4,16 +4,18 @@
   import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine } from '@codemirror/view';
   import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
   import { syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter, foldKeymap } from '@codemirror/language';
+  import { search, searchKeymap } from '@codemirror/search';
+  import { html } from '@codemirror/lang-html';
   import { json } from '@codemirror/lang-json';
-  import { lintGutter } from '@codemirror/lint';
 
   interface Props {
+    language: 'json' | 'html';
     value: string;
     onChange: (value: string) => void;
-    readonly?: boolean;
+    onSave?: () => void;
   }
 
-  let { value, onChange, readonly = false }: Props = $props();
+  let { language, value, onChange, onSave }: Props = $props();
 
   let container: HTMLDivElement;
   let view: EditorView | null = null;
@@ -37,9 +39,19 @@
         ...defaultKeymap,
         ...historyKeymap,
         ...foldKeymap,
+        ...searchKeymap,
+        // Ctrl+S / Cmd+S to save
+        {
+          key: 'Mod-s',
+          run: () => {
+            onSave?.();
+            // Otherwise the browser would offer to save the page
+            return true;
+          },
+        },
       ]),
-      json(),
-      lintGutter(),
+      language === 'html' ? html() : json(),
+      search({ top: true }),
       EditorView.updateListener.of((update) => {
         if (update.docChanged && !isUpdatingFromExternal) {
           const newValue = update.state.doc.toString();
@@ -79,7 +91,6 @@
           borderLeftColor: 'var(--text-primary)',
         },
       }),
-      EditorState.readOnly.of(readonly),
     ];
 
     const state = EditorState.create({
@@ -91,6 +102,16 @@
       state,
       parent: container,
     });
+  }
+
+  /** Only what differs, so that the cursor and the scroll position stay */
+  function difference(before: string, after: string) {
+    const shorter = Math.min(before.length, after.length);
+    let from = 0;
+    while (from < shorter && before[from] === after[from]) from++;
+    let same = 0;
+    while (same < shorter - from && before.at(-1 - same) === after.at(-1 - same)) same++;
+    return { from, to: before.length - same, insert: after.slice(from, after.length - same) };
   }
 
   onMount(() => {
@@ -105,13 +126,7 @@
   $effect(() => {
     if (view && value !== view.state.doc.toString()) {
       isUpdatingFromExternal = true;
-      view.dispatch({
-        changes: {
-          from: 0,
-          to: view.state.doc.length,
-          insert: value,
-        },
-      });
+      view.dispatch({ changes: difference(view.state.doc.toString(), value) });
       isUpdatingFromExternal = false;
     }
   });
