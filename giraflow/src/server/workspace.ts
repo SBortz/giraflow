@@ -31,6 +31,8 @@ export type SaveResult =
   | { saved: true; version: string }
   | { saved: false; conflict: { raw: string; version: string } };
 
+type Listener = (change: 'model' | 'wireframe', wireframes: string[]) => void;
+
 export class WorkspaceError extends Error {
   constructor(
     message: string,
@@ -53,7 +55,7 @@ export class Workspace {
   private watchers: fs.FSWatcher[] = [];
   private lookAgain: NodeJS.Timeout | undefined;
   private debounce: NodeJS.Timeout | undefined;
-  private readonly listeners = new Set<(change: 'model' | 'wireframe') => void>();
+  private readonly listeners = new Set<Listener>();
 
   /** @param folder Models in it can be chosen and created in the browser */
   constructor(readonly folder: string) {}
@@ -80,7 +82,8 @@ export class Workspace {
       .sort();
   }
 
-  onChange(listener: (change: 'model' | 'wireframe') => void): () => void {
+  /** @param listener Gets the names of the wireframes that have changed */
+  onChange(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
@@ -157,7 +160,7 @@ export class Workspace {
       throw error;
     }
     this.watch();
-    this.tell('wireframe');
+    this.tell('wireframe', [name]);
   }
 
   /** null if it would be outside of the folder */
@@ -183,8 +186,8 @@ export class Workspace {
     this.listeners.clear();
   }
 
-  private tell(change: 'model' | 'wireframe'): void {
-    for (const listener of this.listeners) listener(change);
+  private tell(change: 'model' | 'wireframe', wireframes: string[] = []): void {
+    for (const listener of this.listeners) listener(change, wireframes);
   }
 
   private pathOf(name: string): string {
@@ -256,13 +259,13 @@ export class Workspace {
     clearInterval(this.lookAgain);
     if (!this.filePath) return;
     const name = path.basename(this.filePath);
-    let wireframes = false;
+    const wireframes = new Set<string>();
     const look = () => {
       clearTimeout(this.debounce);
       this.debounce = setTimeout(() => {
         if (this.load()) this.tell('model');
-        if (wireframes) this.tell('wireframe');
-        wireframes = false;
+        if (wireframes.size > 0) this.tell('wireframe', [...wireframes]);
+        wireframes.clear();
       }, DEBOUNCE_MS);
     };
     const add = (folder: string, recursive: boolean, listener: (file: string | null) => void) => {
@@ -283,7 +286,7 @@ export class Workspace {
     if (assets && fs.existsSync(assets)) {
       add(assets, true, file => {
         if (file === 'slices.json') return;
-        wireframes = true;
+        wireframes.add(file?.split(path.sep).join('/') ?? '');
         look();
       });
     }

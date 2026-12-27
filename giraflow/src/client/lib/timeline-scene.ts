@@ -19,6 +19,8 @@ import {
 } from './models';
 import { type Bend, findRoutes, type Point, type Way } from './routes';
 import type { TimelineElement } from './types';
+import { frameBox } from './framing';
+import { FRESH_MS } from './fresh';
 import { type Device, DEVICES } from './wireframes';
 
 type Type = TimelineElement['type'];
@@ -42,6 +44,12 @@ const BODY: Record<Device, { screen: number; edge: number; radius: number; foot:
   desktop: { screen: 2.62, edge: 0.1, radius: 0.08, foot: 0.75 },
 };
 const DEVICE_COLOR = '#1f2430';
+/** From where the timeline can be seen with a tap. The first is where it begins */
+const ANGLES = [
+  new THREE.Vector3(-0.24, 0.34, 1).normalize(),
+  new THREE.Vector3(0, 0.12, 1).normalize(),
+  new THREE.Vector3(-1, 0.42, 0.62).normalize(),
+];
 /** Between the cards of the highest lane and the devices */
 const ABOVE = 0.8;
 const SYMBOLS: Record<Type, string> = { event: '●', state: '◆', command: '▶', actor: '○' };
@@ -110,6 +118,10 @@ export class TimelineScene {
   private pulses: { mesh: THREE.Mesh; line: Line; offset: number }[] = [];
   private gliding: { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3 }[] = [];
   private glideStart = 0;
+  /** New cards, which grow one after the other */
+  private arriving: string[] = [];
+  private brightUntil = new Map<string, number>();
+  private halos: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; card: THREE.Mesh; until: number }[] = [];
   private frame = 0;
   private redraw: ReturnType<typeof setTimeout> | undefined;
   private readonly isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -156,11 +168,9 @@ export class TimelineScene {
     this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
     this.controls.zoomToCursor = true;
     this.controls.minDistance = 4;
-    // From behind or below, nothing could be read
-    this.controls.minAzimuthAngle = -1.1;
-    this.controls.maxAzimuthAngle = 1.1;
-    this.controls.minPolarAngle = 0.5;
-    this.controls.maxPolarAngle = 1.75;
+    // All around, but not quite from above or below, where nothing could be read
+    this.controls.minPolarAngle = 0.25;
+    this.controls.maxPolarAngle = 1.85;
     this.controls.addEventListener('change', () => {
       this.stayNear();
       this.requestRender();
@@ -198,8 +208,15 @@ export class TimelineScene {
    * Call again when the model has changed. The camera stays where it is, and cards that were there before glide to their
    * new places.
    */
-  show({ items, laneConfig }: TimelineViewModel, connections: Connection[], isLarge: boolean): void {
+  show(
+    { items, laneConfig }: TimelineViewModel,
+    connections: Connection[],
+    isLarge: boolean,
+    arriving: string[]
+  ): void {
     const before = new Map([...this.cards].map(([id, { mesh }]) => [id, mesh.position.clone()]));
+    // What is marked as new may be there since the change before
+    this.arriving = this.isCalm ? [] : arriving.filter(id => !before.has(id));
     this.clear();
     this.card = isLarge ? LARGE_CARD : CARD;
     const { eventSystems, actorRoles } = laneConfig;
@@ -237,6 +254,38 @@ export class TimelineScene {
       }
     }
     this.glideStart = performance.now();
+  }
+
+  /** Cards that somebody else has just changed */
+  mark(fresh: ReadonlyMap<string, unknown>): void {
+    for (const id of this.brightUntil.keys()) if (!fresh.has(id)) this.brightUntil.delete(id);
+    for (const { mesh, material } of this.halos) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      material.dispose();
+    }
+    this.halos = [];
+    for (const id of fresh.keys()) {
+      const card = this.cards.get(id)?.mesh;
+      if (!card) continue;
+      const material = new THREE.MeshBasicMaterial({ color: '#ffc21a', transparent: true, depthWrite: false });
+      const outline = rounded(this.card.width + 0.36, this.card.height + 0.36, 0.2);
+      const mesh = new THREE.Mesh(new THREE.ShapeGeometry(outline), material);
+      this.world.add(mesh);
+      // It does not start again when the model is read again
+      const until = this.brightUntil.get(id) ?? performance.now() + FRESH_MS;
+      this.brightUntil.set(id, until);
+      this.halos.push({ mesh, material, card, until });
+    }
+    this.requestRender();
+  }
+
+  /** So that all of them can be seen */
+  flyToAll(ids: string[]): void {
+    const places = ids.flatMap(id => this.cards.get(id)?.place.x ?? []);
+    if (places.length === 0) return;
+    // With what is around them
+    this.look(Math.max(0, Math.min(...places) - PLACE), Math.min(this.length, Math.max(...places) + PLACE), true);
   }
 
   /** What the actors see, on devices above their cards. If somebody sees several, they stand behind each other */
@@ -395,6 +444,35 @@ export class TimelineScene {
     this.look(0, this.length, true);
   }
 
+  /** @param x, y How far a finger or a mouse has moved, in pixels */
+  turn(x: number, y: number): void {
+    const { target, minPolarAngle, maxPolarAngle } = this.controls;
+    const round = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(target));
+    round.theta -= x * 0.012;
+    round.phi = Math.max(minPolarAngle, Math.min(maxPolarAngle, round.phi - y * 0.012));
+    this.flight = null;
+    this.camera.position.setFromSpherical(round).add(target);
+    this.controls.update();
+    this.requestRender();
+  }
+
+  /** From the side, straight from the front, along the timeline, and again */
+  nextAngle(): void {
+    const now = this.angle.clone().normalize();
+    const nearest = ANGLES.reduce((best, angle, i) => (now.distanceTo(angle) < now.distanceTo(ANGLES[best]) ? i : best), 0);
+    const isThere = now.distanceTo(ANGLES[nearest]) < 0.05;
+    const next = ANGLES[isThere ? (nearest + 1) % ANGLES.length : 0];
+    const { target } = this.controls;
+    const distance = this.camera.position.distanceTo(target);
+    this.fly(target.clone(), target.clone().addScaledVector(next, distance));
+  }
+
+  /** From where somebody looks */
+  private get angle(): THREE.Vector3 {
+    const offset = this.camera.position.clone().sub(this.controls.target);
+    return offset.lengthSq() > 0.01 ? offset : ANGLES[0].clone();
+  }
+
   zoom(factor: number): void {
     const { target } = this.controls;
     const offset = this.camera.position.clone().sub(target).multiplyScalar(factor);
@@ -413,33 +491,13 @@ export class TimelineScene {
     this.pages.domElement.remove();
   }
 
-  /** Where to look from to see a part of the timeline, as near as possible */
+  /** Where to look from to see a part of the timeline, as near as possible, from the side that somebody has chosen */
   private frameOf(from: number, to: number) {
-    const [xs, ys, zs] = [
-      [from - CARD.width / 2, to + CARD.width / 2],
-      [this.bottom - this.card.height / 2, this.top],
-      [-LANE_DEPTH / 2, LANE_DEPTH / 2],
-    ];
-    const corners = xs.flatMap(x => ys.flatMap(y => zs.map(z => new THREE.Vector3(x, y, z))));
-    const direction = new THREE.Vector3(-0.24, 0.34, 1).normalize();
-    const target = new THREE.Vector3((from + to) / 2, (this.bottom + this.top) / 2, 0);
-    const eye = this.camera.clone();
-    let distance = 20;
-    // What is near takes more room than what is far, so the middle and the distance are found step by step
-    for (let i = 0; i < 12; i++) {
-      eye.position.copy(target).addScaledVector(direction, distance);
-      eye.lookAt(target);
-      eye.updateMatrixWorld();
-      const seen = new THREE.Box3().setFromPoints(corners.map(c => c.clone().project(eye)));
-      const middle = seen.getCenter(new THREE.Vector3());
-      const size = seen.getSize(new THREE.Vector3());
-      const halfHeight = distance * Math.tan(THREE.MathUtils.degToRad(eye.fov / 2));
-      target
-        .addScaledVector(new THREE.Vector3().setFromMatrixColumn(eye.matrixWorld, 0), middle.x * halfHeight * eye.aspect)
-        .addScaledVector(new THREE.Vector3().setFromMatrixColumn(eye.matrixWorld, 1), middle.y * halfHeight);
-      distance *= Math.max(0.5, Math.min(2, Math.max(size.x / 1.88, size.y / 1.7)));
-    }
-    return { target, distance, position: target.clone().addScaledVector(direction, distance) };
+    const box = new THREE.Box3(
+      new THREE.Vector3(from - this.card.width / 2, this.bottom - this.card.height / 2, -LANE_DEPTH / 2),
+      new THREE.Vector3(to + this.card.width / 2, this.top, LANE_DEPTH / 2)
+    );
+    return frameBox(box, this.angle, this.camera.fov, this.camera.aspect);
   }
 
   private look(from: number, to: number, isFlight: boolean): void {
@@ -505,14 +563,33 @@ export class TimelineScene {
       for (const { mesh, from, to } of this.gliding) mesh.position.lerpVectors(from, to, eased);
       if (t === 1) this.gliding = [];
     }
+    if (this.arriving.length > 0) {
+      // All within two seconds, however many there are
+      const pause = Math.min(120, 2000 / this.arriving.length);
+      let isDone = true;
+      this.arriving.forEach((id, i) => {
+        const t = Math.max(0.001, Math.min(1, (now - this.glideStart - i * pause) / 350));
+        this.cards.get(id)?.mesh.scale.setScalar(1 - (1 - t) ** 3);
+        if (t < 1) isDone = false;
+      });
+      if (isDone) this.arriving = [];
+    }
+    for (const { mesh, material, card, until } of this.halos) {
+      mesh.position.copy(card.position).setZ(card.position.z - 0.08);
+      mesh.scale.copy(card.scale);
+      material.opacity = Math.max(0, Math.min(1, (until - performance.now()) / 5000)) * 0.95;
+    }
     // Lines and devices belong to the new places
-    this.lineGroup.visible = this.devices.visible = this.pageScene.visible = this.gliding.length === 0;
-    this.pages.domElement.style.visibility = this.gliding.length === 0 ? 'visible' : 'hidden';
+    const isSettled = this.gliding.length === 0 && this.arriving.length === 0;
+    this.lineGroup.visible = this.devices.visible = this.pageScene.visible = isSettled;
+    this.pages.domElement.style.visibility = isSettled ? 'visible' : 'hidden';
     for (const { mesh, line, offset } of this.pulses) {
       mesh.position.copy(line.curve.getPointAt((now / 1800 + offset) % 1));
     }
     // The names of the lanes stay at the left edge of what can be seen
-    const left = this.controls.target.x - this.visibleWidth() * 0.42;
+    const { x, z } = this.angle.normalize();
+    // Whoever looks along the timeline sees its beginning anyway
+    const left = Math.abs(z) > Math.abs(x) ? this.controls.target.x - this.visibleWidth() * 0.42 : -Infinity;
     for (const label of this.labels) label.position.x = Math.max(-CARD.width * 0.75, left);
     // Depth is more exact if the range is not larger than necessary
     const distance = Math.max(1, this.camera.position.distanceTo(this.controls.target)); // 0 at the very first
@@ -521,7 +598,8 @@ export class TimelineScene {
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
     this.pages.render(this.pageScene, this.camera);
-    if (this.flight || this.gliding.length > 0 || (this.pulses.length > 0 && !document.hidden)) this.requestRender();
+    const isBright = this.halos.some(({ until }) => until > performance.now());
+    if (this.flight || !isSettled || isBright || (this.pulses.length > 0 && !document.hidden)) this.requestRender();
   }
 
   private visibleWidth(): number {
@@ -589,7 +667,8 @@ export class TimelineScene {
       transparent: true,
     });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(CARD.width, this.card.height, CARD.depth), [
-      side, side, side, side, front, side,
+      // Behind it the same, so that it can be read from there too
+      side, side, side, side, front, front,
     ]);
     mesh.position.copy(position);
     mesh.userData.id = item.id;
@@ -630,8 +709,14 @@ export class TimelineScene {
     label.rotation.x = -0.75;
     label.position.set(0, floorY + 0.14, LANE_DEPTH * 0.36);
     label.renderOrder = 1;
-    this.world.add(label);
-    this.labels.push(label);
+    // The same for whoever looks from behind
+    const behind = new THREE.Mesh(new THREE.PlaneGeometry(size.width, size.height), label.material);
+    behind.geometry.translate(-size.width / 2, 0, 0);
+    behind.rotation.set(-0.75, Math.PI, 0, 'YXZ');
+    behind.position.set(0, floorY + 0.14, -LANE_DEPTH * 0.36);
+    behind.renderOrder = 1;
+    this.world.add(label, behind);
+    this.labels.push(label, behind);
   }
 
   /** Between the lanes, around all cards (see routes.ts) */
@@ -702,6 +787,7 @@ export class TimelineScene {
 
   private clear(): void {
     this.connections = [];
+    this.halos = [];
     free(this.world);
     this.scene.remove(this.world);
     this.world = new THREE.Group();

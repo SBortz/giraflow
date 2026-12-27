@@ -89,6 +89,22 @@ test.describe('on a phone', () => {
     expect((await picture()) === before).toBe(false);
     await expect(panel).toHaveCount(0);
 
+    // The cube turns with one finger, and a tap on it leads to the next angle
+    const pad = page.getByRole('button', { name: 'Turn the timeline' });
+    const cube = (await pad.boundingBox())!;
+    const [px, py] = [cube.x + 25, cube.y + 25];
+    let last = await picture();
+    await touch('touchStart', { x: px, y: py });
+    for (let i = 1; i <= 5; i++) await touch('touchMove', { x: px - i * 20, y: py });
+    await touch('touchEnd');
+    // However long this computer needs to draw
+    await expect.poll(async () => (await picture()) === last, { message: 'dragged the cube' }).toBe(false);
+    await page.waitForTimeout(500);
+    last = await picture();
+    await page.touchscreen.tap(px, py);
+    await expect.poll(async () => (await picture()) === last, { message: 'tapped the cube', timeout: 10_000 }).toBe(false);
+    await page.waitForTimeout(900);
+
     // Moving is no tap either
     await page.getByRole('button', { name: 'Fit' }).click();
     await page.waitForTimeout(900);

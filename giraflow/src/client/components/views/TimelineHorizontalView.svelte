@@ -2,7 +2,7 @@
   import { onMount, type Snippet } from 'svelte';
   import { isActor } from "../../lib/types";
   import type { TimelineElement } from "../../lib/types";
-  import { buildColumns, laneRow, type Connection, type TimelineItem, type TimelineViewModel } from "../../lib/models";
+  import { buildColumns, laneRow, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from "../../lib/models";
   import { getExampleFields } from "../../lib/card-text";
   import { findRoutes, toSvgPath, type Way } from "../../lib/routes";
   import ElementPanel from "../shared/ElementPanel.svelte";
@@ -14,6 +14,9 @@
     viewModel: TimelineViewModel;
     allItems: TimelineItem[];
     connections: Connection[];
+    /** What somebody else has just changed, by item */
+    fresh: ReadonlyMap<string, 'new' | 'changed'>;
+    wanted: Wanted | null;
     /** Fewer if one item is shown alone */
     shownConnections: Connection[];
     /** Shows an item, also if it is filtered out until then */
@@ -28,6 +31,8 @@
     viewModel,
     allItems,
     connections,
+    fresh,
+    wanted,
     shownConnections,
     goTo,
     controls,
@@ -272,6 +277,16 @@
     });
   }
 
+  let handledRequest: unknown = null;
+  $effect(() => {
+    if (!wanted || !scrollAreaEl || wanted.request === handledRequest) return;
+    handledRequest = wanted.request;
+    const { items: [first], isChosen } = wanted;
+    // Whoever reads something is not taken away from it
+    if (isChosen) select(first);
+    else if (!selected) requestAnimationFrame(() => scrollToTick(first.element.tick, true));
+  });
+
   function closeDetails() {
     selected = null;
   }
@@ -394,7 +409,7 @@
               {@const { id, element: el, place } = item}
               {@const fields = getExampleFields(el)}
               <button
-                class="ht-element {el.type}"
+                class="ht-element {el.type} {fresh.has(id) ? `fresh-${fresh.get(id)}` : ''}"
                 class:selected={selectedElement === el}
                 style="
                   left: {(start + place) * TICK_WIDTH + (TICK_WIDTH - BOX_WIDTH) / 2}px;

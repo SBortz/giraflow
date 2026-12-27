@@ -10,7 +10,10 @@ function listen() {
 
   events.onmessage = event => {
     void modelStore.fetchFile();
-    if (event.data === 'wireframe-reload') triggerWireframeReload();
+    const { change, wireframes } = JSON.parse(event.data);
+    if (change !== 'wireframe') return;
+    triggerWireframeReload();
+    modelStore.noteWireframes(wireframes);
   };
   events.onopen = () => {
     // Something may have changed while nobody was listening

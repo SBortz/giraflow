@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
   import { modelStore } from "./stores/model.svelte";
+  import ChangeFeed from "./components/ChangeFeed.svelte";
   import Header from "./components/Header.svelte";
   import Navigation from "./components/Navigation.svelte";
   import TimelineView from "./components/views/TimelineView.svelte";
@@ -133,6 +134,8 @@
     {/if}
   {/if}
 </main>
+
+<ChangeFeed />
 
 <style>
   .sticky-header {
