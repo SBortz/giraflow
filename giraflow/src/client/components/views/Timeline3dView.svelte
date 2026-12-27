@@ -6,6 +6,7 @@
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
   import ElementPanel from '../shared/ElementPanel.svelte';
   import TimelineHeader from '../shared/TimelineHeader.svelte';
+  import TurnPad from '../shared/TurnPad.svelte';
 
   interface Props {
     /** What is shown */
@@ -93,6 +94,8 @@
   });
 
   let handledRequest: unknown = null;
+  /** Where the view went by itself. When the devices are there, it goes again, to have them in sight */
+  let following: string[] = [];
   $effect(() => {
     if (!scene || !wanted || wanted.request === handledRequest) return;
     handledRequest = wanted.request;
@@ -101,7 +104,10 @@
       hasMoved = true;
       if (isChosen) select(items[0]);
       // Whoever reads something is not taken away from it
-      else if (!selected) scene!.flyToAll(items.map(i => i.id));
+      else if (!selected) {
+        following = items.map(i => i.id);
+        scene!.flyToAll(following);
+      }
     });
   });
 
@@ -133,6 +139,7 @@
       if (isStale) return;
       scene?.showScreens(screens.filter(s => s !== null));
       if (isFocused) scene?.overview();
+      else if (following.length > 0) scene?.flyToAll(following);
       else if (selected) scene?.flyTo(selected.id);
       else if (!hasMoved) scene?.start();
     });
@@ -220,14 +227,31 @@
     {@render controls()}
   </TimelineHeader>
   <div class="stage">
-    <div
-      class="canvas"
-      onpointerdown={() => (hasMoved = true)}
-      onwheel={() => (hasMoved = true)}
-      bind:this={container}
-      role="img"
-      aria-label="The timeline in space. The arrow keys go from one element to the next"
-    ></div>
+    <div class="scene">
+      <div
+        class="canvas"
+        onpointerdown={() => {
+          hasMoved = true;
+          following = [];
+        }}
+        onwheel={() => (hasMoved = true)}
+        bind:this={container}
+        role="img"
+        aria-label="The timeline in space. The arrow keys go from one element to the next"
+      ></div>
+      {#if scene}
+        <TurnPad
+          onTurn={(x, y) => {
+            hasMoved = true;
+            scene?.turn(x, y);
+          }}
+          onNext={() => {
+            hasMoved = true;
+            scene?.nextAngle();
+          }}
+        />
+      {/if}
+    </div>
     {#if failure}
       <p class="message">{failure}</p>
     {:else if !scene}
@@ -235,8 +259,8 @@
     {:else if !selected}
       <p class="help">
         {matchMedia('(pointer: coarse)').matches
-          ? 'Drag to move, two fingers to zoom. Tap a card to follow its path'
-          : 'Drag to move, right button to turn, wheel to zoom. Click a card to follow its path'}
+          ? 'Drag to move, two fingers to zoom, the cube to turn. Tap a card to follow its path'
+          : 'Drag to move, right button or the cube to turn, wheel to zoom. Click a card to follow its path'}
       </p>
     {/if}
     {#if selected}
@@ -260,10 +284,16 @@
     min-height: 0;
   }
 
-  .canvas {
+  .scene {
     position: relative;
     flex: 1;
+    min-width: 0;
     min-height: 0;
+  }
+
+  .canvas {
+    position: absolute;
+    inset: 0;
     background: var(--bg-primary);
     min-width: 0;
     overflow: hidden;
@@ -306,6 +336,6 @@
   .help {
     bottom: 1rem;
     width: max-content;
-    max-width: calc(100% - 2rem);
+    max-width: calc(100% - 11rem);
   }
 </style>
