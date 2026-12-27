@@ -3,9 +3,10 @@
   --bg-secondary: #f0f2f5;
   --bg-card: #ffffff;
   --text-primary: #1a1d26;
-  --text-secondary: #6b7280;
+  --text-secondary: #57606f;
   --border: #e2e5ea;
 
+  /* For surfaces and lines */
   --color-event: #ff9e64;
   --color-state: #9ece6a;
   --color-command: #7aa2f7;
@@ -14,6 +15,15 @@
   --color-error: #f7768e;
   --color-warning: #e0af68;
   --color-link: #7aa2f7;
+
+  /* The same for text, dark enough to be read on white (at least 4.5 to 1) */
+  --text-event: #a8480b;
+  --text-state: #3f6b12;
+  --text-command: #2f57c4;
+  --text-success: #3f6b12;
+  --text-error: #b3213f;
+  --text-warning: #8a5a00;
+  --text-link: #2f57c4;
 
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
 
@@ -41,6 +51,13 @@
   padding: 0;
 }
 
+button,
+select,
+input,
+textarea {
+  font-family: inherit;
+}
+
 body {
   font-family: var(--font-sans);
   background: var(--bg-primary);
@@ -54,10 +71,10 @@ body {
 }
 
 /* Utility for syntax highlighted JSON */
-.json-key { color: var(--color-command); }
-.json-string { color: var(--color-warning); }
-.json-number { color: var(--color-event); }
-.json-boolean { color: var(--color-state); }
+.json-key { color: var(--text-command); }
+.json-string { color: var(--text-warning); }
+.json-number { color: var(--text-event); }
+.json-boolean { color: var(--text-state); }
 .json-null { color: var(--text-secondary); }
 
 @keyframes pulse {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import { modelStore } from "../../stores/model.svelte";
   import {
     getSliceKey,
@@ -18,51 +19,14 @@
   let activeSliceKey = $state<string | null>(null);
   let activeScenarioId = $state<string | null>(null);
   let scrollContainer: HTMLElement | null = $state(null);
-  let sliceElements = $state<Map<string, HTMLElement>>(new Map());
   let scenarioElements = $state<Map<string, HTMLElement>>(new Map());
   let carouselIndices = $state<Map<string, number>>(new Map());
 
   // Mobile side panel state
   let sidePanelOpen = $state(false);
 
-  // Set first slice as active by default
-  $effect(() => {
-    if (!activeSliceKey && slices.length > 0) {
-      activeSliceKey = getSliceKey(slices[0]);
-    }
-  });
-
-  // IntersectionObserver for scroll-based slice highlighting
-  $effect(() => {
-    if (!scrollContainer || sliceElements.size === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // Find the topmost visible slice
-        const visibleEntries = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-
-        if (visibleEntries.length > 0) {
-          const id = visibleEntries[0].target.id;
-          if (id.startsWith("slice-")) {
-            activeSliceKey = id.replace("slice-", "");
-          }
-        }
-      },
-      {
-        root: scrollContainer,
-        rootMargin: "-10% 0px -70% 0px",
-        threshold: 0,
-      },
-    );
-
-    for (const el of sliceElements.values()) {
-      observer.observe(el);
-    }
-
-    return () => observer.disconnect();
-  });
+  /** The first one until something is chosen, or if the chosen one is gone */
+  let slice = $derived(slices.find((s) => getSliceKey(s) === activeSliceKey) ?? slices[0]);
 
   // Scroll-based scenario highlighting
   $effect(() => {
@@ -70,14 +34,14 @@
 
     function updateActiveScenario() {
       const containerRect = scrollContainer!.getBoundingClientRect();
-      const threshold = containerRect.top + containerRect.height * 0.15; // 15% vom oberen Rand
+      const threshold = containerRect.top + containerRect.height * 0.15; // 15% from the top
 
       let closestElement: HTMLElement | null = null;
       let closestDistance = Infinity;
 
       for (const element of scenarioElements.values()) {
         const rect = element.getBoundingClientRect();
-        // Element muss sichtbar sein (oberer Rand über Threshold)
+        // Its top has passed the line
         if (rect.top <= threshold) {
           const distance = threshold - rect.top;
           if (distance < closestDistance) {
@@ -102,56 +66,27 @@
   // Go where the address says, but only once. Otherwise every change of the model would scroll there again
   let handledHash = "";
   $effect(() => {
-    const hash = window.location.hash.slice(1);
-    if (slices.length === 0 || hash === handledHash) return;
-    handledHash = hash;
-    if (hash && hash.startsWith("slice/") && slices.length > 0) {
-      const parts = hash.split("/");
-      const sliceName = decodeURIComponent(parts[1]);
-      const scenarioName =
-        parts[2] === "scenario" ? decodeURIComponent(parts[3]) : null;
-
-      // Find the slice by name
-      const slice = slices.find((s) => s.name === sliceName);
-      if (slice) {
-        const sliceKey = getSliceKey(slice);
-        activeSliceKey = sliceKey;
-
-        requestAnimationFrame(() => {
-          if (scenarioName) {
-            // Find scenario index by name
-            const scenarioIndex = slice.scenarios.findIndex(
-              (s) => s.name === scenarioName,
-            );
-            if (scenarioIndex >= 0) {
-              const el = document.getElementById(
-                `scenario-${sliceKey}-${scenarioIndex}`,
-              );
-              if (el) {
-                el.scrollIntoView({ behavior: "smooth", block: "start" });
-              }
-            }
-          } else {
-            const el = document.getElementById(`slice-${sliceKey}`);
-            if (el) {
-              el.scrollIntoView({ behavior: "smooth", block: "start" });
-            }
-          }
-        });
-      }
-    }
+    if (slices.length > 0) followHash();
   });
 
-  function registerSliceElement(el: HTMLElement, key: string) {
-    sliceElements.set(key, el);
-    sliceElements = new Map(sliceElements);
+  function followHash() {
+    const hash = window.location.hash.slice(1);
+    if (hash === handledHash || !hash.startsWith("slice/")) return;
+    handledHash = hash;
+    const [, name, , scenarioName] = hash.split("/").map(decodeURIComponent);
+    const target = slices.find((s) => s.name === name);
+    if (!target) return;
+    activeSliceKey = getSliceKey(target);
+    showScenario(target.scenarios.findIndex((s) => s.name === scenarioName));
+  }
 
-    return {
-      destroy() {
-        sliceElements.delete(key);
-        sliceElements = new Map(sliceElements);
-      },
-    };
+  /** @param index -1 for the top of the slice */
+  async function showScenario(index: number) {
+    await tick();
+    const el = document.getElementById(`scenario-${index}`);
+    if (el) el.scrollIntoView({ block: "start" });
+    else scrollContainer?.scrollTo(0, 0);
+    if (index >= 0) activeScenarioId = `scenario-${index}`;
   }
 
   function registerScenarioElement(el: HTMLElement, id: string) {
@@ -166,41 +101,15 @@
     };
   }
 
-  function scrollToSlice(slice: Slice) {
-    const sliceKey = getSliceKey(slice);
-    const el = document.getElementById(`slice-${sliceKey}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-      // Use replaceState to update URL without adding history entry
-      history.replaceState(null, "", `#slice/${encodeURIComponent(slice.name)}`);
-      handledHash = window.location.hash.slice(1);
-      // Close panel on mobile after selection
-      if (window.innerWidth <= 900) {
-        sidePanelOpen = false;
-      }
-    }
-  }
-
-  function scrollToScenario(
-    slice: Slice,
-    scenarioIndex: number,
-    scenarioName: string,
-  ) {
-    const sliceKey = getSliceKey(slice);
-    const id = `scenario-${sliceKey}-${scenarioIndex}`;
-    const el = document.getElementById(id);
-    if (el) {
-      // Set active immediately on click
-      activeScenarioId = id;
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-      // Use replaceState to update URL without adding history entry
-      history.replaceState(null, "", `#slice/${encodeURIComponent(slice.name)}/scenario/${encodeURIComponent(scenarioName)}`);
-      handledHash = window.location.hash.slice(1);
-      // Close panel on mobile after selection
-      if (window.innerWidth <= 900) {
-        sidePanelOpen = false;
-      }
-    }
+  function choose(chosen: Slice, scenarioIndex = -1) {
+    activeSliceKey = getSliceKey(chosen);
+    const scenario = chosen.scenarios[scenarioIndex];
+    const place = scenario ? `/scenario/${encodeURIComponent(scenario.name)}` : "";
+    // Without a history entry
+    history.replaceState(null, "", `#slice/${encodeURIComponent(chosen.name)}${place}`);
+    handledHash = window.location.hash.slice(1);
+    void showScenario(scenarioIndex);
+    sidePanelOpen = false;
   }
 
   function navigateCarousel(sliceKey: string, direction: number, total: number) {
@@ -210,6 +119,8 @@
     carouselIndices = new Map(carouselIndices);
   }
 </script>
+
+<svelte:window onhashchange={followHash} onpopstate={followHash} />
 
 <div class="slice-explorer">
   <!-- Mobile toggle button -->
@@ -232,7 +143,7 @@
 
   <aside class="sidebar" class:open={sidePanelOpen}>
     <div class="sidebar-header">
-      <h3>Consolidated Slices</h3>
+      <h3>Slices</h3>
       <span class="count">{slices.length}</span>
       <button
         class="download-btn"
@@ -243,30 +154,28 @@
       </button>
     </div>
     <div class="slice-list">
-      {#each slices as slice (getSliceKey(slice))}
-        {@const sliceKey = getSliceKey(slice)}
-        {@const isActive = activeSliceKey === sliceKey}
-        <div class="slice-nav-item {slice.type} {isActive ? 'active' : ''}">
+      {#each slices as entry (getSliceKey(entry))}
+        {@const isActive = entry === slice}
+        <div class="slice-nav-item {entry.type} {isActive ? 'active' : ''}">
           <button
             class="slice-item-button"
-            onclick={() => scrollToSlice(slice)}
+            onclick={() => choose(entry)}
           >
-            <span class="symbol {slice.type}"
-              >{slice.type === "state" ? "◆" : "▶"}</span
+            <span class="symbol {entry.type}"
+              >{entry.type === "state" ? "◆" : "▶"}</span
             >
-            <span class="name">{slice.name}</span>
+            <span class="name">{entry.name}</span>
           </button>
 
-          {#if slice.scenarios.length > 0}
-            <div class="scenario-nav-list {isActive ? 'expanded' : ''}">
-              {#each slice.scenarios as scenario, scenarioIndex}
-                {@const scenarioId = `scenario-${sliceKey}-${scenarioIndex}`}
+          {#if isActive && entry.scenarios.length > 0}
+            <div class="scenario-nav-list expanded">
+              {#each entry.scenarios as scenario, scenarioIndex}
+                {@const scenarioId = `scenario-${scenarioIndex}`}
                 <button
                   class="scenario-nav-item {activeScenarioId === scenarioId
                     ? 'active'
                     : ''}"
-                  onclick={() =>
-                    scrollToScenario(slice, scenarioIndex, scenario.name)}
+                  onclick={() => choose(entry, scenarioIndex)}
                 >
                   <span class="scenario-icon">›</span>
                   <span class="scenario-name">{scenario.name}</span>
@@ -280,16 +189,11 @@
   </aside>
 
   <section class="main-content" bind:this={scrollContainer}>
-    {#if slices.length > 0}
+    {#if slice}
+      {@const sliceKey = getSliceKey(slice)}
+      {@const examples = getSliceExamples(slice)}
       <div class="slices-container">
-        {#each slices as slice (getSliceKey(slice))}
-          {@const sliceKey = getSliceKey(slice)}
-          {@const examples = getSliceExamples(slice)}
-          <article
-            id="slice-{sliceKey}"
-            class="slice-detail-view"
-            use:registerSliceElement={sliceKey}
-          >
+          <article class="slice-detail-view">
             <div class="slice-card {slice.type}">
               <header class="detail-header {slice.type}">
                 <div class="title-group">
@@ -507,7 +411,7 @@
               <div class="scenarios">
                 <h3>Scenarios ({slice.scenarios.length})</h3>
                 {#each slice.scenarios as scenario, scenarioIndex}
-                  {@const scenarioId = `scenario-${sliceKey}-${scenarioIndex}`}
+                  {@const scenarioId = `scenario-${scenarioIndex}`}
                   <div id={scenarioId} use:registerScenarioElement={scenarioId}>
                     <Scenario {scenario} type={slice.type} sliceName={slice.name} />
                   </div>
@@ -515,7 +419,6 @@
               </div>
             {/if}
           </article>
-        {/each}
       </div>
     {:else}
       <div class="empty-state">
@@ -730,10 +633,10 @@
 
   /* Colors */
   .symbol.state {
-    color: var(--color-state);
+    color: var(--text-state);
   }
   .symbol.command {
-    color: var(--color-command);
+    color: var(--text-command);
   }
 
   /* Main Content */
@@ -751,7 +654,7 @@
     display: flex;
     flex-direction: column;
     gap: 3rem;
-    padding-bottom: calc(70vh);
+    padding-bottom: 50vh;
   }
 
   .slice-detail-view {
@@ -808,12 +711,12 @@
   }
 
   .type-badge.state {
-    background: rgba(59, 130, 246, 0.1);
-    color: var(--color-state);
+    background: var(--bg-secondary);
+    color: var(--text-state);
   }
   .type-badge.command {
     background: var(--bg-secondary);
-    color: var(--color-command);
+    color: var(--text-command);
   }
 
   .tick-ref-link {
@@ -836,7 +739,7 @@
   .tick-ref-link:hover {
     background: var(--bg-card);
     border-color: var(--color-link);
-    color: var(--color-link);
+    color: var(--text-link);
     text-decoration: none;
     transform: translateY(-1px);
     box-shadow: var(--shadow-sm);
@@ -881,16 +784,16 @@
   }
 
   .detail-item .event {
-    color: var(--color-event);
+    color: var(--text-event);
   }
   .detail-item .state {
-    color: var(--color-state);
+    color: var(--text-state);
   }
   .detail-item .command {
-    color: var(--color-command);
+    color: var(--text-command);
   }
   .detail-item .actor {
-    color: var(--color-actor);
+    color: var(--text-secondary);
   }
 
   .lane-badge {
@@ -903,14 +806,14 @@
 
   .lane-badge.event {
     background: rgba(249, 115, 22, 0.15);
-    color: var(--color-event);
+    color: var(--text-event);
     border: 1px solid rgba(249, 115, 22, 0.3);
   }
 
   .lane-badge.actor {
-    background: rgba(34, 197, 94, 0.15);
-    color: var(--color-actor);
-    border: 1px solid rgba(34, 197, 94, 0.3);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
   }
 
   /* Attachments - Reused */
@@ -950,7 +853,7 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    color: var(--color-link, #5b9fd4);
+    color: var(--text-link);
     text-decoration: none;
     font-size: 0.875rem;
     padding: 0.5rem 0.75rem;
@@ -1126,7 +1029,7 @@
       width: 3rem;
       height: 3rem;
       border-radius: 50%;
-      background: var(--color-command);
+      background: var(--text-command);
       color: white;
       border: none;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);

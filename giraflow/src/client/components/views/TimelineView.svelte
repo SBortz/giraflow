@@ -2,9 +2,8 @@
   import { modelStore } from "../../stores/model.svelte";
   import { isEvent, isState, isCommand, isActor } from "../../lib/types";
   import type { Event, Actor } from "../../lib/types";
-  import { buildTimelineViewModel } from "../../lib/models";
-  import JsonDisplay from "../shared/JsonDisplay.svelte";
-  import WireframeViewer from "../shared/WireframeViewer.svelte";
+  import { buildTimelineViewModel, type TimelineItem } from "../../lib/models";
+  import ElementDetails from "../shared/ElementDetails.svelte";
   import TimelineHorizontalView from "./TimelineHorizontalView.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
 
@@ -166,11 +165,11 @@
 
   let filteredCount = $derived(filteredItems.length);
 
-  // Berechne die optimale Höhe für Lane-Labels basierend auf der längsten Namenslänge
+  // As high as the longest name needs
   let laneLabelHeight = $derived(() => {
     const allNames = [...laneConfig.eventSystems, ...laneConfig.actorRoles];
     const maxLength = Math.max(...allNames.map(name => (name || '').length), 0);
-    // Ca. 0.5rem pro Zeichen, Minimum 3rem, Maximum 9rem
+    // About 0.5rem for each character, from 3rem to 9rem
     return Math.min(9, Math.max(3, 1.5 + maxLength * 0.5));
   });
 
@@ -310,6 +309,24 @@
     }
   }
 
+  function goTo({ id, element }: TimelineItem) {
+    // It may be filtered out
+    if (!document.getElementById(id)) clearAllFilters();
+    requestAnimationFrame(() => scrollToDetail(id, element.tick));
+  }
+
+  /** Up and down in the list */
+  function handleListKeys(event: KeyboardEvent) {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const index = filteredItems.findIndex(i => i.id === activeId);
+    const next = filteredItems[Math.max(0, Math.min(filteredItems.length - 1, index + step))];
+    if (!next) return;
+    scrollToDetail(next.id, next.element.tick);
+    document.querySelector<HTMLElement>(`.tl-master-item[data-id="${next.id}"]`)?.focus({ preventScroll: true });
+  }
+
   // Scroll to activeTick when switching from horizontal to vertical
   $effect(() => {
     if (prevOrientation === 'horizontal' && orientation === 'vertical' && activeTick !== null) {
@@ -445,7 +462,7 @@
       class="ctrl-btn"
       class:active={orientation === 'vertical'}
       onclick={() => orientation = 'vertical'}
-      title="Vertikal (Zeit ↓)"
+      title="Vertical (time runs down)"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M12 4v16M8 16l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -454,7 +471,7 @@
     <button
       class="ctrl-btn"
       onclick={() => orientation = 'horizontal'}
-      title="Horizontal (Zeit →)"
+      title="Horizontal (time runs right)"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M4 12h16M16 8l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -483,7 +500,8 @@
   {/if}
 
   <!-- Master: Compact timeline on the left -->
-  <aside class="timeline-master" class:open={sidePanelOpen}>
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <aside class="timeline-master" class:open={sidePanelOpen} onkeydown={handleListKeys}>
     <div class="tl-master-content">
       {#if shouldShowLaneHeader()}
         <div class="tl-lane-header">
@@ -521,7 +539,7 @@
               onmouseleave={() => hoveredLane = null}
             >
               <div class="tl-lane-tooltip center">
-                <span class="tl-lane-tooltip-name">Commands / State Views</span>
+                <span class="tl-lane-tooltip-name">Commands and views</span>
               </div>
             </div>
             {#each filteredLaneConfig().actorRoles as role, i}
@@ -534,7 +552,7 @@
               >
                 {#if role}<span class="tl-lane-label-text">{role}</span>{/if}
                 <div class="tl-lane-tooltip actor">
-                  <span class="tl-lane-tooltip-type">Rolle</span>
+                  <span class="tl-lane-tooltip-type">Role</span>
                   <span class="tl-lane-tooltip-name">{role || 'Default'}</span>
                 </div>
               </div>
@@ -657,49 +675,7 @@
           {/if}
         </div>
         <div class="tl-detail-content">
-          {#if isEvent(el)}
-            {#if el.producedBy}
-              <div class="tl-detail-row">
-                producedBy: <span class="command">{el.producedBy}</span>
-              </div>
-            {/if}
-            {#if el.example !== undefined}
-              <JsonDisplay data={el.example} class="tl-json" />
-            {/if}
-          {:else if isState(el)}
-            {#if el.sourcedFrom.length > 0}
-              <div class="tl-detail-row">
-                sourcedFrom: {#each el.sourcedFrom as eventName, i}<span
-                    class="event">{eventName}</span
-                  >{i < el.sourcedFrom.length - 1 ? ", " : ""}{/each}
-              </div>
-            {/if}
-            {#if el.example !== undefined}
-              <JsonDisplay data={el.example} class="tl-json" />
-            {/if}
-          {:else if isActor(el)}
-            <div class="tl-detail-row">
-              reads {#each el.readsView as view, i}<span class="state">{view}</span
-                >{i < el.readsView.length - 1 ? ", " : ""}{:else}(nothing){/each}
-              {#if el.sendsCommand}
-                → triggers <span class="command">{el.sendsCommand}</span>
-              {/if}
-            </div>
-            {#if el.wireframes && el.wireframes.length > 0}
-              <div class="tl-wireframes">
-                {#each el.wireframes as wireframe}
-                  <WireframeViewer
-                    src={modelStore.getWireframePath(wireframe)}
-                    title="{el.name} - {wireframe}"
-                  />
-                {/each}
-              </div>
-            {/if}
-          {:else if isCommand(el)}
-            {#if el.example !== undefined}
-              <JsonDisplay data={el.example} class="tl-json" />
-            {/if}
-          {/if}
+          <ElementDetails element={el} items={timelineItems} onGo={goTo} />
         </div>
       </section>
     {/each}
@@ -836,11 +812,11 @@
   }
 
   .tl-lane-tooltip.event .tl-lane-tooltip-name {
-    color: var(--color-event);
+    color: var(--text-event);
   }
 
   .tl-lane-tooltip.actor .tl-lane-tooltip-name {
-    color: var(--color-actor);
+    color: var(--text-secondary);
   }
 
   .tl-lane-tooltip.center .tl-lane-tooltip-name {
@@ -865,7 +841,7 @@
   }
 
   .tl-lane-label.event .tl-lane-label-text {
-    color: var(--color-event);
+    color: var(--text-event);
   }
 
   .tl-lane-label.center .tl-lane-label-text {
@@ -873,7 +849,7 @@
   }
 
   .tl-lane-label.actor .tl-lane-label-text {
-    color: var(--color-actor);
+    color: var(--text-secondary);
   }
 
   .tl-master-line {
@@ -1001,6 +977,7 @@
   /* Detail area */
   .timeline-detail {
     flex: 1;
+    min-width: 0; /* otherwise long lines make the page wider than a phone */
     padding: 3rem 2rem 50vh 1rem;
   }
 
@@ -1065,14 +1042,14 @@
 
   .tl-lane-badge.event {
     background: rgba(249, 115, 22, 0.15);
-    color: var(--color-event);
+    color: var(--text-event);
     border: 1px solid rgba(249, 115, 22, 0.3);
   }
 
   .tl-lane-badge.actor {
-    background: rgba(34, 197, 94, 0.15);
-    color: var(--color-actor);
-    border: 1px solid rgba(34, 197, 94, 0.3);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
   }
 
   .tl-detail-content {
@@ -1083,66 +1060,31 @@
     display: none;
   }
 
-  .tl-detail-row {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-    margin-bottom: 0.5rem;
-  }
-
-  .tl-detail-row:last-child {
-    margin-bottom: 0;
-  }
-
   /* Color classes */
   .tl-symbol.event {
-    color: var(--color-event);
+    color: var(--text-event);
   }
   .tl-symbol.state {
-    color: var(--color-state);
+    color: var(--text-state);
   }
   .tl-symbol.command {
-    color: var(--color-command);
+    color: var(--text-command);
   }
   .tl-symbol.actor {
-    color: var(--color-actor);
+    color: var(--text-secondary);
   }
 
   .tl-name.event {
-    color: var(--color-event);
+    color: var(--text-event);
   }
   .tl-name.state {
-    color: var(--color-state);
+    color: var(--text-state);
   }
   .tl-name.actor {
-    color: var(--color-actor);
+    color: var(--text-secondary);
   }
   .tl-name.command {
-    color: var(--color-command);
-  }
-
-  .tl-detail-row .event {
-    color: var(--color-event);
-  }
-  .tl-detail-row .state {
-    color: var(--color-state);
-  }
-  .tl-detail-row .actor {
-    color: var(--color-actor);
-  }
-  .tl-detail-row .command {
-    color: var(--color-command);
-  }
-
-  :global(.tl-json) {
-    margin-top: 0.5rem;
-    font-size: 0.75rem !important;
-  }
-
-  .tl-wireframes {
-    margin-top: 0.75rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
+    color: var(--text-command);
   }
 
   :global(.highlight-flash) {
@@ -1202,15 +1144,15 @@
   }
 
   .tl-filter-trigger.has-filters {
-    border-color: var(--color-command);
-    color: var(--color-command);
+    border-color: var(--text-command);
+    color: var(--text-command);
   }
 
   .tl-filter-badge {
     position: absolute;
     top: -0.35rem;
     right: -0.35rem;
-    background: var(--color-command);
+    background: var(--text-command);
     color: white;
     font-size: 0.55rem;
     min-width: 1rem;
@@ -1276,7 +1218,7 @@
 
   .tl-filter-chip.event {
     background: rgba(249, 115, 22, 0.15);
-    color: var(--color-event);
+    color: var(--text-event);
     border-color: rgba(249, 115, 22, 0.3);
   }
 
@@ -1285,13 +1227,13 @@
   }
 
   .tl-filter-chip.actor {
-    background: rgba(34, 197, 94, 0.15);
-    color: var(--color-actor);
-    border-color: rgba(34, 197, 94, 0.3);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border-color: var(--border);
   }
 
   .tl-filter-chip.actor:hover {
-    background: rgba(34, 197, 94, 0.25);
+    background: var(--bg-secondary);
   }
 
   .tl-filter-chip.hidden {
@@ -1387,7 +1329,7 @@
       width: 3rem;
       height: 3rem;
       border-radius: 50%;
-      background: var(--color-command);
+      background: var(--text-command);
       color: white;
       border: none;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
@@ -1398,7 +1340,7 @@
     }
 
     .tl-panel-toggle:hover {
-      background: var(--color-command);
+      background: var(--text-command);
       transform: scale(1.05);
     }
 
@@ -1407,6 +1349,7 @@
     }
 
     .timeline-detail {
+      padding-top: 1rem;
       padding-left: 1rem;
       padding-right: 1rem;
     }

@@ -256,7 +256,7 @@
   }
 
   .toggle-switch input:checked + .toggle-slider {
-    background: var(--color-command, #3b82f6);
+    background: var(--text-command);
   }
 
   .toggle-switch input:checked + .toggle-slider::after {
@@ -313,7 +313,7 @@
     font-weight: 500;
     border: 1px solid var(--border, #ccc);
     border-radius: 4px;
-    background: var(--color-command, #3b82f6);
+    background: var(--text-command);
     color: white;
     cursor: pointer;
     transition: opacity 0.2s;
@@ -330,19 +330,19 @@
 
   .unsaved-indicator {
     font-size: 0.75rem;
-    color: var(--color-event, #f59e0b);
+    color: var(--text-event);
     font-weight: 500;
   }
 
   .save-error {
     font-size: 0.75rem;
-    color: #dc2626;
+    color: var(--text-error);
     font-weight: 500;
   }
 
   .save-success {
     font-size: 0.75rem;
-    color: #16a34a;
+    color: var(--text-success);
     font-weight: 500;
   }
 

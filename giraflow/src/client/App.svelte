@@ -107,13 +107,16 @@
   {:else}
     <!-- A model can be wrong in ways that nobody has thought of. Then only this view fails -->
     <svelte:boundary onerror={viewFailed}>
-      {#if modelStore.view === 'timeline'}
-        <TimelineView />
-      {:else if modelStore.view === 'slice'}
-        <SliceView />
-      {:else if modelStore.view === 'table'}
-        <TableView />
-      {/if}
+      <!-- Another model begins at its own start -->
+      {#key modelStore.editorId}
+        {#if modelStore.view === 'timeline'}
+          <TimelineView />
+        {:else if modelStore.view === 'slice'}
+          <SliceView />
+        {:else if modelStore.view === 'table'}
+          <TableView />
+        {/if}
+      {/key}
       {#snippet failed(error)}
         <div class="panel">
           <h2>This view cannot show the model</h2>
@@ -193,7 +196,7 @@
     bottom: 1rem;
     left: 50%;
     transform: translateX(-50%);
-    background: var(--color-error);
+    background: var(--text-error);
     color: var(--bg-primary);
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;

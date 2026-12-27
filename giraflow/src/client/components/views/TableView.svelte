@@ -59,7 +59,7 @@
   {#if viewModel.states.length > 0}
     <div class="table-section">
       <h2 class="states">
-        <span class="symbol">◆</span> State Views ({viewModel.totalStates} total,
+        <span class="symbol">◆</span> Views ({viewModel.totalStates} total,
         {viewModel.states.length} unique)
       </h2>
       <table>
@@ -229,16 +229,16 @@
   }
 
   .table-section h2.events .symbol {
-    color: var(--color-event);
+    color: var(--text-event);
   }
   .table-section h2.states .symbol {
-    color: var(--color-state);
+    color: var(--text-state);
   }
   .table-section h2.commands .symbol {
-    color: var(--color-command);
+    color: var(--text-command);
   }
   .table-section h2.actors .symbol {
-    color: var(--color-actor);
+    color: var(--text-secondary);
   }
 
   table {
@@ -276,24 +276,24 @@
   }
 
   .col-name {
-    width: 30em;
+    width: 30%;
   }
 
   .col-occurrences {
-    width: 50rem;
+    width: 40%;
   }
 
   .event {
-    color: var(--color-event);
+    color: var(--text-event);
   }
   .state {
-    color: var(--color-state);
+    color: var(--text-state);
   }
   .command {
-    color: var(--color-command);
+    color: var(--text-command);
   }
   .actor {
-    color: var(--color-actor);
+    color: var(--text-secondary);
   }
 
   .tick-chips {
@@ -317,8 +317,31 @@
   }
 
   .tick-chip:hover {
-    background: var(--color-command);
+    background: var(--text-command);
     color: white;
-    border-color: var(--color-command);
+    border-color: var(--text-command);
+  }
+
+  @media (max-width: 900px) {
+    .table-view {
+      padding: 1rem;
+    }
+
+    table {
+      table-layout: auto;
+    }
+
+    th,
+    td {
+      padding: 0.5rem 0.6rem;
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+
+    .col-name,
+    .col-occurrences {
+      width: auto;
+      min-width: 7rem;
+    }
   }
 </style>
