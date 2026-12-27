@@ -22,6 +22,7 @@
   import TimelineFocus from "../shared/TimelineFocus.svelte";
   import StoryPlayer from "../shared/StoryPlayer.svelte";
   import { tellStory } from "../../lib/story";
+  import { closeWithBack } from "../../lib/back.svelte";
   import OrientationToggle from "../shared/OrientationToggle.svelte";
 
   const symbols: Record<string, string> = {
@@ -91,7 +92,7 @@
   let all = $derived(buildTimelineViewModel(modelStore.model));
   let connections = $derived(buildConnections(all.items));
   let parts = $derived(findParts(all.items));
-  let focus = $derived(modelStore.focusId === null ? null : focusOn(modelStore.focusId, all.items, connections));
+  let focus = $derived(modelStore.focusId === null ? null : focusOn(modelStore.focusId, modelStore.isWholeWay, all.items, connections));
   let viewModel = $derived.by(() => {
     if (focus) return arrangeItems(focus.items);
     const chosen = new Set(parts.map(partKey).filter((key) => modelStore.timelineFilter.has(key)));
@@ -132,6 +133,15 @@
   let isInterrupted = $state(false);
   let story = $derived(storyId === null ? [] : tellStory(timelineItems, focus?.connections ?? connections));
   let storyStep = $derived(story.find((s) => s.id === storyId) ?? null);
+
+  closeWithBack(
+    () => modelStore.focusId !== null,
+    () => (modelStore.focusId = null)
+  );
+  closeWithBack(
+    () => storyId !== null,
+    () => (storyId = null)
+  );
 
   /** From what is marked, or from the beginning */
   function startStory() {
@@ -451,7 +461,7 @@
     </button>
   {/if}
   <TimelineFocus items={all.items} />
-  {#if !focus}<TimelineFilter {parts} />{/if}
+  {#if !focus}<TimelineFilter {parts} items={all.items} />{/if}
   <OrientationToggle bind:orientation />
 {/snippet}
 

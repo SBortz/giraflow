@@ -25,6 +25,11 @@
     actor: 'Only what they see and do here',
   };
 
+  function showAlone(isWholeWay: boolean) {
+    modelStore.isWholeWay = isWholeWay;
+    modelStore.focusId = id;
+  }
+
   const symbols = { event: '●', state: '◆', command: '▶', actor: '○' };
 </script>
 
@@ -41,8 +46,11 @@
     </div>
   </div>
   <div class="ht-detail-content">
-    {#if modelStore.focusId !== id}
-      <button class="alone" onclick={() => (modelStore.focusId = id)}>{alone[element.type]}</button>
+    {#if modelStore.focusId !== id || modelStore.isWholeWay}
+      <button class="alone" onclick={() => showAlone(false)}>{alone[element.type]}</button>
+    {/if}
+    {#if modelStore.focusId !== id || !modelStore.isWholeWay}
+      <button class="alone" onclick={() => showAlone(true)}>The whole way that leads here, and on from here</button>
     {/if}
     <ElementDetails element={element} {items} {connections} {onGo} />
   </div>
@@ -51,7 +59,7 @@
 <style>
   .alone {
     width: 100%;
-    margin-bottom: 1rem;
+    margin-bottom: 0.4rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--border);
     border-radius: 0.375rem;
@@ -62,6 +70,10 @@
     font-weight: 500;
     text-align: left;
     cursor: pointer;
+  }
+
+  .alone + :global(:not(.alone)) {
+    margin-top: 0.75rem;
   }
 
   .alone:hover {

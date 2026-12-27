@@ -95,13 +95,16 @@
     isSaving = false;
   }
 
+  let room = $state(0);
   /** On a phone or a tablet as large as there, or smaller if there is no room. No frame around it, to save space */
   let chosenView = $state<'phone' | 'tablet' | 'full' | null>(null);
   let view = $derived.by(() => {
     const device = deviceOf(text);
-    return chosenView ?? (device && device !== 'desktop' ? device : 'full');
+    if (chosenView) return chosenView;
+    // A page for a desktop would be cut off in a narrow place
+    if (device === 'desktop') return room > 0 && room < DEVICES.tablet.width ? 'tablet' : 'full';
+    return device ?? 'full';
   });
-  let room = $state(0);
   let size = $derived.by(() => {
     if (view === 'full') return null;
     const { width, height } = DEVICES[view];

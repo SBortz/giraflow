@@ -17,7 +17,7 @@
   <h2>Timeline</h2>
   <span class="header-count">{count}{totalCount !== undefined && totalCount !== count ? ` of ${totalCount}` : ''} {countLabel}</span>
   <!-- On a phone it is in the How-To -->
-  <div class="mobile-hide"><Legend /></div>
+  <div class="legend"><Legend /></div>
   {#if children}
     <div class="header-controls">
       {@render children()}
@@ -147,6 +147,14 @@
     font-size: 0.75rem;
   }
 
+  /* A finger needs more room than a mouse */
+  @media (pointer: coarse) {
+    .header-controls :global(.ctrl-btn) {
+      min-width: 2.25rem;
+      height: 2.25rem;
+    }
+  }
+
   /* Hide elements marked mobile-hide on small screens */
   @media (max-width: 900px) {
     .timeline-header {
@@ -162,6 +170,12 @@
     .timeline-header h2,
     .header-count,
     .timeline-header :global(.mobile-hide) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .legend {
       display: none;
     }
   }

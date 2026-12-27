@@ -3,6 +3,7 @@
   import { isActor } from "../../lib/types";
   import type { TimelineElement } from "../../lib/types";
   import { buildColumns, laneRow, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from "../../lib/models";
+  import { closeWithBack } from "../../lib/back.svelte";
   import { getExampleFields } from "../../lib/card-text";
   import { findRoutes, toSvgPath, type Way } from "../../lib/routes";
   import type { StoryStep } from "../../lib/story";
@@ -305,6 +306,8 @@
     if (isChosen) select(first);
     else if (!selected) requestAnimationFrame(() => scrollToTick(first.element.tick, true));
   });
+
+  closeWithBack(() => selected !== null, () => closeDetails());
 
   function closeDetails() {
     selected = null;

@@ -83,6 +83,8 @@ class ModelStore {
   timelineFilter = $state.raw<ReadonlySet<string>>(new Set());
   /** One item of the timeline that is shown alone, with what explains it (see focusOn) */
   focusId = $state<string | null>(null);
+  /** Not only what is next to it, but everything that led there and that it leads to */
+  isWholeWay = $state(false);
 
   /** The text in the editor. All views show it, saved or not */
   rawJson = $state('');

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, type Snippet, untrack } from 'svelte';
   import { buildPath, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from '../../lib/models';
+  import { closeWithBack } from '../../lib/back.svelte';
   import type { StoryStep } from '../../lib/story';
   import type { Screen, TimelineScene } from '../../lib/timeline-scene';
   import { DEVICES, type Device, deviceOf, isImage, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
@@ -50,7 +51,7 @@
           document.fonts.load("600 16px 'JetBrains Mono'"),
           document.fonts.load("400 16px 'JetBrains Mono'"),
         ]);
-        if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten);
+        if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten, hover);
       } catch (error) {
         console.error(error);
         failure = 'This browser cannot show the timeline in space.';
@@ -64,21 +65,28 @@
 
   let isPlaced = false;
   let lastFocusId: string | null = null;
+  let lastFilter = modelStore.timelineFilter;
+  let wasWholeWay = false;
   $effect(() => {
     if (!scene) return;
     const arriving = untrack(() => viewModel.items.filter(i => fresh.get(i.id) === 'new').map(i => i.id));
     scene.show(viewModel, shownConnections, isFocused, arriving);
-    const focusId = modelStore.focusId;
+    const { focusId, isWholeWay, timelineFilter: filter } = modelStore;
     untrack(() => {
       if (storyStep) scene!.tell(storyStep.id, storyStep.sources, null);
       else scene!.highlight(selected?.id ?? null, path);
       if (isPlaced) {
         // Into the focus, to another place of the same element, or back to where it stands among the others
-        if (focusId !== lastFocusId && isFocused) {
+        if (filter !== lastFilter && !isFocused) {
+          // Others are shown now, and the view would be somewhere among them
+          scene!.overview();
+        } else if ((focusId !== lastFocusId || isWholeWay !== wasWholeWay) && isFocused) {
           selectedId = focusId;
           scene!.overview();
         } else if (focusId !== lastFocusId && lastFocusId) scene!.flyTo(selected?.id ?? lastFocusId);
         lastFocusId = focusId;
+        lastFilter = filter;
+        wasWholeWay = isWholeWay;
         return;
       }
       lastFocusId = focusId;
@@ -162,7 +170,7 @@
   }
 
   /** Nobody has moved anything, so the beginning can be shown again once the devices are there */
-  let hasMoved = false;
+  let hasMoved = $state(false);
 
   function framed(content: HTMLElement): HTMLElement {
     Object.assign(content.style, { width: '100%', height: '100%', border: 'none', background: 'white', display: 'block' });
@@ -190,6 +198,19 @@
   $effect(() => {
     markedId = selected?.id ?? null;
   });
+
+  let hovered = $state<{ id: string; x: number; y: number } | null>(null);
+  let hoveredElement = $derived(allItems.find(i => i.id === hovered?.id)?.element);
+  const symbols = { event: '●', state: '◆', command: '▶', actor: '○' };
+
+  function hover(id: string | null, x: number, y: number) {
+    if (id || hovered) hovered = id ? { id, x, y } : null;
+  }
+
+  closeWithBack(
+    () => selected !== null,
+    () => choose(null)
+  );
 
   function brighten() {
     if (storyStep) scene?.tell(storyStep.id, storyStep.sources, null);
@@ -233,12 +254,13 @@
       if (selected) choose(null);
       else modelStore.focusId = null;
     }
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const { items } = viewModel;
+    const step = { ArrowRight: 1, ArrowLeft: -1, Home: -items.length, End: items.length }[e.key];
     if (!step) return;
     e.preventDefault();
-    const { items } = viewModel;
     const index = items.findIndex(i => (selected ? i.id === selected.id : i.element.tick === activeTick));
-    const next = items[selected ? index + step : Math.max(0, index)];
+    const wanted = Math.abs(step) > 1 || selected ? index + step : index;
+    const next = items[Math.max(0, Math.min(items.length - 1, wanted))];
     if (next) choose(next.id);
   }
 </script>
@@ -274,6 +296,11 @@
         role="img"
         aria-label="The timeline in space. The arrow keys go from one element to the next"
       ></div>
+      {#if hovered && hoveredElement}
+        <p class="hover" style="left: {hovered.x}px; top: {hovered.y}px">
+          {symbols[hoveredElement.type]} {hoveredElement.name} @{hoveredElement.tick}
+        </p>
+      {/if}
       {#if scene}
         <TurnPad
           onTurn={(x, y) => {
@@ -291,11 +318,13 @@
       <p class="message">{failure}</p>
     {:else if !scene}
       <p class="message">Loading...</p>
-    {:else if !selected && !storyStep}
+    {:else if viewModel.count === 0}
+      <p class="message">Nothing has happened here yet.<br />Tell your AI about your system, or write in the editor.</p>
+    {:else if !hasMoved && !selected && !storyStep}
       <p class="help">
         {matchMedia('(pointer: coarse)').matches
-          ? 'Drag to move, two fingers to zoom, the cube to turn. Tap a card to follow its path'
-          : 'Drag to move, right button or the cube to turn, wheel to zoom. Click a card to follow its path'}
+          ? 'Time runs to the right. Drag to move, two fingers to zoom, the cube to turn. Tap a card to follow its path'
+          : 'Time runs to the right. Drag to move, right button or the cube to turn, wheel to zoom. Click a card to follow its path'}
       </p>
     {/if}
     {#if selected}
@@ -361,6 +390,18 @@
     font-family: var(--font-sans);
     font-size: 0.85rem;
     text-align: center;
+    pointer-events: none;
+  }
+
+  .hover {
+    position: absolute;
+    transform: translate(-50%, calc(-100% - 0.75rem));
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.375rem;
+    background: var(--text-primary);
+    color: white;
+    font-size: 0.75rem;
+    white-space: nowrap;
     pointer-events: none;
   }
 

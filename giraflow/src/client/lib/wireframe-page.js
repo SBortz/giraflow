@@ -97,8 +97,8 @@
       scrollTo(0, scrollY + box.top - innerHeight / 2);
       box = button.getBoundingClientRect();
     }
-    const { left, top, width, height } = box;
-    parent.postMessage({ giraflow: 'button', x: left + width / 2, y: top + height / 2 }, '*');
+    // From its right side, so that the line does not cover what is written on it
+    parent.postMessage({ giraflow: 'button', x: box.right, y: box.top + box.height / 2 }, '*');
   };
   // The sketched elements get their size a little later
   tell();

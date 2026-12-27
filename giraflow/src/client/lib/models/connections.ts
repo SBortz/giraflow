@@ -134,9 +134,11 @@ export function filterItems(items: TimelineItem[], connections: Connection[], ch
  * - a command with who sends it, and what comes of it
  * - an event with the command it comes from, and the views that show it next
  * - an actor with what they see, what they do, and what comes of it
+ * Or the whole way: everything that led here, and everything it leads to
  */
 export function focusOn(
   id: string,
+  isWholeWay: boolean,
   items: TimelineItem[],
   connections: Connection[]
 ): { items: TimelineItem[]; connections: Connection[] } | null {
@@ -147,7 +149,12 @@ export function focusOn(
   const from = (source: string) => connections.filter(c => c.from === source);
 
   let shown: Connection[];
-  if (element.type === 'state') {
+  if (isWholeWay) {
+    const { before, after } = buildPath(connections, id);
+    const isIn = (side: Set<string>) => (c: Connection) =>
+      (c.from === id || side.has(c.from)) && (c.to === id || side.has(c.to));
+    shown = connections.filter(c => isIn(before)(c) || isIn(after)(c));
+  } else if (element.type === 'state') {
     // All of them since the beginning, not only those since the view was shown before
     const events = items.filter(
       ({ element: e }) => e.type === 'event' && e.tick < element.tick && element.sourcedFrom.includes(e.name)

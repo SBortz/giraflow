@@ -1,7 +1,7 @@
 <!-- What an element has besides its name. Used by both timelines -->
 <script lang="ts">
   import { modelStore } from '../../stores/model.svelte';
-  import { isActor, isEvent, isState } from '../../lib/types';
+  import { isActor, isCommand, isEvent, isState } from '../../lib/types';
   import type { TimelineElement } from '../../lib/types';
   import type { Connection, TimelineItem } from '../../lib/models';
   import { momentOf } from '../../lib/wireframes';
@@ -18,7 +18,27 @@
 
   let { element, items, connections, onGo }: Props = $props();
 
-  let moment = $derived(momentOf(items.find(i => i.element === element)?.id ?? '', items, connections));
+  let id = $derived(items.find(i => i.element === element)?.id ?? '');
+
+  /** What an arrow leads to from here ('from') or comes from ('to') */
+  function neighbours(side: 'from' | 'to') {
+    const other = side === 'from' ? 'to' : 'from';
+    const ids = new Set(connections.filter(c => c[side] === id).map(c => c[other]));
+    return items.filter(i => ids.has(i.id)).map(item => ({ item, when: '' }));
+  }
+
+  /** The next place of each view that shows this event. If there is none after it, the last one before */
+  let shownIn = $derived.by(() => {
+    const next = neighbours('from');
+    const names = new Set(next.map(({ item }) => item.element.name));
+    const earlier = items.filter(
+      ({ element: e }) => e.type === 'state' && e.sourcedFrom.includes(element.name) && !names.has(e.name)
+    );
+    const last = new Map(earlier.map(item => [item.element.name, item]));
+    return [...next, ...[...last.values()].map(item => ({ item, when: '(only earlier)' }))];
+  });
+
+  let moment = $derived(momentOf(id, items, connections));
 
   /** The place that is meant: the last one before this element, or the next one for a command that is sent */
   function find(type: string, name: string): TimelineItem | undefined {
@@ -33,23 +53,44 @@
     items.find(i => i.element.type === 'command' && `${i.element.name}-${i.element.tick}` === producedBy);
 </script>
 
-{#snippet reference(type: string, name: string, target: TimelineItem | undefined)}
+{#snippet reference(type: string, name: string, target: TimelineItem | undefined, when = '')}
   {#if target}
     <button class="reference {type}" onclick={() => onGo(target)} title="Go to {target.element.name} @{target.element.tick}">
-      {name}
+      {name}{#if when}<small>{` ${when}`}</small>{/if}
     </button>
   {:else}
     <span class="{type} missing" title="Not in the timeline">{name}</span>
   {/if}
 {/snippet}
 
-{#if isEvent(element) && element.producedBy}
-  <p>produced by {@render reference('command', element.producedBy, findProducer(element.producedBy))}</p>
-{:else if isState(element) && element.sourcedFrom.length > 0}
-  <p>
-    sourced from
-    {#each element.sourcedFrom as name}{@render reference('event', name, find('event', name))}{/each}
-  </p>
+{#snippet places(label: string, list: { item: TimelineItem; when: string }[])}
+  {#if list.length > 0}
+    <p>
+      {label}
+      {#each list as { item, when }}{@render reference(item.element.type, item.element.name, item, when)}{/each}
+    </p>
+  {/if}
+{/snippet}
+
+{#if isEvent(element)}
+  {#if element.producedBy}
+    <p>produced by {@render reference('command', element.producedBy, findProducer(element.producedBy))}</p>
+  {/if}
+  {@render places('shown in', shownIn)}
+{:else if isState(element)}
+  {#if element.sourcedFrom.length > 0}
+    <p>
+      sourced from
+      {#each element.sourcedFrom as name}
+        {@const target = find('event', name)}
+        {@render reference('event', name, target, target && target.element.tick >= element.tick ? '(later)' : '')}
+      {/each}
+    </p>
+  {/if}
+  {@render places('read by', neighbours('from'))}
+{:else if isCommand(element)}
+  {@render places('sent by', neighbours('to'))}
+  {@render places('leads to', neighbours('from'))}
 {:else if isActor(element)}
   <p>
     {#if element.readsView.length > 0}
@@ -91,6 +132,10 @@
     text-align: left;
   }
 
+  small {
+    color: var(--text-secondary);
+  }
+
   .reference:hover {
     text-decoration: underline;
   }
@@ -103,6 +148,7 @@
   .event { color: var(--text-event); }
   .state { color: var(--text-state); }
   .command { color: var(--text-command); }
+  .actor { color: var(--text-secondary); }
 
   .wireframe {
     margin-top: 0.75rem;
