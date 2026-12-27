@@ -960,8 +960,7 @@
   }
 
   .tl-master-item.active {
-    background: var(--bg-secondary);
-    box-shadow: inset 3px 0 0 var(--color-command);
+    background: color-mix(in srgb, var(--color-command) 12%, var(--bg-card));
   }
 
   .tl-master-item .tl-tick {

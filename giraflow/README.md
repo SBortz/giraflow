@@ -22,7 +22,7 @@ This starts a local server and opens your browser. Any changes you save to the f
 
 | Option | Description |
 |--------|-------------|
-| `-p, --port <port>` | Port to run server on (default: 3000) |
+| `-p, --port <port>` | Port to run server on (default: 4321) |
 | `--no-open` | Don't open browser automatically |
 | `-h, --help` | Show help |
 
@@ -60,9 +60,13 @@ Consolidated tabular overview of all elements grouped by type.
 
 ![Table View](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-consolidated.png)
 
+## In the Terminal
+
+`giraflow view model.giraflow.json` shows the model in the terminal, `giraflow create` begins a new one, `giraflow --help` lists the rest.
+
 ## See Also
 
-[**giraflow-cli**](https://www.npmjs.com/package/giraflow-cli) — Terminal-based views, schema validation, and interactive model creation wizard.
+[**BoundlessDB**](https://boundlessdb.dev), the sister project: an event store for TypeScript without streams. Design it with Giraflow, build it with BoundlessDB.
 
 ## File Format
 
