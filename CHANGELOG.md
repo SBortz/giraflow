@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.9] - 2026-12-27
+
+### Changed
+
+- **`sendsCommand` is optional**: leave it out for actors who only look at a view. `giraflow create` already called it optional, but the schema demanded it.
+
+### Fixed
+
+- **Examples**: coloring wishlist, habit tracker and todo app did not pass `giraflow view --validate`.
+- **`giraflow --version`** always said 1.0.0.
+
 ## [0.4.8] - 2026-12-27
 
 ### Changed

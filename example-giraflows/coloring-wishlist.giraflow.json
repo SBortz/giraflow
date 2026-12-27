@@ -324,7 +324,6 @@
       "name": "Admin",
       "tick": 177,
       "readsView": "ImagesCurrentlyGenerating",
-      "sendsCommand": null,
       "role": "Admin"
     },
     {

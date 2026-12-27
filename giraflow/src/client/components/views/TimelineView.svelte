@@ -689,8 +689,10 @@
             {/if}
           {:else if isActor(el)}
             <div class="tl-detail-row">
-              reads <span class="state">{el.readsView}</span> → triggers
-              <span class="command">{el.sendsCommand}</span>
+              reads <span class="state">{el.readsView}</span>
+              {#if el.sendsCommand}
+                → triggers <span class="command">{el.sendsCommand}</span>
+              {/if}
             </div>
             {#if el.wireframes && el.wireframes.length > 0}
               <div class="tl-wireframes">

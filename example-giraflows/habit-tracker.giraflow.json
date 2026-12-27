@@ -321,7 +321,6 @@
       "name": "User",
       "tick": 210,
       "readsView": "DailyProgress",
-      "sendsCommand": null,
       "role": "User",
       "wireframes": ["wireframes/user-daily-progress-completed.html"]
     },
@@ -541,7 +540,6 @@
       "name": "User",
       "tick": 380,
       "readsView": "HabitStreaks",
-      "sendsCommand": null,
       "role": "User",
       "wireframes": ["wireframes/user-habit-streaks.html"]
     },
@@ -638,7 +636,6 @@
       "name": "User",
       "tick": 440,
       "readsView": "HabitDetail",
-      "sendsCommand": null,
       "role": "User",
       "wireframes": ["wireframes/user-habit-detail.html"]
     },
@@ -666,7 +663,6 @@
       "name": "User",
       "tick": 460,
       "readsView": "HabitStatistics",
-      "sendsCommand": null,
       "role": "User",
       "wireframes": ["wireframes/user-habit-statistics.html"]
     },
@@ -1096,7 +1092,6 @@
       "name": "User",
       "tick": 740,
       "readsView": "HabitDetail",
-      "sendsCommand": null,
       "role": "User"
     },
     {
@@ -1125,7 +1120,6 @@
       "name": "User",
       "tick": 760,
       "readsView": "HabitStatistics",
-      "sendsCommand": null,
       "role": "User"
     }
   ],

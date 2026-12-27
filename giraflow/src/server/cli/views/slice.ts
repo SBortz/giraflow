@@ -135,7 +135,7 @@ function renderDeduplicatedSlicePanel(
       content.push(colors.dim('readBy:'));
       for (const actor of readingActors) {
         content.push(
-          `  ${colors.actor('○')} ${colors.actor(actor.name)} ${colors.dim(`@${actor.tick}`)} → ${colors.command(actor.sendsCommand)}`
+          `  ${colors.actor('○')} ${colors.actor(actor.name)} ${colors.dim(`@${actor.tick}`)}${actor.sendsCommand ? ` → ${colors.command(actor.sendsCommand)}` : ''}`
         );
       }
     }
