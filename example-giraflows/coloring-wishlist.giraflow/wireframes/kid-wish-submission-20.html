@@ -124,16 +124,23 @@
     .image-card {
       text-align: center;
     }
-    .image-card img {
+    .image-card svg {
+      box-sizing: border-box;
       width: 100%;
       height: 80px;
-      object-fit: cover;
+      padding: 6px;
+      background: #fff;
+      fill: none;
+      stroke: #333;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
       border-radius: 8px;
       border: 2px solid #ddd;
       cursor: pointer;
       transition: transform 0.2s;
     }
-    .image-card img:hover {
+    .image-card svg:hover {
       transform: scale(1.05);
       border-color: #ff6b6b;
     }
@@ -209,27 +216,27 @@
         <h2>Popular Pictures</h2>
         <div class="image-grid">
           <div class="image-card">
-            <img src="/images/img-047-thumb.png" alt="Friendly Dinosaur Party">
+            <svg viewBox="0 0 120 80" role="img" aria-label="Friendly Dinosaur Party"><path d="M12 58q12 4 22-8 8-16 26-16 10 0 14-8V16q0-8 9-8h9q9 0 9 8 0 6-6 6H86v18q0 14-10 20v10h-8v-7H48v7h-8V60q-14 6-28-2z"/><circle cx="90" cy="14" r="1.2" fill="#333"/><path d="M36 46l3-8 5 5 4-8 5 5 5-7 5 6"/><path d="M83 8l6-7 5 7"/></svg>
             <div class="title">Dinosaur Party</div>
           </div>
           <div class="image-card">
-            <img src="/images/img-042-thumb.png" alt="Magical Rainbow Unicorn">
+            <svg viewBox="0 0 120 80" role="img" aria-label="Magical Rainbow Unicorn"><path d="M34 72V52q0-14 16-14h18q4-16 14-20l3-6 4 6q8 6 11 14l-3 5-10-2q-3 8-3 15v22h-7V56H45v16z"/><path d="M88 13l7-11 0 14"/><path d="M80 18q-10 4-12 20M76 20q-9 1-14 14"/><path d="M34 50q-10-2-12 10 6-2 8 4 5-4 4-10"/><circle cx="90" cy="24" r="1.2" fill="#333"/><path d="M4 40a22 22 0 0 1 30-22M10 40a16 16 0 0 1 21-15"/></svg>
             <div class="title">Rainbow Unicorn</div>
           </div>
           <div class="image-card">
-            <img src="/images/img-038-thumb.png" alt="Princess Castle">
+            <svg viewBox="0 0 120 80" role="img" aria-label="Princess Castle"><path d="M30 74V34h10v-6h6v6h8v-6h6v6h8v-6h6v6h8v40z"/><path d="M18 74V26h14v48M88 74V26h14v48"/><path d="M15 26L25 8l10 18zM85 26L95 8l10 18z"/><path d="M52 74V58a8 8 0 0 1 16 0v16"/><path d="M25 8V2l7 2-7 2M95 8V2l7 2-7 2"/><path d="M23 38h4v7h-4zM93 38h4v7h-4zM42 46h5v7h-5zM73 46h5v7h-5z"/></svg>
             <div class="title">Princess Castle</div>
           </div>
           <div class="image-card">
-            <img src="/images/img-035-thumb.png" alt="Space Adventure">
+            <svg viewBox="0 0 120 80" role="img" aria-label="Space Adventure"><path d="M60 6q14 14 14 32v16H46V38Q46 20 60 6z"/><circle cx="60" cy="30" r="6"/><path d="M46 42L34 56v8l12-8M74 42l12 14v8l-12-8"/><path d="M52 54l-2 8h20l-2-8M54 62q0 8 6 14 6-6 6-14"/><path d="M18 14l2 5 5 .5-4 3.500 1.500 5-4.500-3-4.500 3 1.500-5-4-3.500 5-.5z"/><circle cx="98" cy="20" r="8"/><path d="M86 24q12 4 25-9"/></svg>
             <div class="title">Space Adventure</div>
           </div>
           <div class="image-card">
-            <img src="/images/img-031-thumb.png" alt="Cute Puppies">
-            <div class="title">Cute Puppies---</div>
+            <svg viewBox="0 0 120 80" role="img" aria-label="Cute Puppies"><path d="M42 24q18-12 36 0 6 8 4 20-2 16-22 16T38 44q-2-12 4-20z"/><path d="M42 24q-12-4-14 10-1 14 7 14 5-4 5-14M78 24q12-4 14 10 1 14-7 14-5-4-5-14"/><circle cx="51" cy="34" r="2" fill="#333"/><circle cx="69" cy="34" r="2" fill="#333"/><path d="M55 42h10l-5 6z" fill="#333"/><path d="M60 48q-1 6-8 4M60 48q1 6 8 4"/><path d="M48 60q-4 6-4 14h32q0-8-4-14"/></svg>
+            <div class="title">Cute Puppies</div>
           </div>
           <div class="image-card">
-            <img src="/images/img-028-thumb.png" alt="Forest Animals">
+            <svg viewBox="0 0 120 80" role="img" aria-label="Forest Animals"><path d="M34 66q-2-20 18-24 22-3 32 14l14 5q3 2 0 4l-10 3H40z"/><path d="M40 52l-6-8 10 3-2-9 9 6 2-9 6 8 6-7 3 9 7-5 0 9"/><circle cx="86" cy="59" r="1.4" fill="#333"/><circle cx="99" cy="63" r="2" fill="#333"/><path d="M46 69v5M58 69v5M74 69v5"/><path d="M16 74V52M16 56L4 58 12 44 6 44 16 26 26 44 20 44 28 58z"/><path d="M4 74h112"/></svg>
             <div class="title">Forest Animals</div>
           </div>
         </div>

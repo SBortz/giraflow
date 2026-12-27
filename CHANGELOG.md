@@ -2,12 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.4.8] - 2026-12-27
 
 ### Changed
 
 - **Calmer look**: scenarios, the active tab and the selected slice are marked with a tinted surface instead of a line on one side.
 - **New landing page**, in one look with [BoundlessDB](https://boundlessdb.dev), the sister project. README and landing page describe what the current version does.
+
+### Fixed
+
+- **Coloring wishlist example**: the popular pictures are drawn in the wireframe now. It pointed to image files that did not exist.
 
 ## [0.4.7] - 2026-12-25
 
