@@ -12,20 +12,24 @@
     viewModel: TimelineViewModel;
     allItems: TimelineItem[];
     connections: Connection[];
+    /** Fewer if one item is shown alone */
+    shownConnections: Connection[];
+    /** Only one item is shown, with what explains it */
+    isFocused: boolean;
     /** Shows an item, also if it is filtered out until then */
     goTo: (item: TimelineItem, show: () => void) => void;
     controls: Snippet;
     activeTick: number | null;
   }
 
-  let { viewModel, allItems, connections, goTo, controls, activeTick = $bindable() }: Props = $props();
+  let { viewModel, allItems, connections, shownConnections, isFocused, goTo, controls, activeTick = $bindable() }: Props = $props();
 
   let container: HTMLDivElement;
   let scene = $state.raw<TimelineScene>();
   let failure = $state('');
   let selectedId = $state<string | null>(null);
   let selected = $derived(viewModel.items.find(i => i.id === selectedId) ?? null);
-  let path = $derived(buildPath(connections, selected?.id ?? ''));
+  let path = $derived(buildPath(shownConnections, selected?.id ?? ''));
 
   onMount(() => {
     let isGone = false;
@@ -50,12 +54,23 @@
   });
 
   let isPlaced = false;
+  let lastFocusId: string | null = null;
   $effect(() => {
     if (!scene) return;
-    scene.show(viewModel, connections);
+    scene.show(viewModel, shownConnections, isFocused);
+    const focusId = modelStore.focusId;
     untrack(() => {
       scene!.highlight(selected?.id ?? null, path);
-      if (isPlaced) return;
+      if (isPlaced) {
+        // Into the focus, to another place of the same element, or back to where it stands among the others
+        if (focusId !== lastFocusId && isFocused) {
+          selectedId = focusId;
+          scene!.overview();
+        } else if (focusId !== lastFocusId && lastFocusId) scene!.flyTo(selected?.id ?? lastFocusId);
+        lastFocusId = focusId;
+        return;
+      }
+      lastFocusId = focusId;
       isPlaced = true;
       scene!.start();
       const first = viewModel.items[0]?.element.tick;
@@ -94,7 +109,8 @@
     ).then(screens => {
       if (isStale) return;
       scene?.showScreens(screens.filter(s => s !== null));
-      if (selected) scene?.flyTo(selected.id);
+      if (isFocused) scene?.overview();
+      else if (selected) scene?.flyTo(selected.id);
       else if (!hasMoved) scene?.start();
     });
     return () => (isStale = true);
@@ -144,14 +160,18 @@
     if (!item) return;
     activeTick = item.element.tick;
     history.replaceState({ view: 'timeline', tick: activeTick }, '', `#timeline/tick-${activeTick}`);
-    scene?.flyTo(item.id);
+    // In the focus, everything is in sight already
+    if (!isFocused) scene?.flyTo(item.id);
   }
 
   const select = (item: TimelineItem) => goTo(item, () => choose(item.id));
 
   function handleKeydown(e: KeyboardEvent) {
     if ((e.target as HTMLElement).closest?.('input, textarea, select, .cm-editor')) return;
-    if (e.key === 'Escape') choose(null);
+    if (e.key === 'Escape') {
+      if (selected) choose(null);
+      else modelStore.focusId = null;
+    }
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step) return;
     e.preventDefault();

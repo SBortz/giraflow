@@ -9,6 +9,7 @@
     buildTimelineViewModel,
     filterItems,
     findParts,
+    focusOn,
     partKey,
     type TimelineItem,
   } from "../../lib/models";
@@ -17,6 +18,7 @@
   import Timeline3dView from "./Timeline3dView.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
   import TimelineFilter from "../shared/TimelineFilter.svelte";
+  import TimelineFocus from "../shared/TimelineFocus.svelte";
   import OrientationToggle from "../shared/OrientationToggle.svelte";
 
   const symbols: Record<string, string> = {
@@ -86,7 +88,9 @@
   let all = $derived(buildTimelineViewModel(modelStore.model));
   let connections = $derived(buildConnections(all.items));
   let parts = $derived(findParts(all.items));
+  let focus = $derived(modelStore.focusId === null ? null : focusOn(modelStore.focusId, all.items, connections));
   let viewModel = $derived.by(() => {
+    if (focus) return arrangeItems(focus.items);
     const chosen = new Set(parts.map(partKey).filter((key) => modelStore.timelineFilter.has(key)));
     return chosen.size > 0 ? arrangeItems(filterItems(all.items, connections, chosen)) : all;
   });
@@ -240,7 +244,10 @@
   /** @param show How this kind of the timeline goes to an item */
   async function goTo({ id, element }: TimelineItem, show = () => scrollToDetail(id, element.tick)) {
     // It may be filtered out
-    if (!timelineItems.some((i) => i.id === id)) modelStore.timelineFilter = new Set();
+    if (!timelineItems.some((i) => i.id === id)) {
+      modelStore.timelineFilter = new Set();
+      modelStore.focusId = null;
+    }
     await tick();
     show();
   }
@@ -384,14 +391,15 @@
 </script>
 
 {#snippet controls()}
-  <TimelineFilter {parts} />
+  <TimelineFocus items={all.items} />
+  {#if !focus}<TimelineFilter {parts} />{/if}
   <OrientationToggle bind:orientation />
 {/snippet}
 
 {#if orientation === 'horizontal'}
-  <TimelineHorizontalView {viewModel} allItems={all.items} {connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
+  <TimelineHorizontalView {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
 {:else if orientation === '3d'}
-  <Timeline3dView {viewModel} allItems={all.items} {connections} {goTo} {controls} bind:activeTick />
+  <Timeline3dView {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {goTo} {controls} bind:activeTick />
 {:else}
 <TimelineHeader sticky count={viewModel.count} totalCount={all.count} countLabel="elements">
   {@render controls()}

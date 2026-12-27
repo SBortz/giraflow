@@ -172,3 +172,31 @@ test('a wireframe shows the state of the model, and which button sends the comma
   await page.getByRole('button', { name: '3D' }).click();
   await expect(page.frameLocator('.canvas iframe').last().locator('li')).toHaveText(['Buy milk', 'Walk dog']);
 });
+
+test('one view alone, with all its events and who sees it, and back again', async ({ page, open }) => {
+  const placed = (tick: number) => ({ type: 'event', name: 'OrderPlaced', tick, system: 'Shop' });
+  const orders = (tick: number) => ({ type: 'state', name: 'Orders', tick, sourcedFrom: ['OrderPlaced'], example: { tick } });
+  const worker = { type: 'actor', name: 'Worker', tick: 50, readsView: 'Orders' };
+  const other = { type: 'event', name: 'Weather', tick: 15, system: 'Sky' };
+  await open({ 'o.giraflow.json': text({ name: 'O', timeline: [placed(10), other, orders(20), placed(30), orders(40), worker] }) });
+  await page.getByRole('button', { name: '3D' }).click();
+  await expect(page.getByText('Click a card')).toBeVisible();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+  const panel = page.locator('.ht-detail-panel');
+  await expect(panel).toContainText('Orders @40');
+  await panel.getByRole('button', { name: 'Only what made this view, and who sees it' }).click();
+  await expect(page.getByText('4 of 6 elements')).toBeVisible();
+
+  // To the place before, and the arrow keys stay among what is shown
+  await page.getByTitle('The place before').click();
+  await expect(page.getByText('2 of 6 elements')).toBeVisible();
+  await expect(panel).toContainText('Orders @20');
+  await page.keyboard.press('ArrowLeft');
+  await expect(panel).toContainText('OrderPlaced @10');
+
+  // The other timelines show the same
+  await page.getByTitle(/^Horizontal/).click();
+  await expect(page.locator('.ht-element')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Back to everything' }).click();
+  await expect(page.locator('.ht-element')).toHaveCount(6);
+});

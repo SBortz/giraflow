@@ -127,3 +127,39 @@ export function filterItems(items: TimelineItem[], connections: Connection[], ch
   }
   return items.filter(i => shown.has(i.id));
 }
+
+/**
+ * One place alone, with what explains it:
+ * - a view with every event that has made it what it is, and who sees it
+ * - a command with who sends it, and what comes of it
+ * - an event with the command it comes from, and the views that show it next
+ * - an actor with what they see, what they do, and what comes of it
+ */
+export function focusOn(
+  id: string,
+  items: TimelineItem[],
+  connections: Connection[]
+): { items: TimelineItem[]; connections: Connection[] } | null {
+  const center = items.find(i => i.id === id);
+  if (!center) return null;
+  const { element } = center;
+  const into = (target: string) => connections.filter(c => c.to === target);
+  const from = (source: string) => connections.filter(c => c.from === source);
+
+  let shown: Connection[];
+  if (element.type === 'state') {
+    // All of them since the beginning, not only those since the view was shown before
+    const events = items.filter(
+      ({ element: e }) => e.type === 'event' && e.tick < element.tick && element.sourcedFrom.includes(e.name)
+    );
+    shown = [...events.map((e): Connection => ({ from: e.id, to: id, type: 'event' })), ...from(id)];
+  } else if (element.type === 'actor') {
+    shown = [...into(id), ...from(id), ...from(id).flatMap(c => from(c.to))];
+  } else if (element.type === 'event') {
+    shown = [...into(id).flatMap(c => into(c.from)), ...into(id), ...from(id)];
+  } else {
+    shown = [...into(id), ...from(id)];
+  }
+  const ids = new Set([id, ...shown.flatMap(c => [c.from, c.to])]);
+  return { items: items.filter(i => ids.has(i.id)), connections: shown };
+}
