@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **The timeline in space**: actors at the top, commands and views in the middle, events at the bottom, with a lane for each role and system, and all connections between them. Click a card to follow its path. Wireframes stand above it on the phone, tablet or desktop they are made for.
+- **Wireframes as on a phone or a tablet**, also in the other views. `<meta name="viewport" content="width=390">` says what a wireframe is made for.
 - **Lines in the horizontal timeline** show what the selected card is connected with. They run through the space between lanes and columns, around all other cards.
 
 ### Fixed

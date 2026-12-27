@@ -141,6 +141,7 @@
         <pre class="code-example">{`<!DOCTYPE html>
 <html>
 <head>
+  <meta name="viewport" content="width=390">
   <script type="module" src="/lib/wired-elements.js"><\/script>
 </head>
 <body>
@@ -151,6 +152,10 @@
   </wired-card>
 </body>
 </html>`}</pre>
+        <p>
+          The viewport says what it is made for: 390 for a phone, 768 for a tablet, 1280 for a desktop. The timeline in
+          space (3D) shows it on such a device.
+        </p>
         <div class="tip">
           <strong>Tip:</strong> You can also use PNG, JPG, or SVG images as wireframes for quick sketches.
           Or ask an AI to generate HTML wireframes based on your scenario description.

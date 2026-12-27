@@ -141,6 +141,8 @@ class ModelStore {
 
   private forget() {
     this.editorId++;
+    // The address names a place in the model before. At the start of the page it is meant for this one
+    if (this.model) history.replaceState(null, '', `#${this.view}`);
     this.places.clear();
     this.timelineFilter = new Set();
     this.model = null;

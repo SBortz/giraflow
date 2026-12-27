@@ -14,6 +14,7 @@
   } from "../../lib/models";
   import ElementDetails from "../shared/ElementDetails.svelte";
   import TimelineHorizontalView from "./TimelineHorizontalView.svelte";
+  import Timeline3dView from "./Timeline3dView.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
   import TimelineFilter from "../shared/TimelineFilter.svelte";
   import OrientationToggle from "../shared/OrientationToggle.svelte";
@@ -258,7 +259,7 @@
 
   // Scroll to activeTick when switching from horizontal to vertical
   $effect(() => {
-    if (prevOrientation === 'horizontal' && orientation === 'vertical' && activeTick !== null) {
+    if (prevOrientation !== 'vertical' && orientation === 'vertical' && activeTick !== null) {
       // Wait for DOM to render vertical view
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -389,6 +390,8 @@
 
 {#if orientation === 'horizontal'}
   <TimelineHorizontalView {viewModel} allItems={all.items} {connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
+{:else if orientation === '3d'}
+  <Timeline3dView {viewModel} allItems={all.items} {connections} {goTo} {controls} bind:activeTick />
 {:else}
 <TimelineHeader sticky count={viewModel.count} totalCount={all.count} countLabel="elements">
   {@render controls()}
