@@ -43,7 +43,7 @@ const LANE_DEPTH = 2;
 const BODY: Record<Device, { screen: number; edge: number; radius: number; foot: number }> = {
   phone: { screen: 4.4, edge: 0.09, radius: 0.26, foot: 0 },
   tablet: { screen: 4.2, edge: 0.16, radius: 0.18, foot: 0 },
-  desktop: { screen: 2.62, edge: 0.1, radius: 0.08, foot: 0.75 },
+  desktop: { screen: 2.2, edge: 0.1, radius: 0.08, foot: 0.75 },
 };
 const DEVICE_COLOR = '#1f2430';
 /** From where the timeline can be seen with a tap. The first is where it begins */
@@ -146,7 +146,9 @@ export class TimelineScene {
     private readonly container: HTMLElement,
     private readonly onSelect: (id: string | null) => void,
     /** The lines are new. What is bright has to be said again */
-    private readonly onRedraw: () => void
+    private readonly onRedraw: () => void,
+    /** From far away, only this says what a card is */
+    private readonly onHover: (id: string | null, x: number, y: number) => void
   ) {
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue(name).trim();
@@ -180,6 +182,7 @@ export class TimelineScene {
     // Two fingers never do exactly one thing, so turning while zooming would only be confusing
     this.controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
     this.controls.zoomToCursor = true;
+    this.controls.zoomSpeed = 2.2;
     this.controls.minDistance = 4;
     // All around, but not quite from above or below, where nothing could be read
     this.controls.minPolarAngle = 0.25;
@@ -201,6 +204,7 @@ export class TimelineScene {
     });
     const lift = (e: PointerEvent) => this.fingers.delete(e.pointerId);
     canvas.addEventListener('pointercancel', lift);
+    canvas.addEventListener('pointerleave', () => this.onHover(null, 0, 0));
     canvas.addEventListener('pointerup', e => {
       lift(e);
       // A finger is never quite still, and whoever holds it down for long did not mean to tap
@@ -210,7 +214,10 @@ export class TimelineScene {
       if (isSingle && !isDrag && !isLong && e.button === 0) this.onSelect(this.cardAt(e, isTouch ? 14 : 0));
     });
     canvas.addEventListener('pointermove', e => {
-      if (e.buttons === 0 && e.pointerType === 'mouse') canvas.style.cursor = this.cardAt(e) ? 'pointer' : 'grab';
+      if (e.buttons !== 0 || e.pointerType !== 'mouse') return;
+      const id = this.cardAt(e);
+      canvas.style.cursor = id ? 'pointer' : 'grab';
+      this.onHover(id, e.offsetX, e.offsetY);
     });
     this.sizes = new ResizeObserver(() => this.resize());
     this.sizes.observe(container);
@@ -531,8 +538,9 @@ export class TimelineScene {
   }
 
   zoom(factor: number): void {
-    const { target } = this.controls;
-    const offset = this.camera.position.clone().sub(target).multiplyScalar(factor);
+    // From where the view is going, so that every one of several quick clicks counts
+    const [target, position] = this.flight?.to ?? [this.controls.target, this.camera.position];
+    const offset = position.clone().sub(target).multiplyScalar(factor);
     offset.clampLength(this.controls.minDistance, this.controls.maxDistance);
     this.fly(target.clone(), target.clone().add(offset));
   }
@@ -778,7 +786,7 @@ export class TimelineScene {
     label.geometry.translate(size.width / 2, 0, 0);
     // Half lying, so that it belongs to the floor and can still be read
     label.rotation.x = -0.75;
-    label.position.set(0, floorY + 0.14, LANE_DEPTH * 0.36);
+    label.position.set(0, floorY + 0.14, LANE_DEPTH * 0.52);
     label.renderOrder = 1;
     // The same for whoever looks from behind
     const behind = new THREE.Mesh(new THREE.PlaneGeometry(size.width, size.height), label.material);

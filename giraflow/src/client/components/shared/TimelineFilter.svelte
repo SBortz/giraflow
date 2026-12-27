@@ -1,9 +1,28 @@
-<!-- Shows only the part that somebody has in the flow. The same for all kinds of the timeline -->
+<!-- Finds an element, or shows only the part that somebody has in the flow. The same for all kinds of the timeline -->
 <script lang="ts">
   import { modelStore } from '../../stores/model.svelte';
-  import { type Part, partKey } from '../../lib/models';
+  import { type Part, partKey, type TimelineItem } from '../../lib/models';
 
-  let { parts }: { parts: Part[] } = $props();
+  interface Props {
+    parts: Part[];
+    items: TimelineItem[];
+  }
+
+  let { parts, items }: Props = $props();
+
+  const symbols = { event: '●', state: '◆', command: '▶', actor: '○' };
+  const SHOWN = 8;
+  let wanted = $state('');
+  let found = $derived.by(() => {
+    const word = wanted.trim().toLowerCase();
+    return word === '' ? [] : items.filter(({ element }) => element.name.toLowerCase().includes(word));
+  });
+
+  function go(item: TimelineItem) {
+    isOpen = false;
+    wanted = '';
+    modelStore.goToElement(item.element);
+  }
 
   let isOpen = $state(false);
   let root = $state<HTMLDivElement>();
@@ -30,24 +49,48 @@
     if (!root?.contains(e.target as Node)) isOpen = false;
   }}
   onkeydown={e => {
-    if (e.key === 'Escape') isOpen = false;
+    // The arrow keys belong to the timeline, which may open something in this place
+    if (e.key === 'Escape' || (e.key.startsWith('Arrow') && !root?.contains(e.target as Node))) isOpen = false;
   }}
 />
 
-{#if parts.length > 1}
+{#if items.length > 0}
   <div class="filter" bind:this={root}>
     <button
       class="ctrl-btn filter-button"
       class:active={chosen.length > 0}
       aria-expanded={isOpen}
       onclick={() => (isOpen = !isOpen)}
-      title="Show only the part of a role or a system"
+      title="Find something, or show only the part of a role or a system"
     >
-      {chosen.length === 0 ? 'Filter' : chosen.length === 1 ? chosen[0].name : `${chosen.length} parts`}
+      {chosen.length === 0 ? 'Find, filter' : chosen.length === 1 ? chosen[0].name : `${chosen.length} parts`}
     </button>
     {#if isOpen}
       <div class="panel">
-        <p>Only what they see, what they do, and what comes of it</p>
+        <form
+          onsubmit={e => {
+            e.preventDefault();
+            if (found[0]) go(found[0]);
+          }}
+        >
+          <input bind:value={wanted} placeholder="Find by name" aria-label="Find by name" autocomplete="off" {@attach input => input.focus()} />
+        </form>
+        {#if wanted.trim() !== ''}
+          <ul>
+            {#each found.slice(0, SHOWN) as item (item.id)}
+              <li>
+                <button onclick={() => go(item)}>
+                  <span class={item.element.type}>{symbols[item.element.type]} {item.element.name}</span>
+                  <small>@{item.element.tick}</small>
+                </button>
+              </li>
+            {:else}
+              <li>Nothing has this name</li>
+            {/each}
+            {#if found.length > SHOWN}<li>and {found.length - SHOWN} more</li>{/if}
+          </ul>
+        {:else if parts.length > 1}
+        <h3>Show only what somebody sees, does, and what comes of it</h3>
         {#each groups as { title, parts: group }}
           <h3>{title}</h3>
           <div class="chips">
@@ -58,6 +101,7 @@
         {/each}
         {#if chosen.length > 0}
           <button class="all" onclick={() => (modelStore.timelineFilter = new Set())}>Show everything</button>
+        {/if}
         {/if}
       </div>
     {/if}
@@ -93,9 +137,44 @@
     font-size: 0.8rem;
   }
 
-  p {
+  input {
+    width: 100%;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: 1rem;
+  }
+
+  ul {
+    margin-top: 0.5rem;
+    list-style: none;
+  }
+
+  li {
     color: var(--text-secondary);
   }
+
+  li button {
+    width: 100%;
+    padding: 0.3rem 0.4rem;
+    border: none;
+    border-radius: 0.3rem;
+    background: none;
+    font-size: 0.8rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  li button:hover {
+    background: var(--bg-secondary);
+  }
+
+  .event { color: var(--text-event); }
+  .state { color: var(--text-state); }
+  .command { color: var(--text-command); }
+  .actor { color: var(--text-secondary); }
 
   h3 {
     margin: 0.75rem 0 0.35rem;

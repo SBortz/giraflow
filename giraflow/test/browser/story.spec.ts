@@ -36,7 +36,7 @@ for (const kind of ['Vertical', 'Horizontal', '3D']) {
       await page.getByTitle(/^Vertical/).click();
       await page.locator('.tl-master-item', { hasText: 'Worker' }).click();
       await page.getByRole('button', { name: '3D' }).click();
-      await expect(page.getByText('Click a card')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Turn the timeline' })).toBeVisible();
     }
     await page.getByRole('button', { name: 'Story' }).click();
     await expect(story).toContainText('3 / 5');

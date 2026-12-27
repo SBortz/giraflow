@@ -62,7 +62,7 @@ describe('the filter', () => {
 
 describe('one place alone', () => {
   const focus = (id: string) => {
-    const { items: shown, connections: lines } = focusOn(id, items, connections)!;
+    const { items: shown, connections: lines } = focusOn(id, false, items, connections)!;
     return { shown: ticks(shown.map(i => i.id)), lines: lines.map(({ from, to }) => [...ticks([from]), ...ticks([to])]) };
   };
 
@@ -75,7 +75,8 @@ describe('one place alone', () => {
     expect(focus('tick-3').shown).toEqual([2, 3, 4]);
     expect(focus('tick-4').shown).toEqual([2, 3, 4, 5]);
     expect(focus('tick-6').shown).toEqual([5, 6, 7, 8]);
-    expect(focusOn('tick-99', items, connections)).toBeNull();
+    expect(ticks(focusOn('tick-5', true, items, connections)!.items.map(i => i.id))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 10]);
+    expect(focusOn('tick-99', false, items, connections)).toBeNull();
   });
 });
 
