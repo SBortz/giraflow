@@ -45,8 +45,14 @@
   });
 
   let activeTick = $state<number | null>(null);
+  /** Which of the elements with this tick. The horizontal view and the address only know the tick */
+  let chosenId = $state<string | null>(null);
+  let activeId = $derived.by(() => {
+    const isSameTick = timelineItems.some(i => i.id === chosenId && i.element.tick === activeTick);
+    return isSameTick ? chosenId : `tick-${activeTick}`;
+  });
   let detailContainer: HTMLElement | null = $state(null);
-  let detailElements = $state<Map<number, HTMLElement>>(new Map());
+  let detailElements = $state<Map<string, HTMLElement>>(new Map());
   // Set flag immediately if there's a hash to navigate to
   let isProgrammaticScroll = window.location.hash.includes("timeline/tick-");
 
@@ -280,10 +286,11 @@
     `;
   }
 
-  function scrollToDetail(tick: number) {
-    const element = document.getElementById(`tick-${tick}`);
+  function scrollToDetail(id: string, tick: number) {
+    const element = document.getElementById(id);
     if (element) {
       activeTick = tick;
+      chosenId = id;
       isProgrammaticScroll = true;
       element.scrollIntoView({ behavior: "smooth", block: "start" });
       // Re-enable scroll handler after animation completes
@@ -322,12 +329,12 @@
   });
 
   // Register detail elements for intersection observer
-  function registerDetailElement(el: HTMLElement, tick: number) {
-    detailElements.set(tick, el);
+  function registerDetailElement(el: HTMLElement, id: string) {
+    detailElements.set(id, el);
     detailElements = new Map(detailElements);
     return {
       destroy() {
-        detailElements.delete(tick);
+        detailElements.delete(id);
         detailElements = new Map(detailElements);
       },
     };
@@ -342,10 +349,10 @@
       if (isProgrammaticScroll) return;
 
       const headerOffset = 168; // Page header (118px) + timeline header (~50px)
-      let closestTick: number | null = null;
+      let closestId: string | null = null;
       let closestDistance = Infinity;
 
-      for (const [tick, el] of detailElements) {
+      for (const [id, el] of detailElements) {
         const rect = el.getBoundingClientRect();
         const distanceFromTop = rect.top - headerOffset;
 
@@ -353,13 +360,15 @@
         if (distanceFromTop < 100 && rect.bottom > headerOffset) {
           if (Math.abs(distanceFromTop) < closestDistance) {
             closestDistance = Math.abs(distanceFromTop);
-            closestTick = tick;
+            closestId = id;
           }
         }
       }
 
-      if (closestTick !== null && closestTick !== activeTick) {
+      if (closestId !== null && closestId !== activeId) {
+        const closestTick = timelineItems.find(i => i.id === closestId)?.element.tick ?? null;
         activeTick = closestTick;
+        chosenId = closestId;
         // Update URL without adding history entry
         history.replaceState(
           { view: "timeline", tick: closestTick },
@@ -378,11 +387,11 @@
 
   // Keep master list in sync with activeTick
   $effect(() => {
-    if (activeTick === null || orientation !== 'vertical') return;
+    if (activeTick === null || !activeId || orientation !== 'vertical') return;
     // tick() to defer until after DOM updates
     requestAnimationFrame(() => {
       const masterItem = document.querySelector(
-        `.tl-master-item[data-tick="${activeTick}"]`,
+        `.tl-master-item[data-id="${activeId}"]`,
       ) as HTMLElement | null;
       const masterContainer = document.querySelector(".timeline-master");
       if (!masterItem || !masterContainer) return;
@@ -424,24 +433,6 @@
       hasInitializedFromHash = true;
       activeTick = timelineItems[0].element.tick;
     }
-  });
-  
-  // Scroll to activeTick only when switching from horizontal to vertical
-  $effect(() => {
-    if (prevOrientation === 'horizontal' && orientation === 'vertical' && activeTick !== null) {
-      const tick = activeTick;
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          const el = document.getElementById(`tick-${tick}`);
-          if (el) {
-            isProgrammaticScroll = true;
-            el.scrollIntoView({ behavior: "instant", block: "start" });
-            setTimeout(() => (isProgrammaticScroll = false), 100);
-          }
-        });
-      });
-    }
-    prevOrientation = orientation;
   });
 </script>
 
@@ -619,12 +610,12 @@
           ></div>
         {/if}
       </div>
-      {#each filteredItems as { element: el, position, laneIndex }}
+      {#each filteredItems as { id, element: el, position, laneIndex } (id)}
         <button
           class="tl-master-item"
-          class:active={activeTick === el.tick}
-          data-tick={el.tick}
-          onclick={() => scrollToDetail(el.tick)}
+          class:active={activeId === id}
+          data-id={id}
+          onclick={() => scrollToDetail(id, el.tick)}
         >
           <span class="tl-tick">@{el.tick}</span>
           <span
@@ -644,11 +635,11 @@
 
   <!-- Detail: Continuous stream on the right -->
   <main class="timeline-detail" bind:this={detailContainer}>
-    {#each filteredItems as { element: el, position }}
+    {#each filteredItems as { id, element: el, position } (id)}
       <section
         class="tl-detail-item tl-{position}"
-        id="tick-{el.tick}"
-        use:registerDetailElement={el.tick}
+        {id}
+        use:registerDetailElement={id}
       >
         <div class="tl-detail-header">
           <span class="tl-symbol {el.type}">{symbols[el.type]}</span>
@@ -672,7 +663,7 @@
                 producedBy: <span class="command">{el.producedBy}</span>
               </div>
             {/if}
-            {#if el.example}
+            {#if el.example !== undefined}
               <JsonDisplay data={el.example} class="tl-json" />
             {/if}
           {:else if isState(el)}
@@ -683,12 +674,13 @@
                   >{i < el.sourcedFrom.length - 1 ? ", " : ""}{/each}
               </div>
             {/if}
-            {#if el.example}
+            {#if el.example !== undefined}
               <JsonDisplay data={el.example} class="tl-json" />
             {/if}
           {:else if isActor(el)}
             <div class="tl-detail-row">
-              reads <span class="state">{el.readsView}</span>
+              reads {#each el.readsView as view, i}<span class="state">{view}</span
+                >{i < el.readsView.length - 1 ? ", " : ""}{:else}(nothing){/each}
               {#if el.sendsCommand}
                 → triggers <span class="command">{el.sendsCommand}</span>
               {/if}
@@ -704,7 +696,7 @@
               </div>
             {/if}
           {:else if isCommand(el)}
-            {#if el.example}
+            {#if el.example !== undefined}
               <JsonDisplay data={el.example} class="tl-json" />
             {/if}
           {/if}

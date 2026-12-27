@@ -56,18 +56,13 @@ function deduplicateWithCounts<T extends { name: string; tick: number }>(
 function deduplicateStates(
   items: { name: string; tick: number; sourcedFrom: string[] }[]
 ): DeduplicatedStateItem[] {
-  const map = new Map<string, { ticks: number[]; sourcedFrom: string[] }>();
+  const map = new Map<string, { ticks: number[]; sourcedFrom: Set<string> }>();
 
   for (const item of items) {
-    const existing = map.get(item.name);
-    if (existing) {
-      existing.ticks.push(item.tick);
-    } else {
-      map.set(item.name, {
-        ticks: [item.tick],
-        sourcedFrom: item.sourcedFrom,
-      });
-    }
+    const entry = map.get(item.name) ?? { ticks: [], sourcedFrom: new Set() };
+    entry.ticks.push(item.tick);
+    item.sourcedFrom.forEach(event => entry.sourcedFrom.add(event));
+    map.set(item.name, entry);
   }
 
   return [...map.entries()]
@@ -75,7 +70,7 @@ function deduplicateStates(
       name,
       ticks: ticks.sort((a, b) => a - b),
       count: ticks.length,
-      sourcedFrom,
+      sourcedFrom: [...sourcedFrom],
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

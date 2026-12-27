@@ -2,9 +2,11 @@ import { Command } from 'commander';
 import { input, select, confirm } from '@inquirer/prompts';
 import { existsSync } from 'fs';
 import { writeFile } from 'fs/promises';
-import { GiraflowModel, TimelineElement } from '../../types.js';
 import { colors } from '../colors.js';
 import { fail } from '../read-file.js';
+
+/** As it is written to the file */
+type FileElement = { type: string; name: string; tick: number } & Record<string, unknown>;
 
 export function createCommand(): Command {
   return new Command('create')
@@ -34,7 +36,7 @@ async function runCreateWizard(outputArg?: string, force = false): Promise<void>
   });
 
   // 2. Element loop
-  const timeline: TimelineElement[] = [];
+  const timeline: FileElement[] = [];
   let tick = 10;
   let addMore = true;
 
@@ -50,14 +52,12 @@ async function runCreateWizard(outputArg?: string, force = false): Promise<void>
   }
 
   // 3. Build model
-  const model: GiraflowModel = {
+  const model = {
+    $schema: 'https://www.giraflow.dev/giraflow.schema.json',
     name: name.trim(),
+    ...(description.trim() && { description: description.trim() }),
     timeline,
   };
-
-  if (description.trim()) {
-    model.description = description.trim();
-  }
 
   // 4. Determine output path
   let outputPath = outputArg;
@@ -76,7 +76,7 @@ async function runCreateWizard(outputArg?: string, force = false): Promise<void>
   console.log(`\n${colors.green.bold('✓ Saved:')} ${outputPath}`);
 }
 
-async function promptElement(tick: number, timeline: TimelineElement[]): Promise<TimelineElement> {
+async function promptElement(tick: number, timeline: FileElement[]): Promise<FileElement> {
   const type = await select({
     message: 'Element type:',
     choices: [
@@ -96,13 +96,23 @@ async function promptElement(tick: number, timeline: TimelineElement[]): Promise
 
   switch (type) {
     case 'event': {
-      const producedBy = await input({ message: 'producedBy (command name, optional):' });
+      // A command can happen several times, so the event refers to one of them by its tick
+      const commands = timeline.filter((el) => el.type === 'command').reverse();
+      const producedBy =
+        commands.length > 0 &&
+        (await select({
+          message: 'producedBy:',
+          choices: [
+            ...commands.map((c) => ({ value: `${c.name}-${c.tick}`, name: `${c.name} @${c.tick}` })),
+            { value: '', name: 'None of them' },
+          ],
+        }));
       const example = await promptExample();
-      const el: TimelineElement = {
+      const el: FileElement = {
         type: 'event',
         name: trimmedName,
         tick,
-        ...(producedBy.trim() && { producedBy: producedBy.trim() }),
+        ...(producedBy && { producedBy }),
         ...(example !== undefined && { example }),
       };
       return el;
@@ -116,7 +126,7 @@ async function promptElement(tick: number, timeline: TimelineElement[]): Promise
         .map((s) => s.trim())
         .filter((s) => s.length > 0);
       const example = await promptExample();
-      const el: TimelineElement = {
+      const el: FileElement = {
         type: 'state',
         name: trimmedName,
         tick,
@@ -132,7 +142,7 @@ async function promptElement(tick: number, timeline: TimelineElement[]): Promise
         ...(lastState && { default: lastState.name }),
       });
       const sendsCommand = await input({ message: 'sendsCommand (command name, optional):' });
-      const el: TimelineElement = {
+      const el: FileElement = {
         type: 'actor',
         name: trimmedName,
         tick,
@@ -143,7 +153,7 @@ async function promptElement(tick: number, timeline: TimelineElement[]): Promise
     }
     case 'command': {
       const example = await promptExample();
-      const el: TimelineElement = {
+      const el: FileElement = {
         type: 'command',
         name: trimmedName,
         tick,
@@ -152,7 +162,7 @@ async function promptElement(tick: number, timeline: TimelineElement[]): Promise
       return el;
     }
     default:
-      return { type: 'command', name: trimmedName, tick } as TimelineElement;
+      return { type: 'command', name: trimmedName, tick };
   }
 }
 

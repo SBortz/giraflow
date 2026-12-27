@@ -35,7 +35,7 @@ describe('readModel', () => {
     expect(model!.name).toBe('Untitled');
     expect(model!.timeline).toEqual([
       { type: 'state', name: '(no name)', tick: 0, sourcedFrom: [] },
-      { type: 'actor', name: '(no name)', tick: 0, readsView: '' },
+      { type: 'actor', name: '(no name)', tick: 0, readsView: [] },
       { type: 'state', name: 'S', tick: 3, sourcedFrom: [] },
     ]);
     expect(model!.specifications).toEqual([

@@ -25,10 +25,8 @@ export interface CommandScenario {
 }
 
 export interface ScenarioStep {
-  given: {
-    event: string;
-    data?: unknown;
-  };
+  /** Several events if the timeline does not show the state between them. None if it changed without any */
+  given: EventReference | EventReference[];
   then: unknown;
 }
 
@@ -83,7 +81,8 @@ export interface Actor {
   type: 'actor';
   name: string;
   tick: number;
-  readsView: string;
+  /** One or more in the file, always a list here (see readModel) */
+  readsView: string[];
   /** Missing if the actor only looks at the view */
   sendsCommand?: string;
   wireframes?: string[];
@@ -124,6 +123,12 @@ export interface GiraflowModel {
 }
 
 export type ViewMode = 'slice' | 'timeline' | 'table' | 'editor' | 'howto';
+
+/** The events before a step, however they were written */
+export function givenEvents({ given }: ScenarioStep): EventReference[] {
+  if (Array.isArray(given)) return given;
+  return given ? [given] : [];
+}
 
 // Type guards
 export function isEvent(el: TimelineElement): el is Event {

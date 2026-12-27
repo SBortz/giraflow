@@ -1,67 +1,10 @@
 import chalk from 'chalk';
-import {
-  GiraflowModel,
-  isEvent,
-  isStateView,
-  isCommand,
-  Event,
-  StateView,
-  Command,
-  Actor,
-  isActor,
-} from '../../types.js';
+import { buildSliceViewModel, type Slice } from '../../../shared/slice-builder.js';
+import type { Actor, GiraflowModel } from '../../types.js';
 import { colors, getElementStyle, box } from '../colors.js';
 import { renderHeader } from './timeline.js';
 
-interface DeduplicatedSlice {
-  name: string;
-  type: 'state' | 'command';
-  ticks: number[];
-  sourcedFrom: string[];
-  attachments: { type: string; label: string; path?: string; url?: string; content?: string }[];
-  scenarios: Array<{ name: string }>;
-}
-
-function buildDeduplicatedSlices(model: GiraflowModel): DeduplicatedSlice[] {
-  const timeline = model.timeline;
-  const elements = timeline
-    .filter(e => isStateView(e) || isCommand(e))
-    .sort((a, b) => a.tick - b.tick) as (StateView | Command)[];
-
-  const seen = new Map<string, DeduplicatedSlice>();
-  for (const el of elements) {
-    const key = `${el.type}:${el.name}`;
-    if (!seen.has(key)) {
-      seen.set(key, {
-        name: el.name,
-        type: el.type as 'state' | 'command',
-        ticks: [],
-        sourcedFrom: [],
-        attachments: [],
-        scenarios: []
-      });
-    }
-    const slice = seen.get(key)!;
-    slice.ticks.push(el.tick);
-
-    if (isStateView(el)) {
-      for (const s of el.sourcedFrom) {
-        if (!slice.sourcedFrom.includes(s)) slice.sourcedFrom.push(s);
-      }
-    }
-    if ((el as any).attachments) slice.attachments.push(...(el as any).attachments);
-  }
-
-  // Add explicit scenarios from specifications
-  for (const [, slice] of seen) {
-    const specScenarios = model.specifications
-      ?.find(s => s.name === slice.name && s.type === slice.type)
-      ?.scenarios ?? [];
-    slice.scenarios = specScenarios.map(s => ({ name: s.name }));
-  }
-
-  return [...seen.values()];
-}
+const at = (ticks: number[]) => ticks.map(t => `@${t}`).join(', ');
 
 /**
  * Render the slice view - detailed panels for each slice
@@ -70,17 +13,8 @@ export function renderSlice(model: GiraflowModel): void {
   renderHeader(model, 'Slice View');
   console.log();
 
-  const events = model.timeline.filter(isEvent) as Event[];
-  const actors = model.timeline.filter(isActor) as Actor[];
-  const deduplicatedSlices = buildDeduplicatedSlices(model);
-
-  for (let i = 0; i < deduplicatedSlices.length; i++) {
-    const slice = deduplicatedSlices[i];
-    const isLast = i === deduplicatedSlices.length - 1;
-
-    renderDeduplicatedSlicePanel(slice, events, actors, isLast, deduplicatedSlices, i);
-  }
-
+  const { slices, actors } = buildSliceViewModel(model);
+  slices.forEach((slice, i) => renderSlicePanel(slice, actors, i === slices.length - 1));
 }
 
 /**
@@ -99,16 +33,9 @@ function renderScenarioNames(scenarios: Array<{ name: string }>): string[] {
 }
 
 /**
- * Render a deduplicated slice panel
+ * Render the panel of a slice
  */
-function renderDeduplicatedSlicePanel(
-  slice: DeduplicatedSlice,
-  events: Event[],
-  actors: Actor[],
-  isLast: boolean,
-  slices: DeduplicatedSlice[],
-  index: number
-): void {
+function renderSlicePanel(slice: Slice, actors: Actor[], isLast: boolean): void {
   const { symbol, color } = getElementStyle(slice.type);
   const content: string[] = [];
   let scenarioLines: string[] = [];
@@ -121,15 +48,13 @@ function renderDeduplicatedSlicePanel(
     // Events this view sourced from
     if (slice.sourcedFrom.length > 0) {
       content.push(colors.dim('sourcedFrom:'));
-      for (const eventName of slice.sourcedFrom) {
-        const evt = events.find(e => e.name === eventName);
-        const tickInfo = evt ? colors.dim(` @${evt.tick}`) : '';
-        content.push(`  ${colors.event('●')} ${colors.event(eventName)}${tickInfo}`);
+      for (const { name, ticks } of slice.sourcedFrom) {
+        content.push(`  ${colors.event('●')} ${colors.event(name)} ${colors.dim(at(ticks))}`);
       }
     }
 
     // Actors that read this view
-    const readingActors = actors.filter(a => a.readsView === slice.name);
+    const readingActors = actors.filter(a => a.readsView.includes(slice.name));
     if (readingActors.length > 0) {
       if (content.length > 2) content.push('');
       content.push(colors.dim('readBy:'));
@@ -146,16 +71,22 @@ function renderDeduplicatedSlicePanel(
       content.push(colors.dim('triggeredBy:'));
       for (const actor of triggeringActors) {
         content.push(
-          `  ${colors.actor('○')} ${colors.actor(actor.name)} ${colors.dim(`@${actor.tick}`)} ← ${colors.state(actor.readsView)}`
+          `  ${colors.actor('○')} ${colors.actor(actor.name)} ${colors.dim(`@${actor.tick}`)}${actor.readsView.length > 0 ? ` ← ${colors.state(actor.readsView.join(', '))}` : ''}`
         );
+      }
+    }
+
+    if (slice.produces.length > 0) {
+      if (content.length > 2) content.push('');
+      content.push(colors.dim('produces:'));
+      for (const { name, ticks } of slice.produces) {
+        content.push(`  ${colors.event('●')} ${colors.event(name)} ${colors.dim(at(ticks))}`);
       }
     }
   }
 
-  // Scenarios
-  if (slice.scenarios.length > 0) {
-    scenarioLines = renderScenarioNames(slice.scenarios);
-  }
+  // The specified ones come after the one from the timeline
+  scenarioLines = renderScenarioNames(slice.scenarios.slice(slice.scenarios.length - slice.specScenarioCount));
 
   // Build panel content
   const panelLines: string[] = [];
@@ -179,7 +110,7 @@ function renderDeduplicatedSlicePanel(
   const panelContent = panelLines.join('\n') || colors.dim('(no details)');
 
   // Timeline prefix - show all ticks
-  const tickStr = slice.ticks.map(t => `@${t}`).join(', ');
+  const tickStr = at(slice.ticks);
   console.log(`${color(symbol)} ${colors.dim(`${tickStr.padStart(Math.max(5, tickStr.length))} │`)}`);
 
   // Panel

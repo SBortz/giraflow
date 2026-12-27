@@ -51,7 +51,7 @@ export function getSliceKey(slice: Slice): string {
  * Get actors that read a specific state view.
  */
 export function getReadingActors(viewModel: SliceViewModel, stateName: string): Actor[] {
-  return viewModel.actors.filter((a) => a.readsView === stateName);
+  return viewModel.actors.filter((a) => a.readsView.includes(stateName));
 }
 
 /**

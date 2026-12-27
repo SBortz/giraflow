@@ -16,6 +16,8 @@ import type {
   Attachment,
   CommandScenario,
   StateViewScenario,
+  EventReference,
+  ScenarioStep,
   TimelineScenario,
   TimelineScenarioRow,
 } from './types.js';
@@ -71,8 +73,72 @@ export interface SliceViewModel {
 // Builder Function
 // ============================================================================
 
+function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const group = groups.get(key(item));
+    if (group) group.push(item);
+    else groups.set(key(item), [item]);
+  }
+  return groups;
+}
+
+const reference = ({ name, example }: Event): EventReference => ({
+  event: name,
+  ...(example !== undefined && { data: example }),
+});
+
 /**
- * Build the slice view model from raw model data.
+ * What happened to a state between the places where the timeline shows it. An event with the same tick as the state
+ * counts as after it.
+ */
+function stateScenario(slice: Slice, eventsByName: Map<string, Event[]>): StateViewScenario {
+  const scenario: StateViewScenario = { name: 'Timeline Scenario', steps: [] };
+  let before: StateOccurrence | undefined;
+  for (const { tick, state } of slice.stateOccurrences) {
+    const from = before?.tick ?? -Infinity;
+    const given = [...new Set(state.sourcedFrom)]
+      .flatMap(name => eventsByName.get(name) ?? [])
+      .filter(e => e.tick >= from && e.tick < tick)
+      .sort((a, b) => a.tick - b.tick)
+      .map(reference);
+    if (given.length > 0 || (before && !isSame(before.state.example, state.example))) {
+      const step: ScenarioStep = { given: given.length === 1 ? given[0] : given, then: state.example };
+      scenario.steps.push(step);
+    } else if (!before && state.example !== undefined) {
+      scenario.initialState = state.example;
+    }
+    before = { tick, state };
+  }
+  return scenario;
+}
+
+const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Everything that happened before the command, and what it led to each time */
+function commandScenario(slice: Slice, events: Event[]): TimelineScenario {
+  const rows: TimelineScenarioRow[] = [];
+  const shown = new Set<Event>();
+  let next = 0;
+  for (const { tick, command, producedEvents } of slice.commandOccurrences) {
+    for (; next < events.length && events[next].tick < tick; next++) {
+      if (!shown.has(events[next])) rows.push({ type: 'events-only', events: [reference(events[next])] });
+    }
+    rows.push({
+      type: 'command',
+      command: {
+        name: command.name,
+        ...(command.example !== undefined && { data: command.example }),
+      },
+      producedEvents: producedEvents.map(reference),
+    });
+    producedEvents.forEach(e => shown.add(e));
+  }
+  return { name: 'Timeline Scenario', rows };
+}
+
+/**
+ * Build the slice view model from a model as readModel() returns it, which is sorted by tick.
  *
  * This function:
  * 1. Deduplicates timeline elements by type:name
@@ -85,9 +151,9 @@ export function buildSliceViewModel(model: GiraflowModel): SliceViewModel {
   const timeline = model.timeline;
   const events = timeline.filter(isEvent) as Event[];
   const actors = timeline.filter((el): el is Actor => el.type === 'actor');
-  const elements = timeline
-    .filter((el): el is StateView | Command => isState(el) || isCommand(el))
-    .sort((a, b) => a.tick - b.tick);
+  const elements = timeline.filter((el): el is StateView | Command => isState(el) || isCommand(el));
+  const eventsByName = groupBy(events, e => e.name);
+  const eventsByCommand = groupBy(events, e => e.producedBy ?? '');
 
   const seen = new Map<string, Slice>();
   // Temporary helper to collect source names before aggregating ticks
@@ -117,7 +183,7 @@ export function buildSliceViewModel(model: GiraflowModel): SliceViewModel {
     slice.ticks.push(el.tick);
 
     // Capture example if not yet set
-    if (!slice.example && el.example) {
+    if (slice.example === undefined && el.example !== undefined) {
       slice.example = el.example;
     }
 
@@ -135,9 +201,7 @@ export function buildSliceViewModel(model: GiraflowModel): SliceViewModel {
     if (isState(el)) {
       slice.stateOccurrences.push({ tick: el.tick, state: el });
     } else if (isCommand(el)) {
-      const producedEvents = events.filter(
-        (e) => e.producedBy === `${el.name}-${el.tick}`
-      );
+      const producedEvents = eventsByCommand.get(`${el.name}-${el.tick}`) ?? [];
       slice.commandOccurrences.push({
         tick: el.tick,
         command: el,
@@ -152,7 +216,7 @@ export function buildSliceViewModel(model: GiraflowModel): SliceViewModel {
       const sourceNames = sliceSourceNames.get(key)!;
       for (const sourceName of sourceNames) {
         // Find all occurrences of this event
-        const sourceEvents = events.filter((e) => e.name === sourceName);
+        const sourceEvents = eventsByName.get(sourceName) ?? [];
         slice.sourcedFrom.push({
           name: sourceName,
           ticks: sourceEvents.map((e) => e.tick),
@@ -171,7 +235,7 @@ export function buildSliceViewModel(model: GiraflowModel): SliceViewModel {
         }
       }
       slice.produces = Array.from(producedMap.entries()).map(([name, ticks]) => {
-        const firstEvent = events.find((e) => e.name === name);
+        const firstEvent = eventsByName.get(name)?.[0];
         return {
           name,
           ticks: ticks.sort((a, b) => a - b),
@@ -181,101 +245,16 @@ export function buildSliceViewModel(model: GiraflowModel): SliceViewModel {
     }
   }
 
-  // Third pass: generate Timeline Scenarios for states
-  for (const [, slice] of seen) {
-    if (slice.type === 'state' && slice.stateOccurrences.length > 0) {
-      let initialState: unknown = undefined;
-      const steps: { given: { event: string; data?: unknown }; then: unknown }[] = [];
-
-      for (let index = 0; index < slice.stateOccurrences.length; index++) {
-        const occ = slice.stateOccurrences[index];
-        const prevTick = index > 0 ? slice.stateOccurrences[index - 1].tick : 0;
-
-        const precedingEvent = events.find(
-          (e) =>
-            e.tick > prevTick &&
-            e.tick < occ.tick &&
-            occ.state.sourcedFrom.includes(e.name)
-        );
-
-        if (!precedingEvent && index === 0) {
-          // First occurrence without preceding event -> set as initialState
-          initialState = occ.state.example;
-        } else if (precedingEvent) {
-          steps.push({
-            given: {
-              event: precedingEvent.name,
-              ...(precedingEvent.example ? { data: precedingEvent.example } : {}),
-            },
-            then: occ.state.example,
-          });
-        }
-      }
-
-      const scenario: StateViewScenario = {
-        name: 'Timeline Scenario',
-        steps,
-      };
-      if (initialState !== undefined) {
-        scenario.initialState = initialState;
-      }
-      slice.scenarios.push(scenario);
-    }
-  }
-
-  // Fourth pass: generate Timeline Scenarios for commands
-  for (const [, slice] of seen) {
-    if (slice.type === 'command' && slice.commandOccurrences.length > 0) {
-      const rows: TimelineScenarioRow[] = [];
-      let lastTick = 0;
-
-      for (const occ of slice.commandOccurrences) {
-        // Events between lastTick and this command
-        const eventsBetween = events
-          .filter((e) => e.tick > lastTick && e.tick < occ.tick)
-          .map((e) => ({
-            event: e.name,
-            ...(e.example ? { data: e.example } : {}),
-          }));
-
-        for (const eventRef of eventsBetween) {
-          rows.push({ type: 'events-only', events: [eventRef] });
-        }
-
-        // Command with produced events
-        rows.push({
-          type: 'command',
-          command: {
-            name: occ.command.name,
-            ...(occ.command.example ? { data: occ.command.example } : {}),
-          },
-          producedEvents: occ.producedEvents.map((e) => ({
-            event: e.name,
-            ...(e.example ? { data: e.example } : {}),
-          })),
-        });
-
-        // Update lastTick to include produced events
-        const maxProducedTick = Math.max(
-          occ.tick,
-          ...occ.producedEvents.map((e) => e.tick)
-        );
-        lastTick = maxProducedTick;
-      }
-
-      slice.scenarios.push({ name: 'Timeline Scenario', rows });
-    }
-  }
-
-  // Fifth pass: add spec scenarios (after Timeline Scenario)
-  for (const [, slice] of seen) {
-    const specScenarios =
-      model.specifications?.find(
-        (s) => s.name === slice.name && s.type === slice.type
-      )?.scenarios ?? [];
+  // Third pass: the scenario from the timeline first, then those from the specifications
+  for (const slice of seen.values()) {
+    const specScenarios = (model.specifications ?? [])
+      .filter((s) => s.name === slice.name && s.type === slice.type)
+      .flatMap((s): (CommandScenario | StateViewScenario)[] => s.scenarios);
     slice.specScenarioCount = specScenarios.length;
-    // Timeline Scenario first, then spec scenarios
-    slice.scenarios = [...slice.scenarios, ...specScenarios];
+    slice.scenarios = [
+      slice.type === 'state' ? stateScenario(slice, eventsByName) : commandScenario(slice, events),
+      ...specScenarios,
+    ];
   }
 
   return {
