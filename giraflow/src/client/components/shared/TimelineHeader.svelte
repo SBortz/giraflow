@@ -88,9 +88,9 @@
   }
 
   .header-controls :global(.ctrl-btn.active) {
-    background: var(--color-command);
+    background: var(--text-command);
     color: white;
-    border-color: var(--color-command);
+    border-color: var(--text-command);
   }
 
   /* Grouped toggle styles */
@@ -111,15 +111,35 @@
     border-radius: 0 0.375rem 0.375rem 0;
   }
 
-  /* Zoom info text */
-  .header-controls :global(.zoom-info) {
-    font-size: 0.8rem;
-    line-height: 1;
-    color: var(--text-secondary);
+  .header-controls :global(.ctrl-btn:disabled) {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .header-controls :global(.zoom-level) {
+    width: 3.25rem;
+    font-size: 0.75rem;
+    border-right: none;
+  }
+
+  .header-controls :global(.fit) {
+    width: auto;
+    padding: 0 0.6rem;
+    font-size: 0.75rem;
   }
 
   /* Hide elements marked mobile-hide on small screens */
   @media (max-width: 900px) {
+    .timeline-header {
+      padding: 0.5rem 1rem;
+      gap: 0.5rem;
+    }
+
+    .timeline-header h2 {
+      font-size: 1rem;
+    }
+
+    .header-count,
     .timeline-header :global(.mobile-hide) {
       display: none;
     }

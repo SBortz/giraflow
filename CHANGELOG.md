@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-27
 
 ### Added
 
@@ -14,6 +14,11 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **Text is easier to read**: darker colours for text, the bright ones for surfaces, and one font for everything that belongs together.
+- **Horizontal timeline**: cards are half as high, with buttons for the zoom and "Fit". What is selected is shown next to the timeline instead of covering it.
+- **References lead to the element**, and arrow keys to the next one.
+- **Slices** shows the chosen one instead of all of them in one long page.
+- **On a phone**, nothing is cut off any more.
 - **Only this computer reaches the preview server.** It used to answer everybody in the network. To allow that again, start it with `--host 0.0.0.0`.
 - **Web version: the examples stay as they are.** Whoever changes one gets a copy, which is listed under "Yours" and can be deleted.
 - **The editor saves the text as it is**, without formatting the whole file. Line ends stay too.

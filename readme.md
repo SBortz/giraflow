@@ -215,9 +215,11 @@ Consolidated overview showing model name, description, and tables for all elemen
 
 #### Timeline
 
-Swimlane-style timeline with color-coded symbols. Events, Commands, State Views, and Actors are arranged chronologically along a vertical axis.
+Everything in the order of time, with lanes for systems and roles: from top to bottom with all details, or from left to right as an overview.
 
 ![Timeline View](docs/images/web-timeline.png)
+
+![Horizontal timeline with the opened Grill and its wireframe](giraflow/public/landing/images/tool.png)
 
 #### Slices & Scenarios
 
@@ -225,7 +227,7 @@ One card for each command and view, however often it is in the timeline: JSON ex
 
 ![Slices & Scenarios](docs/images/web-slices.png)
 
-![Expanded Slice with Scenario](docs/images/web-slice-expanded.png)
+![A scenario of a command](docs/images/web-slice-expanded.png)
 
 ---
 

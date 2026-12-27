@@ -1,6 +1,7 @@
 <script lang="ts">
   import { modelStore } from '../stores/model.svelte';
   import { examples } from '../lib/examples';
+  import NewModelDialog from './NewModelDialog.svelte';
   import { downloadProjectZip } from '../lib/download-zip';
 
   async function handleSelect(e: Event) {
@@ -11,15 +12,11 @@
     select.value = modelStore.isPublicMode ? modelStore.selectedExampleId : modelStore.watchedFile;
   }
 
-  async function handleCreateNew() {
-    const name = prompt('Name for the new Giraflow:')?.trim();
-    if (!name) return;
-    try {
-      if (!modelStore.isPublicMode) await modelStore.createNewFile(name);
-      else if (modelStore.mayLeave()) modelStore.addOwnModel(name);
-    } catch (error) {
-      alert(error instanceof Error ? error.message : String(error));
-    }
+  let newModel: NewModelDialog;
+
+  async function create(name: string) {
+    if (!modelStore.isPublicMode) await modelStore.createNewFile(name);
+    else if (modelStore.mayLeave()) modelStore.addOwnModel(name);
   }
 
   function handleDelete() {
@@ -65,7 +62,7 @@
             {/each}
           </optgroup>
         </select>
-        <button class="icon-button" onclick={handleCreateNew} title="Create new Giraflow">
+        <button class="icon-button" onclick={() => newModel.open()} title="Create a new model">
           <span class="icon">+</span>
           <span class="label">New</span>
         </button>
@@ -97,7 +94,7 @@
             Watching {modelStore.watchedFile}
           </span>
         {/if}
-        <button class="icon-button" onclick={handleCreateNew} title="Create new Giraflow">
+        <button class="icon-button" onclick={() => newModel.open()} title="Create a new model">
           <span class="icon">+</span>
           <span class="label">New</span>
         </button>
@@ -105,6 +102,8 @@
     {/if}
   </div>
 </header>
+
+<NewModelDialog bind:this={newModel} onCreate={create} />
 
 <style>
   .header {
@@ -156,7 +155,7 @@
 
   .file-selector select:focus {
     outline: none;
-    border-color: var(--color-command);
+    border-color: var(--text-command);
     box-shadow: 0 0 0 2px rgba(122, 162, 247, 0.3);
   }
 
@@ -189,8 +188,8 @@
   }
 
   .icon-button:hover {
-    border-color: var(--color-command);
-    color: var(--color-command);
+    border-color: var(--text-command);
+    color: var(--text-command);
     background: var(--bg-card);
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(122, 162, 247, 0.25);
@@ -201,7 +200,7 @@
     align-items: center;
     gap: 0.5rem;
     font-size: 0.75rem;
-    color: var(--color-success);
+    color: var(--text-success);
   }
 
   .status.lost {

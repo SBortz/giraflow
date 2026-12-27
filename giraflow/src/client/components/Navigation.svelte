@@ -51,7 +51,7 @@
   }
 
   .tab.active {
-    color: var(--color-command);
+    color: var(--text-command);
     background: color-mix(in srgb, var(--color-command) 12%, var(--bg-card));
   }
 

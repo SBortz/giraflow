@@ -51,9 +51,9 @@ Each command and view once, with JSON examples and scenarios.
 
 ![Slice View](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-slices.png)
 
-Expanded:
+A scenario:
 
-![Slice Expanded](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-slice-expanded.png)
+![Scenario](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-slice-expanded.png)
 
 ### Info
 

@@ -1,11 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { modelStore } from "../../stores/model.svelte";
-  import { isEvent, isState, isCommand, isActor } from "../../lib/types";
-  import type { Event, Actor, TimelineElement } from "../../lib/types";
-  import { buildTimelineViewModel } from "../../lib/models";
-  import JsonDisplay from "../shared/JsonDisplay.svelte";
-  import WireframeViewer from "../shared/WireframeViewer.svelte";
+  import { isActor } from "../../lib/types";
+  import type { TimelineElement } from "../../lib/types";
+  import { buildTimelineViewModel, type TimelineItem } from "../../lib/models";
+  import ElementDetails from "../shared/ElementDetails.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
 
   // Props
@@ -135,17 +134,16 @@
   // Layout — scaled by zoom
   const LABEL_WIDTH = 28;
   const LANES_TOP = 24; // Space above lanes for tick labels
-  const isMobile = typeof window !== 'undefined' && window.innerWidth <= 900;
   const BASE_TICK_WIDTH = 200;
-  const BASE_LANE_HEIGHT = isMobile ? 140 : 200;
+  const BASE_LANE_HEIGHT = 100;
   const BASE_BOX_WIDTH = 180;
-  const BASE_BOX_HEIGHT = isMobile ? 120 : 180;
+  const BASE_BOX_HEIGHT = 84;
 
   let TICK_WIDTH = $derived(Math.round(BASE_TICK_WIDTH * zoomLevel));
   let LANE_HEIGHT = $derived(Math.round(BASE_LANE_HEIGHT * zoomLevel));
   let BOX_WIDTH = $derived(Math.round(BASE_BOX_WIDTH * zoomLevel));
   let BOX_HEIGHT = $derived(Math.round(BASE_BOX_HEIGHT * zoomLevel));
-  let MAX_FIELDS = $derived(zoomLevel < 0.6 ? 2 : 4);
+  const MAX_FIELDS = 3;
   const MAX_VALUE_LENGTH = 15;
 
   // Format a value for display
@@ -274,14 +272,40 @@
     }
   }
 
+  /** Keeps the middle where it is */
+  function zoomTo(level: number) {
+    const tick = activeTick;
+    zoomLevel = Math.round(Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, level)) * 100) / 100;
+    if (tick !== null) requestAnimationFrame(() => scrollToTick(tick));
+  }
+
+  /** Everything if it can still be read, otherwise all lanes, as large as possible */
+  function fit() {
+    if (!scrollAreaEl) return;
+    const SCROLLBAR = 14;
+    const lanes = laneConfig.actorRoles.length + 1 + laneConfig.eventSystems.length;
+    const height = (scrollAreaEl.clientHeight - LANES_TOP - SCROLLBAR) / (lanes * BASE_LANE_HEIGHT);
+    const width = (scrollAreaEl.clientWidth - LABEL_WIDTH - 50) / (placeCount * BASE_TICK_WIDTH);
+    zoomTo(Math.floor(Math.min(1, height, width >= 0.6 ? width : 1) * 100) / 100);
+  }
+
+  function goTo({ id, element }: TimelineItem) {
+    selectElement(id, element);
+    scrollToTick(element.tick, true);
+  }
+
   function closeDetails() {
     selected = null;
   }
   
   function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape' && selectedElement !== null) {
-      closeDetails();
-    }
+    if (selectedElement === null || (e.target as HTMLElement).closest?.('input, textarea, select, .cm-editor')) return;
+    if (e.key === 'Escape') closeDetails();
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = timelineItems[timelineItems.findIndex(i => i.element === selectedElement) + step];
+    if (next) goTo(next);
   }
 </script>
 
@@ -289,23 +313,17 @@
 
 <div class="horizontal-timeline">
   <TimelineHeader count={timelineItems.length} countLabel="elements">
-    <span class="zoom-info mobile-hide">{Math.round(zoomLevel * 100)}%</span>
-    {#if Math.round(zoomLevel * 100) !== 100}
-      <button
-        class="ctrl-btn mobile-hide"
-        onclick={() => zoomLevel = 1}
-        title="Zoom zurücksetzen"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 12a9 9 0 1 1 3 6.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 22v-6h6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-    {/if}
+    <div class="toggle-group">
+      <button class="ctrl-btn" onclick={() => zoomTo(zoomLevel - ZOOM_STEP)} title="Smaller" disabled={zoomLevel <= ZOOM_MIN}>−</button>
+      <button class="ctrl-btn zoom-level" onclick={() => zoomTo(1)} title="Back to 100%">{Math.round(zoomLevel * 100)}%</button>
+      <button class="ctrl-btn" onclick={() => zoomTo(zoomLevel + ZOOM_STEP)} title="Larger" disabled={zoomLevel >= ZOOM_MAX}>+</button>
+    </div>
+    <button class="ctrl-btn fit" onclick={fit} title="Show as much as can still be read">Fit</button>
     <button
       class="ctrl-btn mobile-hide"
       class:active={wheelMode === 'scroll'}
       onclick={() => { wheelMode = wheelMode === 'zoom' ? 'scroll' : 'zoom'; }}
-      title={wheelMode === 'zoom' ? 'Mausrad: Zoom (klicken für Scroll)' : 'Mausrad: Scroll (klicken für Zoom)'}
+      title={wheelMode === 'zoom' ? 'The mouse wheel zooms. Click to scroll with it' : 'The mouse wheel scrolls. Click to zoom with it'}
     >
       {#if wheelMode === 'zoom'}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -322,7 +340,7 @@
         class="ctrl-btn"
         class:active={orientation === 'vertical'}
         onclick={() => orientation = 'vertical'}
-        title="Vertikal (Zeit ↓)"
+        title="Vertical (time runs down)"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M12 4v16M8 16l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -332,7 +350,7 @@
         class="ctrl-btn"
         class:active={orientation === 'horizontal'}
         onclick={() => orientation = 'horizontal'}
-        title="Horizontal (Zeit →)"
+        title="Horizontal (time runs right)"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M4 12h16M16 8l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -359,15 +377,15 @@
         <div class="ht-lane-labels" style="height: {totalHeight}px; font-size: {zoomLevel}em;">
           {#each laneConfig.actorRoles as role, i}
             <div class="ht-lane-label actor" style="top: {LANES_TOP + i * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;">
-              {role || 'Actors'}
+              <span title={role}>{role || 'Actors'}</span>
             </div>
           {/each}
           <div class="ht-lane-label center" style="top: {LANES_TOP + laneConfig.actorRoles.length * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;">
-            Cmd / State
+            <span>Commands, views</span>
           </div>
           {#each laneConfig.eventSystems as system, i}
             <div class="ht-lane-label event" style="top: {LANES_TOP + (laneConfig.actorRoles.length + 1 + i) * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;">
-              {system || 'Events'}
+              <span title={system}>{system || 'Events'}</span>
             </div>
           {/each}
         </div>
@@ -429,11 +447,11 @@
                   </div>
                 {:else if fields.length > 0}
                   <ul class="ht-fields">
-                    {#each fields.slice(0, MAX_FIELDS) as field}
+                    {#each fields.slice(0, fields.length > MAX_FIELDS ? MAX_FIELDS - 1 : MAX_FIELDS) as field}
                       <li>{field}</li>
                     {/each}
                     {#if fields.length > MAX_FIELDS}
-                      <li class="ht-fields-more">+{fields.length - MAX_FIELDS} more...</li>
+                      <li class="ht-fields-more">+{fields.length - MAX_FIELDS + 1} more</li>
                     {/if}
                   </ul>
                 {/if}
@@ -448,87 +466,24 @@
         </div>
       </div>
     </div>
-  </div>
-
-  <!-- Detail Panel (slides up from bottom) -->
-  <div class="ht-detail-panel" class:open={selectedElement !== null}>
+    <!-- What is selected, next to the timeline. On a phone in front of it -->
     {#if selectedElement}
-      <div class="ht-detail-header">
-        <div class="ht-detail-title">
-          <span class="ht-detail-symbol {selectedElement.type}">{symbols[selectedElement.type]}</span>
-          <span class="ht-detail-name">{selectedElement.name}</span>
-          <span class="ht-detail-tick">@{selectedElement.tick}</span>
-        </div>
-        <div class="ht-detail-actions">
-          <span class="ht-esc-hint">esc</span>
-          <button class="ht-detail-close" onclick={closeDetails} title="Schließen (Esc)">✕</button>
-        </div>
-      </div>
-      <div class="ht-detail-content">
-        {#if isEvent(selectedElement)}
-          {#if selectedElement.producedBy}
-            <div class="ht-detail-row">
-              <span class="ht-detail-label">producedBy:</span>
-              <span class="command">{selectedElement.producedBy}</span>
-            </div>
-          {/if}
-          {#if selectedElement.example !== undefined}
-            <div class="ht-detail-section">
-              <span class="ht-detail-label">Example:</span>
-              <JsonDisplay data={selectedElement.example} />
-            </div>
-          {/if}
-        {:else if isState(selectedElement)}
-          {#if selectedElement.sourcedFrom?.length > 0}
-            <div class="ht-detail-row">
-              <span class="ht-detail-label">sourcedFrom:</span>
-              {#each selectedElement.sourcedFrom as eventName, i}
-                <span class="event">{eventName}</span>{i < selectedElement.sourcedFrom.length - 1 ? ', ' : ''}
-              {/each}
-            </div>
-          {/if}
-          {#if selectedElement.example !== undefined}
-            <div class="ht-detail-section">
-              <span class="ht-detail-label">Example:</span>
-              <JsonDisplay data={selectedElement.example} />
-            </div>
-          {/if}
-        {:else if isCommand(selectedElement)}
-          {#if selectedElement.example !== undefined}
-            <div class="ht-detail-section">
-              <span class="ht-detail-label">Example:</span>
-              <JsonDisplay data={selectedElement.example} />
-            </div>
-          {/if}
-        {:else if isActor(selectedElement)}
-          <div class="ht-detail-row ht-actor-flow">
-            <span class="ht-detail-label">reads:</span>
-            <span class="state ht-wrap">{selectedElement.readsView.join(', ')}</span>
+      <aside class="ht-detail-panel">
+        <div class="ht-detail-header">
+          <div class="ht-detail-title">
+            <span class="ht-detail-symbol {selectedElement.type}">{symbols[selectedElement.type]}</span>
+            <span class="ht-detail-name">{selectedElement.name}</span>
+            <span class="ht-detail-tick">@{selectedElement.tick}</span>
           </div>
-          {#if selectedElement.sendsCommand}
-            <div class="ht-detail-row ht-actor-flow">
-              <span class="ht-detail-label">→ triggers:</span>
-              <span class="command ht-wrap">{selectedElement.sendsCommand}</span>
-            </div>
-          {/if}
-          {#if selectedElement.role}
-            <div class="ht-detail-row">
-              <span class="ht-detail-label">Role:</span>
-              <span>{selectedElement.role}</span>
-            </div>
-          {/if}
-          {#if selectedElement.wireframes && selectedElement.wireframes.length > 0}
-            <div class="ht-wireframes">
-              {#each selectedElement.wireframes as wireframe}
-                <WireframeViewer
-                  src={modelStore.getWireframePath(wireframe)}
-                  title="{selectedElement.name} - {wireframe}"
-                />
-              {/each}
-            </div>
-          {/if}
-        {/if}
-      </div>
+          <div class="ht-detail-actions">
+            <span class="ht-esc-hint">esc</span>
+            <button class="ht-detail-close" onclick={closeDetails} title="Close (Esc)" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div class="ht-detail-content">
+          <ElementDetails element={selectedElement} items={timelineItems} onGo={goTo} />
+        </div>
+      </aside>
     {/if}
   </div>
 </div>
@@ -572,16 +527,20 @@
     text-orientation: mixed;
     font-size: 0.65em;
     font-weight: 600;
-    text-transform: uppercase;
     border-bottom: 1px solid var(--border);
     text-align: center;
-    padding: 0.25rem 0;
-    line-height: 1.3;
+    white-space: nowrap;
   }
 
-  .ht-lane-label.actor { color: var(--color-actor); }
+  .ht-lane-label span {
+    max-height: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ht-lane-label.actor { color: var(--text-secondary); }
   .ht-lane-label.center { color: var(--text-secondary); }
-  .ht-lane-label.event { color: var(--color-event); }
+  .ht-lane-label.event { color: var(--text-event); }
 
   .ht-scroll-area {
     flex: 1;
@@ -667,14 +626,14 @@
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    gap: 0.25rem;
+    gap: 0;
     border-radius: 6px;
     font-size: 0.9em;
     font-weight: 500;
     cursor: pointer;
     transition: transform 0.1s, box-shadow 0.1s;
     z-index: 1;
-    padding: 0.5rem;
+    padding: 0.4em 0.6em;
     text-align: left;
     overflow: hidden;
   }
@@ -712,10 +671,10 @@
   .ht-element-header {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
-    padding-bottom: 0.35rem;
+    gap: 0.35em;
+    padding-bottom: 0.15em;
     border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.25em;
   }
 
   .ht-symbol {
@@ -744,7 +703,8 @@
   }
 
   .ht-fields li {
-    padding: 0.1rem 0;
+    padding: 0;
+    line-height: 1.35;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -765,6 +725,7 @@
   }
 
   .ht-actor-desc {
+    line-height: 1.35;
     font-size: 0.8em;
     font-weight: 400;
     opacity: 0.95;
@@ -772,7 +733,6 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
   }
 
   .ht-actor-reads,
@@ -792,25 +752,22 @@
     z-index: 10;
   }
 
-  /* Detail Panel - Fullscreen when open */
   .ht-detail-panel {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    top: 0;
-    background: var(--bg-card);
-    border-top: 1px solid var(--border);
-    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
-    transform: translateY(100%);
-    transition: transform 0.25s ease-out;
+    flex-shrink: 0;
+    width: clamp(20rem, 34vw, 40rem);
     overflow-y: auto;
-    overflow-x: hidden;
-    z-index: 100;
+    z-index: 21;
+    background: var(--bg-card);
+    box-shadow: 0 0 1.5rem rgba(26, 29, 38, 0.12);
   }
 
-  .ht-detail-panel.open {
-    transform: translateY(0);
+  @media (max-width: 900px) {
+    .ht-detail-panel {
+      position: fixed;
+      inset: 0;
+      z-index: 110;
+      width: auto;
+    }
   }
 
   .ht-detail-header {
@@ -822,6 +779,7 @@
     background: var(--bg-secondary);
     position: sticky;
     top: 0;
+    z-index: 1;
   }
 
   .ht-detail-title {
@@ -837,10 +795,10 @@
     font-size: 1.1rem;
   }
 
-  .ht-detail-symbol.event { color: var(--color-event); }
-  .ht-detail-symbol.state { color: var(--color-state); }
-  .ht-detail-symbol.command { color: var(--color-command); }
-  .ht-detail-symbol.actor { color: var(--color-actor); }
+  .ht-detail-symbol.event { color: var(--text-event); }
+  .ht-detail-symbol.state { color: var(--text-state); }
+  .ht-detail-symbol.command { color: var(--text-command); }
+  .ht-detail-symbol.actor { color: var(--text-secondary); }
 
   .ht-detail-name {
     font-weight: 600;
@@ -896,47 +854,6 @@
     padding: 1rem 1.5rem;
     overflow-x: hidden;
     word-break: break-word;
-  }
-
-  .ht-detail-row {
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-    font-size: 0.85rem;
-    word-break: break-word;
-    max-width: 100%;
-  }
-
-  .ht-wrap {
-    word-break: break-word;
-    overflow-wrap: break-word;
-    max-width: calc(100% - 5rem);
-  }
-
-  .ht-detail-label {
-    color: var(--text-secondary);
-  }
-
-  .ht-detail-section {
-    margin-bottom: 0.75rem;
-  }
-
-  .ht-detail-section .ht-detail-label {
-    display: block;
-    margin-bottom: 0.25rem;
-  }
-
-  .ht-detail-content .event { color: var(--color-event); }
-  .ht-detail-content .state { color: var(--color-state); }
-  .ht-detail-content .command { color: var(--color-command); }
-
-  .ht-wireframes {
-    margin-top: 0.75rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
   }
 
   .ht-wireframe-indicator {

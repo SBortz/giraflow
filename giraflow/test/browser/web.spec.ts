@@ -19,6 +19,7 @@ test('begins with the smallest example, and says what the symbols mean', async (
 test('elements without an example do not stop the views', async ({ page }) => {
   await write(page, text(order));
   await tab(page, 'Slices & Scenarios');
+  await page.locator('.slice-list').getByRole('button', { name: 'ShipOrder' }).click();
   await expect(page.getByRole('heading', { name: 'ShipOrder' })).toBeVisible();
   await tab(page, 'Info');
   await expect(page.getByRole('heading', { name: 'Order', exact: true })).toBeVisible();
@@ -49,6 +50,7 @@ test('a model that a view cannot show only stops this view, until it is right ag
   await tab(page, 'Editor');
   await write(page, text(order));
   await tab(page, 'Slices & Scenarios');
+  await page.locator('.slice-list').getByRole('button', { name: 'ShipOrder' }).click();
   await expect(page.getByRole('heading', { name: 'ShipOrder' })).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -106,10 +106,16 @@ test('goes on after the connection was lost', async ({ page, open }) => {
 test('an empty folder says what to do, and New creates a model', async ({ page, open }) => {
   const { read } = await open({});
   await expect(page.getByText('No model here yet')).toBeVisible();
-  page.once('dialog', dialog => dialog.accept('Küche'));
   await page.getByRole('button', { name: 'New' }).click();
+  await page.keyboard.type('Küche');
+  await page.keyboard.press('Enter');
   await expect(page.getByText('DoSomething').first()).toBeVisible();
   expect(JSON.parse(read('küche.giraflow.json')).name).toBe('Küche');
+
+  await page.getByRole('button', { name: 'New' }).click();
+  await page.getByLabel('Name').fill('Küche');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('already exists');
 });
 
 test('wireframes: unsaved text stays, and scripts in them cannot reach the model', async ({ page, open }) => {

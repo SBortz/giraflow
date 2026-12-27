@@ -33,7 +33,8 @@ test('horizontal: elements with the same tick stand side by side, and lanes keep
     const box = (await page.locator(selector).first().boundingBox())!;
     return Math.round(box.y + box.height / 2);
   };
-  await area.evaluate(el => (el.scrollTop = 400));
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await area.evaluate(el => (el.scrollTop = 250));
   expect(await middle('.ht-lane-label.center')).toBe(await middle('.ht-element.state'));
   expect((await page.locator('.ht-lane-label').first().boundingBox())!.x).toBe(0);
 });
@@ -77,10 +78,65 @@ test('slices: scenarios without steps, several events, and many events before a 
   await expect(scenario('Only the start')).toContainText('"count": 0');
   await expect(scenario('Timeline Scenario').first().getByText('● Added')).toHaveCount(6);
 
+  await page.locator('.slice-list').getByRole('button', { name: 'Add' }).click();
   const command = scenario('▶ Add');
   await expect(command).toContainText('6 events before');
   await expect(command).toContainText('Added ×6');
   await expect(command.getByText('● Added')).toHaveCount(0);
   await command.getByText('6 events before').click();
   await expect(command.getByText('● Added')).toHaveCount(6);
+});
+
+test('references lead to the element, and arrow keys to the next one', async ({ page, open }) => {
+  await open({ [FILE]: text(board) });
+  await page.getByTitle(/^Horizontal/).click();
+  await page.getByTitle('Cook @80').click();
+  const panel = page.locator('.ht-detail-panel');
+  await panel.getByRole('button', { name: 'AssemblyBoard' }).click();
+  await expect(panel).toContainText('AssemblyBoard @70');
+  await page.keyboard.press('ArrowRight');
+  await expect(panel).toContainText('OrderBoard @70');
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+
+  await page.getByTitle(/^Vertical/).click();
+  const active = page.locator('.tl-master-item.active');
+  await page.locator('.tl-master-item', { hasText: 'GrillBoard' }).click();
+  await page.keyboard.press('ArrowDown');
+  await expect(active).toContainText('AssemblyBoard');
+  await page.locator('#tick-70-2').getByRole('button', { name: 'Event1', exact: true }).click();
+  await expect(active).toContainText('Event1');
+});
+
+test('Fit shows all lanes', async ({ page, open }) => {
+  await open({ [FILE]: text(board) });
+  await page.getByTitle(/^Horizontal/).click();
+  await page.getByRole('button', { name: 'Fit' }).click();
+  const area = page.locator('.ht-scroll-area');
+  await expect.poll(() => area.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+});
+
+test('nothing is cut off on a phone', async ({ page, open }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open({ [FILE]: text(board) });
+  for (const name of ['Timeline', 'Slices & Scenarios', 'Info', 'Editor', 'How-To']) {
+    await tab(page, name);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), name).toBe(390);
+  }
+});
+
+test('text can be read: at least 4.5 to 1 on white', async ({ page, open }) => {
+  await open({ [FILE]: text(board) });
+  const contrasts = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    return ['event', 'state', 'command', 'success', 'error', 'warning', 'link', 'secondary'].map(name => {
+      const hex = style.getPropertyValue(`--text-${name}`).trim();
+      const [r, g, b] = [1, 3, 5].map(i => {
+        const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+    });
+  });
+  expect(Math.min(...contrasts)).toBeGreaterThan(4.5);
 });

@@ -19,8 +19,8 @@
     color: var(--text-secondary);
   }
 
-  .actor { color: var(--color-actor); }
-  .command { color: var(--color-command); }
-  .event { color: var(--color-event); }
-  .state { color: var(--color-state); }
+  .actor { color: var(--text-secondary); }
+  .command { color: var(--text-command); }
+  .event { color: var(--text-event); }
+  .state { color: var(--text-state); }
 </style>

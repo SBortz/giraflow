@@ -264,7 +264,7 @@
   }
 
   .command-column .command {
-    color: var(--color-command);
+    color: var(--text-command);
     font-weight: 500;
   }
 
@@ -276,7 +276,7 @@
   }
 
   .events-column .event {
-    color: var(--color-event);
+    color: var(--text-event);
     font-weight: 500;
   }
 
@@ -293,7 +293,7 @@
   }
 
   .error {
-    color: var(--color-error);
+    color: var(--text-error);
     font-weight: 500;
   }
 
@@ -328,15 +328,15 @@
   }
 
   .box-title.event {
-    color: var(--color-event);
+    color: var(--text-event);
   }
 
   .box-title.command {
-    color: var(--color-command);
+    color: var(--text-command);
   }
 
   .box-title.state {
-    color: var(--color-state);
+    color: var(--text-state);
   }
 
   .box-title.initial {

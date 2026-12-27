@@ -428,20 +428,6 @@ class ModelStore {
     });
   }
 
-  navigateToSlice(sliceKey: string) {
-    // Use pushState for browser history support
-    const newHash = `slice/${sliceKey}`;
-    history.pushState({ view: 'slice', sliceKey }, '', `#${newHash}`);
-
-    this.view = 'slice';
-    requestAnimationFrame(() => {
-      const el = document.getElementById(`slice-${sliceKey}`);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
-  }
-
   handleHashChange() {
     const hash = window.location.hash.slice(1);
 
@@ -474,14 +460,6 @@ class ModelStore {
       }
     } else if (viewPart === 'slice') {
       this.view = 'slice';
-      if (targetPart) {
-        requestAnimationFrame(() => {
-          const el = document.getElementById(`slice-${targetPart}`);
-          if (el) {
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-        });
-      }
     } else if (viewPart === 'table') {
       this.view = 'table';
     } else if (viewPart === 'editor') {
