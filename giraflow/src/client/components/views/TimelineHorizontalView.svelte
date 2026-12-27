@@ -1,24 +1,35 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
-  import { modelStore } from "../../stores/model.svelte";
+  import { onMount, type Snippet } from 'svelte';
   import { isActor } from "../../lib/types";
   import type { TimelineElement } from "../../lib/types";
-  import { buildTimelineViewModel, type TimelineItem } from "../../lib/models";
+  import type { Connection, TimelineItem, TimelineViewModel } from "../../lib/models";
   import ElementDetails from "../shared/ElementDetails.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
 
   // Props
+  interface Props {
+    /** What is shown */
+    viewModel: TimelineViewModel;
+    allItems: TimelineItem[];
+    connections: Connection[];
+    /** Shows an item, also if it is filtered out until then */
+    goTo: (item: TimelineItem, show: () => void) => void;
+    controls: Snippet;
+    activeTick: number | null;
+    zoomLevel: number;
+    wheelMode: 'zoom' | 'scroll';
+  }
+
   let {
-    activeTick = $bindable<number | null>(null),
-    orientation = $bindable<'vertical' | 'horizontal'>('horizontal'),
-    zoomLevel = $bindable(1),
-    wheelMode = $bindable<'zoom' | 'scroll'>('zoom')
-  }: {
-    activeTick?: number | null,
-    orientation?: 'vertical' | 'horizontal',
-    zoomLevel?: number,
-    wheelMode?: 'zoom' | 'scroll'
-  } = $props();
+    viewModel,
+    allItems,
+    connections,
+    goTo,
+    controls,
+    activeTick = $bindable(),
+    zoomLevel = $bindable(),
+    wheelMode = $bindable(),
+  }: Props = $props();
 
   const symbols: Record<string, string> = {
     event: "●",
@@ -32,7 +43,6 @@
   const ZOOM_MAX = 2.0;
   const ZOOM_STEP = 0.1;
 
-  let viewModel = $derived(buildTimelineViewModel(modelStore.model));
   let timelineItems = $derived(viewModel.items);
   let laneConfig = $derived(viewModel.laneConfig);
 
@@ -184,6 +194,36 @@
     }
   }
 
+  /** Lines between the cards of what is selected and what it is connected with */
+  let lines = $derived.by(() => {
+    if (!selectedElement || !selected) return [];
+    const places = new Map(
+      tickColumns.flatMap(({ start, items }) =>
+        items.map(({ id, place, position, laneIndex }) => [
+          id,
+          { x: (start + place + 0.5) * TICK_WIDTH, y: getLaneY(position, laneIndex) },
+        ])
+      )
+    );
+    return connections
+      .filter(({ from, to }) => from === selected!.id || to === selected!.id)
+      .flatMap(({ from, to, type }) => {
+        const [a, b] = [places.get(from), places.get(to)];
+        return a && b ? [{ key: `${from} ${to}`, type, path: lineBetween(a, b) }] : [];
+      });
+  });
+
+  /** From the right side of a card to the left side of the other, or straight up and down in the same column */
+  function lineBetween(a: { x: number; y: number }, b: { x: number; y: number }): string {
+    if (b.x - a.x < BOX_WIDTH) {
+      const side = Math.sign(b.y - a.y) || 1;
+      return `M${a.x},${a.y + (side * BOX_HEIGHT) / 2} L${b.x},${b.y - (side * BOX_HEIGHT) / 2 - side * 6}`;
+    }
+    const [x1, x2] = [a.x + BOX_WIDTH / 2, b.x - BOX_WIDTH / 2 - 6];
+    const bend = Math.max(TICK_WIDTH / 3, Math.min((x2 - x1) / 2, TICK_WIDTH));
+    return `M${x1},${a.y} C${x1 + bend},${a.y} ${x2 - bend},${b.y} ${x2},${b.y}`;
+  }
+
   // Total height
   let totalHeight = $derived(
     LANES_TOP + (laneConfig.actorRoles.length + 1 + laneConfig.eventSystems.length) * LANE_HEIGHT
@@ -289,9 +329,11 @@
     zoomTo(Math.floor(Math.min(1, height, width >= 0.6 ? width : 1) * 100) / 100);
   }
 
-  function goTo({ id, element }: TimelineItem) {
-    selectElement(id, element);
-    scrollToTick(element.tick, true);
+  function select(item: TimelineItem) {
+    goTo(item, () => {
+      selectElement(item.id, item.element);
+      scrollToTick(item.element.tick, true);
+    });
   }
 
   function closeDetails() {
@@ -305,14 +347,14 @@
     if (!step) return;
     e.preventDefault();
     const next = timelineItems[timelineItems.findIndex(i => i.element === selectedElement) + step];
-    if (next) goTo(next);
+    if (next) select(next);
   }
 </script>
 
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="horizontal-timeline">
-  <TimelineHeader count={timelineItems.length} countLabel="elements">
+  <TimelineHeader count={timelineItems.length} totalCount={allItems.length} countLabel="elements">
     <div class="toggle-group">
       <button class="ctrl-btn" onclick={() => zoomTo(zoomLevel - ZOOM_STEP)} title="Smaller" disabled={zoomLevel <= ZOOM_MIN}>−</button>
       <button class="ctrl-btn zoom-level" onclick={() => zoomTo(1)} title="Back to 100%">{Math.round(zoomLevel * 100)}%</button>
@@ -335,28 +377,7 @@
         </svg>
       {/if}
     </button>
-    <div class="toggle-group">
-      <button
-        class="ctrl-btn"
-        class:active={orientation === 'vertical'}
-        onclick={() => orientation = 'vertical'}
-        title="Vertical (time runs down)"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 4v16M8 16l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-      <button
-        class="ctrl-btn"
-        class:active={orientation === 'horizontal'}
-        onclick={() => orientation = 'horizontal'}
-        title="Horizontal (time runs right)"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 12h16M16 8l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-    </div>
+    {@render controls()}
   </TimelineHeader>
 
   <div class="ht-container">
@@ -399,7 +420,20 @@
             <div class="ht-lane-bg event" style="top: {LANES_TOP + (laneConfig.actorRoles.length + 1 + i) * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
           {/each}
 
-          <!-- Tick columns - click updates route but doesn't open panel -->
+          <svg class="ht-lines" width={placeCount * TICK_WIDTH + 50} height={totalHeight} aria-hidden="true">
+          <defs>
+            {#each ['event', 'state', 'command', 'actor'] as type}
+              <marker id="arrow-{type}" class={type} viewBox="0 0 8 8" refX="2" refY="4" markerWidth="4" markerHeight="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 z" />
+              </marker>
+            {/each}
+          </defs>
+          {#each lines as { key, type, path } (key)}
+            <path d={path} class={type} marker-end="url(#arrow-{type})" />
+          {/each}
+        </svg>
+
+        <!-- Tick columns - click updates route but doesn't open panel -->
           {#each tickColumns as { tick, start, width, items } (tick)}
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -481,7 +515,7 @@
           </div>
         </div>
         <div class="ht-detail-content">
-          <ElementDetails element={selectedElement} items={timelineItems} onGo={goTo} />
+          <ElementDetails element={selectedElement} items={allItems} onGo={select} />
         </div>
       </aside>
     {/if}
@@ -594,6 +628,34 @@
   .ht-lane-bg.actor { background: rgba(107, 114, 128, 0.05); }
   .ht-lane-bg.center { background: rgba(107, 114, 128, 0.1); }
   .ht-lane-bg.event { background: rgba(249, 115, 22, 0.05); }
+
+  /* Under the cards, so that they can still be read where a line passes */
+  .ht-lines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .ht-lines > path {
+    fill: none;
+    stroke-width: 2.5;
+  }
+
+  .ht-lines .event { stroke: var(--text-event); }
+  .ht-lines .state { stroke: var(--text-state); }
+  .ht-lines .command { stroke: var(--text-command); }
+  .ht-lines .actor { stroke: var(--text-secondary); }
+
+  .ht-lines marker {
+    stroke: none !important;
+  }
+
+  .ht-lines marker.event { fill: var(--text-event); }
+  .ht-lines marker.state { fill: var(--text-state); }
+  .ht-lines marker.command { fill: var(--text-command); }
+  .ht-lines marker.actor { fill: var(--text-secondary); }
 
   .ht-tick-column {
     position: absolute;

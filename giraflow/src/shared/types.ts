@@ -130,6 +130,9 @@ export function givenEvents({ given }: ScenarioStep): EventReference[] {
   return given ? [given] : [];
 }
 
+/** How the timeline is drawn */
+export type Orientation = 'vertical' | 'horizontal';
+
 // Type guards
 export function isEvent(el: TimelineElement): el is Event {
   return el.type === 'event';

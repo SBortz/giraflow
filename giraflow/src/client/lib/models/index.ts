@@ -11,5 +11,6 @@
 
 export * from './timeline-model';
 export * from './table-model';
+export * from './connections';
 export * from './slice-model';
 export * from './slice-json-export';

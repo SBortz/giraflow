@@ -1,0 +1,129 @@
+/**
+ * Which place in the timeline leads to which
+ *
+ * The file refers to names, and a name can be in many places. What is meant is always the nearest one in time: an actor
+ * sees the view as it was last shown, and a view shows what has happened since it was shown before.
+ */
+
+import type { TimelineElement } from '../types';
+import type { TimelineItem } from './timeline-model';
+
+export interface Connection {
+  /** Ids of timeline items */
+  from: string;
+  to: string;
+  /** What it starts from. It says what the connection means */
+  type: TimelineElement['type'];
+}
+
+/** @param items Sorted by tick, as buildTimelineViewModel() returns them */
+export function buildConnections(items: TimelineItem[]): Connection[] {
+  const places = new Map<string, TimelineItem[]>();
+  for (const item of items) {
+    const key = `${item.element.type} ${item.element.name}`;
+    const known = places.get(key);
+    if (known) known.push(item);
+    else places.set(key, [item]);
+  }
+  const find = (type: string, name: string) => places.get(`${type} ${name}`) ?? [];
+  const commands = new Map(
+    items
+      .filter(i => i.element.type === 'command')
+      .map(i => [`${i.element.name}-${i.element.tick}`, i])
+  );
+
+  const connections: Connection[] = [];
+  const connect = (from: TimelineItem | undefined, to: TimelineItem | undefined) => {
+    if (from && to) connections.push({ from: from.id, to: to.id, type: from.element.type });
+  };
+  for (const item of items) {
+    const { element } = item;
+    if (element.type === 'event' && element.producedBy) {
+      connect(commands.get(element.producedBy), item);
+    } else if (element.type === 'state') {
+      const shownBefore = find('state', element.name).filter(i => i.element.tick < element.tick).at(-1);
+      const since = shownBefore?.element.tick ?? -Infinity;
+      for (const name of new Set(element.sourcedFrom)) {
+        find('event', name)
+          .filter(e => e.element.tick >= since && e.element.tick < element.tick)
+          .forEach(event => connect(event, item));
+      }
+    } else if (element.type === 'actor') {
+      for (const name of element.readsView) {
+        connect(find('state', name).filter(i => i.element.tick <= element.tick).at(-1), item);
+      }
+      if (element.sendsCommand) {
+        connect(item, find('command', element.sendsCommand).find(i => i.element.tick >= element.tick));
+      }
+    }
+  }
+  return connections;
+}
+
+/** Everything that led to an item, and everything it leads to, without the item itself */
+export function buildPath(connections: Connection[], id: string): { before: Set<string>; after: Set<string> } {
+  const follow = (start: 'from' | 'to', end: 'from' | 'to') => {
+    const next = new Map<string, string[]>();
+    for (const c of connections) next.set(c[start], [...(next.get(c[start]) ?? []), c[end]]);
+    const found = new Set<string>();
+    const open = [id];
+    while (open.length > 0) {
+      for (const other of next.get(open.pop()!) ?? []) {
+        if (other === id || found.has(other)) continue;
+        found.add(other);
+        open.push(other);
+      }
+    }
+    return found;
+  };
+  return { before: follow('to', 'from'), after: follow('from', 'to') };
+}
+
+/** What can be chosen in the filter */
+export interface Part {
+  kind: 'role' | 'actor' | 'system';
+  name: string;
+}
+
+export const partKey = ({ kind, name }: Part) => `${kind} ${name}`;
+
+/** Roles and systems. Actors without a role stand for themselves */
+export function findParts(items: TimelineItem[]): Part[] {
+  const parts = new Map<string, Part>();
+  for (const { element } of items) {
+    let part: Part | undefined;
+    if (element.type === 'actor') {
+      part = element.role ? { kind: 'role', name: element.role } : { kind: 'actor', name: element.name };
+    } else if (element.type === 'event' && element.system) part = { kind: 'system', name: element.system };
+    if (part) parts.set(partKey(part), part);
+  }
+  return [...parts.values()];
+}
+
+/**
+ * The part that somebody has in the flow: what they see, what they do, and what comes of it. For a system: its events,
+ * what leads to them, and the views that show them.
+ */
+export function filterItems(items: TimelineItem[], connections: Connection[], chosen: ReadonlySet<string>): TimelineItem[] {
+  if (chosen.size === 0) return items;
+  const shown = new Set<string>();
+  const byId = new Map(items.map(i => [i.id, i]));
+  for (const { id, element } of items) {
+    const isChosen =
+      element.type === 'actor'
+        ? chosen.has(element.role ? `role ${element.role}` : `actor ${element.name}`)
+        : element.type === 'event' && !!element.system && chosen.has(`system ${element.system}`);
+    if (!isChosen) continue;
+    shown.add(id);
+    for (const { from, to } of connections) {
+      if (to === id) shown.add(from);
+      if (from !== id) continue;
+      shown.add(to);
+      // What comes of the command of an actor
+      if (byId.get(to)?.element.type === 'command') {
+        connections.filter(c => c.from === to).forEach(c => shown.add(c.to));
+      }
+    }
+  }
+  return items.filter(i => shown.has(i.id));
+}

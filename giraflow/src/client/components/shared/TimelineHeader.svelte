@@ -135,10 +135,12 @@
       gap: 0.5rem;
     }
 
-    .timeline-header h2 {
-      font-size: 1rem;
+    .header-controls {
+      flex-wrap: wrap;
     }
 
+    /* The tab says it already */
+    .timeline-header h2,
     .header-count,
     .timeline-header :global(.mobile-hide) {
       display: none;

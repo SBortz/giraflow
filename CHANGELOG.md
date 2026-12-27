@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **Lines in the horizontal timeline** show what the selected card is connected with.
+
+### Fixed
+
+- **The filter** left the commands and views of a hidden role behind, did nothing in the horizontal timeline, and was forgotten with every change of the tab. Now you choose roles, actors or systems and see their whole part: what they see, what they do, and what comes of it. It works in both timelines and stays until another model is opened.
+
 ## [0.5.0] - 2026-12-27
 
 ### Added

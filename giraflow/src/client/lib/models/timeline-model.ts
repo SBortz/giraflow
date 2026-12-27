@@ -45,7 +45,7 @@ export interface TimelineViewModel {
  * Build the lane configuration from the model.
  * Extracts unique systems from events and roles from actors.
  */
-export function buildLaneConfig(model: GiraflowModel | null): LaneConfig {
+export function buildLaneConfig(model: Pick<GiraflowModel, 'timeline'> | null): LaneConfig {
   const laneWidth = 24;
 
   if (!model) {
@@ -182,6 +182,16 @@ export function buildTimelineViewModel(model: GiraflowModel | null): TimelineVie
 
   return {
     items,
+    count: items.length,
+    laneConfig,
+  };
+}
+
+/** Some of the items, in only the lanes they need */
+export function arrangeItems(items: TimelineItem[]): TimelineViewModel {
+  const laneConfig = buildLaneConfig({ timeline: items.map((i) => i.element) });
+  return {
+    items: items.map((i) => ({ ...i, laneIndex: getElementLaneIndex(i.element, laneConfig) })),
     count: items.length,
     laneConfig,
   };
