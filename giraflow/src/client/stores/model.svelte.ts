@@ -75,6 +75,8 @@ class ModelStore {
 
   /** What the timeline is limited to (see findParts). Empty for everything */
   timelineFilter = $state.raw<ReadonlySet<string>>(new Set());
+  /** One item of the timeline that is shown alone, with what explains it (see focusOn) */
+  focusId = $state<string | null>(null);
 
   /** The text in the editor. All views show it, saved or not */
   rawJson = $state('');
@@ -145,6 +147,7 @@ class ModelStore {
     if (this.model) history.replaceState(null, '', `#${this.view}`);
     this.places.clear();
     this.timelineFilter = new Set();
+    this.focusId = null;
     this.model = null;
     this.slices = null;
     this.error = null;

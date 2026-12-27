@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Connection, TimelineItem } from '../../lib/models';
   import type { TimelineElement } from '../../lib/types';
+  import { modelStore } from '../../stores/model.svelte';
   import ElementDetails from './ElementDetails.svelte';
 
   interface Props {
@@ -13,6 +14,16 @@
   }
 
   let { element, items, connections, onGo, onClose }: Props = $props();
+
+  let id = $derived(items.find(i => i.element === element)?.id ?? null);
+
+  /** What the button leads to, in words */
+  const alone = {
+    state: 'Only what made this view, and who sees it',
+    command: 'Only who sends this, and what comes of it',
+    event: 'Only where this comes from, and which views show it',
+    actor: 'Only what they see and do here',
+  };
 
   const symbols = { event: '●', state: '◆', command: '▶', actor: '○' };
 </script>
@@ -30,11 +41,33 @@
     </div>
   </div>
   <div class="ht-detail-content">
+    {#if modelStore.focusId !== id}
+      <button class="alone" onclick={() => (modelStore.focusId = id)}>{alone[element.type]}</button>
+    {/if}
     <ElementDetails element={element} {items} {connections} {onGo} />
   </div>
 </aside>
 
 <style>
+  .alone {
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 0.375rem;
+    background: var(--bg-secondary);
+    color: var(--text-command);
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .alone:hover {
+    border-color: var(--text-command);
+  }
+
   .ht-detail-panel {
     flex-shrink: 0;
     width: clamp(20rem, 34vw, 40rem);

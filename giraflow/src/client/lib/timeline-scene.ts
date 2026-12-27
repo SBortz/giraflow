@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { getCardLines } from './card-text';
+import { getCardLines, getDetailLines } from './card-text';
 import {
   buildColumns,
   type Connection,
@@ -23,13 +23,16 @@ import { type Device, DEVICES } from './wireframes';
 
 type Type = TimelineElement['type'];
 
-const CARD = { width: 3.1, height: 1.5, depth: 0.1 };
+type CardSize = { width: number; height: number; depth: number; lines: number };
+const CARD: CardSize = { width: 3.1, height: 1.5, depth: 0.1, lines: 3 };
+/** If only a few are shown, there is room for everything that is in them */
+const LARGE_CARD: CardSize = { ...CARD, height: 2.75, lines: 8 };
 /** Wide enough between the cards for lines to swing up and down */
 const PLACE = 4.7;
 /** The length of the arrows */
 const TIP = 0.26;
-/** From one lane to the next, with room for lines between the cards */
-const LANE_HEIGHT = 2.6;
+/** Between two lanes, for the lines */
+const BETWEEN_LANES = 1.1;
 /** Of the floor that the cards of a lane stand on */
 const LANE_DEPTH = 2;
 /** Of the devices, in units of the scene. The height of the screen, and what is around it */
@@ -49,6 +52,8 @@ const pixelsPerUnit = (cards: number) => (cards > 400 ? 60 : cards > 150 ? 100 :
 interface Card {
   item: TimelineItem;
   mesh: THREE.Mesh;
+  /** Where it belongs. It may still be on the way there */
+  place: THREE.Vector3;
   materials: THREE.MeshBasicMaterial[];
 }
 interface Line {
@@ -94,6 +99,7 @@ export class TimelineScene {
   /** Of the lowest lane. The highest is at 0 */
   private bottom = 0;
   /** With the devices */
+  private card = CARD;
   private top = CARD.height / 2;
   private highlighted: { id: string | null; path: Path } = { id: null, path: { before: new Set(), after: new Set() } };
   /** Of all fingers that are on the screen */
@@ -102,9 +108,15 @@ export class TimelineScene {
   private lineColors: Record<Type, string>;
   private flight: { from: THREE.Vector3[]; to: THREE.Vector3[]; start: number } | null = null;
   private pulses: { mesh: THREE.Mesh; line: Line; offset: number }[] = [];
+  private gliding: { mesh: THREE.Mesh; from: THREE.Vector3; to: THREE.Vector3 }[] = [];
+  private glideStart = 0;
   private frame = 0;
   private redraw: ReturnType<typeof setTimeout> | undefined;
   private readonly isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  private get laneHeight(): number {
+    return this.card.height + BETWEEN_LANES;
+  }
 
   /** @param onSelect With null if the click was next to all cards */
   constructor(
@@ -182,15 +194,20 @@ export class TimelineScene {
     this.resize();
   }
 
-  /** Call again when the model has changed. The camera stays where it is */
-  show({ items, laneConfig }: TimelineViewModel, connections: Connection[]): void {
+  /**
+   * Call again when the model has changed. The camera stays where it is, and cards that were there before glide to their
+   * new places.
+   */
+  show({ items, laneConfig }: TimelineViewModel, connections: Connection[], isLarge: boolean): void {
+    const before = new Map([...this.cards].map(([id, { mesh }]) => [id, mesh.position.clone()]));
     this.clear();
+    this.card = isLarge ? LARGE_CARD : CARD;
     const { eventSystems, actorRoles } = laneConfig;
     const positions = new Map<string, THREE.Vector3>();
     const columns = buildColumns(items);
     for (const { start, items: column } of columns) {
       for (const item of column) {
-        const y = -laneRow(item, laneConfig) * LANE_HEIGHT;
+        const y = -laneRow(item, laneConfig) * this.laneHeight;
         const position = new THREE.Vector3((start + item.place) * PLACE, y, 0);
         positions.set(item.id, position);
         this.addCard(item, position, pixelsPerUnit(items.length));
@@ -199,14 +216,27 @@ export class TimelineScene {
     const last = columns.at(-1);
     this.length = last ? (last.start + last.width - 1) * PLACE : 0;
 
-    this.bottom = -(actorRoles.length + eventSystems.length) * LANE_HEIGHT;
+    this.bottom = -(actorRoles.length + eventSystems.length) * this.laneHeight;
     actorRoles.forEach((role, i) => this.addLane(role || 'Actors', 'actor', i));
     this.addLane('Commands and views', 'command', actorRoles.length);
     eventSystems.forEach((system, i) => this.addLane(system || 'Events', 'event', actorRoles.length + 1 + i));
     this.connections = connections;
     this.addLines();
     this.scene.add(this.world);
+    this.glide(before);
     this.requestRender();
+  }
+
+  private glide(before: Map<string, THREE.Vector3>): void {
+    this.gliding = [];
+    if (this.isCalm) return;
+    for (const [id, { mesh }] of this.cards) {
+      const from = before.get(id);
+      if (from && from.distanceTo(mesh.position) > 0.01) {
+        this.gliding.push({ mesh, from, to: mesh.position.clone() });
+      }
+    }
+    this.glideStart = performance.now();
   }
 
   /** What the actors see, on devices above their cards. If somebody sees several, they stand behind each other */
@@ -216,10 +246,10 @@ export class TimelineScene {
     this.devices = new THREE.Group();
     this.pageScene.clear();
     this.screens = [];
-    this.top = CARD.height / 2;
+    this.top = this.card.height / 2;
     const perActor = new Map<string, number>();
     for (const screen of screens) {
-      const card = this.cards.get(screen.id)?.mesh.position;
+      const card = this.cards.get(screen.id)?.place;
       if (!card) continue;
       const nth = perActor.get(screen.id) ?? 0;
       perActor.set(screen.id, nth + 1);
@@ -283,13 +313,13 @@ export class TimelineScene {
       add(new THREE.BoxGeometry(1.5, 0.06, 0.8), material, 0, -screen / 2 - edge - foot, 0);
     }
 
-    const floor = CARD.height / 2 + ABOVE;
+    const floor = this.card.height / 2 + ABOVE;
     body.position.set(card.x + nth * 0.7, floor + foot + edge + screen / 2 + nth * 0.35, -nth * 1.2);
     this.devices.add(body);
 
     if (nth === 0) {
       // Which card it belongs to, also if that is in a lower lane
-      const from = card.y + CARD.height / 2;
+      const from = card.y + this.card.height / 2;
       const stem = new THREE.Mesh(new THREE.BoxGeometry(0.03, floor - from, 0.01), side);
       stem.position.set(card.x, (floor + from) / 2, -CARD.depth);
       this.devices.add(stem);
@@ -340,9 +370,9 @@ export class TimelineScene {
 
   /** Brings a card to the middle. Turns nobody around who has turned the view */
   flyTo(id: string): void {
-    const card = this.cards.get(id)?.mesh;
+    const card = this.cards.get(id);
     if (!card) return;
-    const box = new THREE.Box3().setFromObject(card);
+    const box = new THREE.Box3().setFromCenterAndSize(card.place, new THREE.Vector3(this.card.width, this.card.height, 0));
     for (const screen of this.screens) if (screen.id === id) box.union(screen.box);
     const target = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3()).multiplyScalar(1.25);
@@ -387,7 +417,7 @@ export class TimelineScene {
   private frameOf(from: number, to: number) {
     const [xs, ys, zs] = [
       [from - CARD.width / 2, to + CARD.width / 2],
-      [this.bottom - CARD.height / 2, this.top],
+      [this.bottom - this.card.height / 2, this.top],
       [-LANE_DEPTH / 2, LANE_DEPTH / 2],
     ];
     const corners = xs.flatMap(x => ys.flatMap(y => zs.map(z => new THREE.Vector3(x, y, z))));
@@ -446,7 +476,7 @@ export class TimelineScene {
   private stayNear(): void {
     const { target } = this.controls;
     const inside = target.clone().clamp(
-      new THREE.Vector3(-CARD.width, this.bottom - CARD.height, -LANE_DEPTH),
+      new THREE.Vector3(-CARD.width, this.bottom - this.card.height, -LANE_DEPTH),
       new THREE.Vector3(this.length + CARD.width, this.top, LANE_DEPTH)
     );
     this.camera.position.add(inside).sub(target);
@@ -469,6 +499,15 @@ export class TimelineScene {
       if (t === 1) this.flight = null;
       this.controls.update();
     }
+    if (this.gliding.length > 0) {
+      const t = Math.min(1, (now - this.glideStart) / 700);
+      const eased = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+      for (const { mesh, from, to } of this.gliding) mesh.position.lerpVectors(from, to, eased);
+      if (t === 1) this.gliding = [];
+    }
+    // Lines and devices belong to the new places
+    this.lineGroup.visible = this.devices.visible = this.pageScene.visible = this.gliding.length === 0;
+    this.pages.domElement.style.visibility = this.gliding.length === 0 ? 'visible' : 'hidden';
     for (const { mesh, line, offset } of this.pulses) {
       mesh.position.copy(line.curve.getPointAt((now / 1800 + offset) % 1));
     }
@@ -482,7 +521,7 @@ export class TimelineScene {
     this.camera.updateProjectionMatrix();
     this.renderer.render(this.scene, this.camera);
     this.pages.render(this.pageScene, this.camera);
-    if (this.flight || (this.pulses.length > 0 && !document.hidden)) this.requestRender();
+    if (this.flight || this.gliding.length > 0 || (this.pulses.length > 0 && !document.hidden)) this.requestRender();
   }
 
   private visibleWidth(): number {
@@ -523,7 +562,7 @@ export class TimelineScene {
 
   private addCard(item: TimelineItem, position: THREE.Vector3, resolution: number): void {
     const { element } = item;
-    const texture = this.draw(CARD.width, CARD.height, resolution, (context, width, height) => {
+    const texture = this.draw(CARD.width, this.card.height, resolution, (context, width, height) => {
       const isDark = element.type === 'actor';
       context.fillStyle = this.colors[element.type];
       context.fillRect(0, 0, width, height);
@@ -535,7 +574,8 @@ export class TimelineScene {
       context.fillRect(pad, 45, width - 2 * pad, 1.5);
       context.globalAlpha = 0.9;
       context.font = `400 19px ${FONT}`;
-      getCardLines(element).forEach((line, i) =>
+      const lines = this.card === CARD ? getCardLines(element) : getDetailLines(element, this.card.lines);
+      lines.forEach((line, i) =>
         context.fillText(fit(context, line, width - 2 * pad), pad, 70 + i * 25)
       );
       context.globalAlpha = 0.6;
@@ -548,18 +588,18 @@ export class TimelineScene {
       color: new THREE.Color(this.colors[element.type]).multiplyScalar(0.62),
       transparent: true,
     });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(CARD.width, CARD.height, CARD.depth), [
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(CARD.width, this.card.height, CARD.depth), [
       side, side, side, side, front, side,
     ]);
     mesh.position.copy(position);
     mesh.userData.id = item.id;
     this.world.add(mesh);
-    this.cards.set(item.id, { item, mesh, materials: [front, side] });
+    this.cards.set(item.id, { item, mesh, place: position, materials: [front, side] });
   }
 
   /** The floor under a lane, with its name */
   private addLane(name: string, type: Type, row: number): void {
-    const floorY = -row * LANE_HEIGHT - CARD.height / 2;
+    const floorY = -row * this.laneHeight - this.card.height / 2;
     const width = this.length + CARD.width * 2.5;
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(width, LANE_DEPTH),
@@ -601,7 +641,7 @@ export class TimelineScene {
     this.lineGroup = new THREE.Group();
     this.lines = [];
     const known = this.connections.filter(c => this.cards.has(c.from) && this.cards.has(c.to));
-    const placeOf = (id: string) => this.cards.get(id)!.mesh.position;
+    const placeOf = (id: string) => this.cards.get(id)!.place;
     const screenOf = (id: string) => this.screens.find(s => s.id === id);
     const ways = known.map(({ from, to }): Way => {
       // What somebody sees leads to the screen, and what they do starts at the button
@@ -613,10 +653,10 @@ export class TimelineScene {
         end: screenOf(to)?.entrance,
       };
     });
-    const clearance = (LANE_HEIGHT - CARD.height) / 2 - 0.1;
+    const clearance = (this.laneHeight - this.card.height) / 2 - 0.1;
     // Along the border of the lane that a line leads to, on the side where it comes from
-    const border = ({ from, to }: Way) => to.y + (Math.sign(from.y - to.y) * LANE_HEIGHT) / 2;
-    const room = { ...CARD, gap: PLACE - CARD.width, spacing: 0.13, free: clearance };
+    const border = ({ from, to }: Way) => to.y + (Math.sign(from.y - to.y) * this.laneHeight) / 2;
+    const room = { ...this.card, gap: PLACE - CARD.width, spacing: 0.13, free: clearance };
     const routes = findRoutes(ways, border, room, TIP);
     // From a button in the colour that marks it
     known.forEach((connection, i) => this.addLine(connection, routes[i], ways[i].start ? 'command' : connection.type));

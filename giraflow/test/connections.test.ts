@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildConnections, buildPath, filterItems, findParts, partKey } from '../src/client/lib/models/connections.js';
+import { getDetailLines } from '../src/client/lib/card-text.js';
+import { buildConnections, buildPath, filterItems, findParts, focusOn, partKey } from '../src/client/lib/models/connections.js';
 import { buildTimelineViewModel } from '../src/client/lib/models/timeline-model.js';
 import { readModel } from '../src/shared/read-model.js';
 
@@ -57,4 +58,32 @@ describe('the filter', () => {
     expect(filter('Customer', 'Prices')).toEqual([1, 2, 3, 4, 9, 11]);
     expect(filter()).toHaveLength(items.length);
   });
+});
+
+describe('one place alone', () => {
+  const focus = (id: string) => {
+    const { items: shown, connections: lines } = focusOn(id, items, connections)!;
+    return { shown: ticks(shown.map(i => i.id)), lines: lines.map(({ from, to }) => [...ticks([from]), ...ticks([to])]) };
+  };
+
+  it('a view has every event since the beginning, not only the new ones', () => {
+    expect(focus('tick-10')).toEqual({ shown: [4, 8, 10], lines: [[4, 10], [8, 10]] });
+    expect(focus('tick-5')).toEqual({ shown: [4, 5, 6], lines: [[4, 5], [5, 6]] });
+  });
+
+  it('a command has who sends it and what comes of it, and the others what they are connected with', () => {
+    expect(focus('tick-3').shown).toEqual([2, 3, 4]);
+    expect(focus('tick-4').shown).toEqual([2, 3, 4, 5]);
+    expect(focus('tick-6').shown).toEqual([5, 6, 7, 8]);
+    expect(focusOn('tick-99', items, connections)).toBeNull();
+  });
+});
+
+it('cards with room show everything that is in the example', () => {
+  const example = { ready: 1, next: [{ order: 'A', table: 2 }, 'B'], none: [], by: { name: 'Kim' } };
+  const state = { type: 'state' as const, name: 'S', tick: 1, sourcedFrom: [], example };
+  expect(getDetailLines(state, 20)).toEqual([
+    'ready: 1', 'next:', '  - order: A', '    table: 2', '  - B', 'none: none', 'by:', '  name: Kim',
+  ]);
+  expect(getDetailLines(state, 3)).toEqual(['ready: 1', 'next:', '+6 more']);
 });

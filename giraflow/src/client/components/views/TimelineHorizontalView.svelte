@@ -14,6 +14,8 @@
     viewModel: TimelineViewModel;
     allItems: TimelineItem[];
     connections: Connection[];
+    /** Fewer if one item is shown alone */
+    shownConnections: Connection[];
     /** Shows an item, also if it is filtered out until then */
     goTo: (item: TimelineItem, show: () => void) => void;
     controls: Snippet;
@@ -26,6 +28,7 @@
     viewModel,
     allItems,
     connections,
+    shownConnections,
     goTo,
     controls,
     activeTick = $bindable(),
@@ -140,7 +143,7 @@
         ])
       )
     );
-    const known = connections.filter(
+    const known = shownConnections.filter(
       ({ from, to }) => (from === selected!.id || to === selected!.id) && places.has(from) && places.has(to)
     );
     const ways = known.map(({ from, to }) => ({ from: places.get(from)!, to: places.get(to)! }));
