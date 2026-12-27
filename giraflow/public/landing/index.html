@@ -23,7 +23,7 @@
 <h1>Event Modeling as code</h1>
 <p class="lead">Describe a system in one readable JSON file: what happens, who decides, what everybody sees. Giraflow draws it while you type.</p>
 <div class="buttons"><a class="button" href="/app">Open Giraflow</a><a class="button quiet" href="https://github.com/SBortz/giraflow#readme">Read the docs</a></div>
-<p class="install">$ <b>npm install -g giraflow</b></p>
+<p class="install">$ <b>npm install -g giraflow</b><a class="more" href="https://github.com/SBortz/giraflow">GitHub</a></p>
 </div>
 <figure><div class="frame"><img src="/landing/images/kitchen.png" width="1654" height="1248" alt="A kitchen as an event model in Giraflow: actors, commands, state views and events on a timeline"></div></figure>
 </div></section>
@@ -48,9 +48,11 @@
     { "type": "actor", "name": "Assembly", "tick": 120,
       "readsView": "<span class="st">AssemblyBoard</span>",
       "sendsCommand": "<span class="cm">StartAssembly</span>" },
-    { "type": "command", "name": "<span class="cm">StartAssembly</span>", "tick": 130,
+    { "type": "command", "name": "<span class="cm">StartAssembly</span>",
+      "tick": 130,
       "example": { "burger": "A/1", "batch": "batch 1" } },
-    { "type": "event", "name": "<span class="ev">AssemblyStarted</span>", "tick": 140,
+    { "type": "event", "name": "<span class="ev">AssemblyStarted</span>",
+      "tick": 140,
       "producedBy": "<span class="cm">StartAssembly</span>-130" }
   ]
 }</code></pre>
@@ -90,7 +92,7 @@ $ giraflow shopping.giraflow.json
 
 const { given } = scenarios({ consistency });
 
-it('refuses if another order got the last patty', () =&gt;
+it('refuses if the last patty is gone', () =&gt;
   given&lt;KitchenEvent&gt;(
     {
       type: '<span class="ev">PattiesGrilled</span>',
@@ -98,15 +100,19 @@ it('refuses if another order got the last patty', () =&gt;
     },
     {
       type: '<span class="ev">AssemblyStarted</span>',
-      data: { burger: 'B/1', batch: 'batch 1', person: 'Noa' },
+      data: {
+        burger: 'B/1',
+        batch: 'batch 1',
+        person: 'Noa',
+      },
     }
   )
     .when(<span class="cm">startAssembly</span>('A/1', 'batch 1', 'Kim'))
     .thenError(<span class="er">'No patty left'</span>));</code></pre>
 </div></section>
 
-<section class="band"><div class="picture"><img src="/landing/images/art-band.webp" width="2880" height="600" alt="One picture in two halves. On the left, like the coat of a giraffe, each dot has its own patch. On the right the patches open and lie freely around several dots."><a href="/" aria-label="Giraflow"></a><a href="https://boundlessdb.dev" aria-label="BoundlessDB"></a></div>
-<div class="wide"><p><b>In the model, each event has its place.</b><br>Design it with <a href="/">Giraflow</a>.</p><p><b>In the store, each decision draws its own boundary.</b><br>Build it with <a href="https://boundlessdb.dev">BoundlessDB</a>.</p></div></section>
+<section class="band"><div class="picture"><img src="/landing/images/art-band.webp" width="2880" height="600" alt="One picture in two halves. On the left, like the coat of a giraffe, each dot has its own patch. On the right the patches open and lie freely around several dots."><a href="/" tabindex="-1" aria-hidden="true"></a><a href="https://boundlessdb.dev" tabindex="-1" aria-hidden="true"></a></div>
+<div class="wide"><p><b>In the model, each event has its place.</b><br>Design it with <a class="to-giraflow" href="/">Giraflow</a>.</p><p><b>In the store, each decision draws its own boundary.</b><br>Build it with <a class="to-boundless" href="https://boundlessdb.dev">BoundlessDB</a>.</p></div></section>
 </main>
 <footer><div class="wide"><span class="family">Design with <a href="/">Giraflow</a>, build with <a href="https://boundlessdb.dev">BoundlessDB</a>.</span><a href="https://github.com/SBortz/giraflow#readme">Docs</a><a href="https://github.com/SBortz/giraflow">GitHub</a><a href="https://www.npmjs.com/package/giraflow">npm</a><span>MIT license</span></div></footer>
 </body>
