@@ -40,6 +40,7 @@ describe('checkModel', () => {
       'A @4: There is no command "Ship" in the timeline.',
       'OrderShipped @6: There is no command "ShipOrder" in the timeline. Did you mean "ShipOrder-5"?',
       'Oders: There is no view "Oders" in the timeline. Did you mean "Orders"?',
+      'ShipOrder @5: Nobody sends this command',
     ]);
   });
 
@@ -47,6 +48,7 @@ describe('checkModel', () => {
     expect(
       hints([
         event('Early', 1, { producedBy: 'Do-5' }),
+        { type: 'actor', name: 'A', tick: 4, readsView: [], sendsCommand: 'Do' },
         command('Do', 5),
         command('Nothing', 6),
         command('Nothing', 7),
@@ -57,6 +59,7 @@ describe('checkModel', () => {
     ).toEqual([
       'Early @1: This is before Do @5, which leads to it',
       'Nothing @6: No event comes from this command',
+      'Nothing @6: Nobody sends this command',
       'Sudden @8: Where does this event come from? "producedBy" names a command, "system" another system',
     ]);
   });
