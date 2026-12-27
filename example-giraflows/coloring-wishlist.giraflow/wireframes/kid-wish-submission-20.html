@@ -172,27 +172,24 @@
       <div class="examples">
         <h3>Ideas:</h3>
         <ul>
-          <li>A friendly dragon playing with butterflies</li>
-          <li>A princess in a magical forest</li>
-          <li>A rocket ship flying to the moon</li>
-          <li>Cute animals having a picnic</li>
+          <li data-each="examples" data-show="."></li>
         </ul>
       </div>
 
       <div class="form-group">
         <label for="wish">Your Wish:</label>
-        <wired-textarea id="wish" placeholder="Describe the coloring picture you want..."></wired-textarea>
+        <wired-textarea id="wish" data-input="prompt" placeholder="Describe the coloring picture you want..."></wired-textarea>
         <p class="hint">Be as creative as you want! Describe what you'd like to see.</p>
       </div>
 
       <div class="form-group">
         <label for="email">Your Email (optional):</label>
-        <wired-input id="email" type="email" placeholder="your@email.com"></wired-input>
+        <wired-input id="email" data-input="email" type="email" placeholder="your@email.com"></wired-input>
         <p class="hint">We'll let you know when your picture is ready!</p>
       </div>
 
       <div class="button-row">
-        <wired-button elevation="2">Send My Wish!</wired-button>
+        <wired-button elevation="2" data-command="SubmitWish">Send My Wish!</wired-button>
       </div>
     </wired-card>
 

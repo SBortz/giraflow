@@ -175,6 +175,9 @@
       "tick": 90,
       "readsView": "PendingWishes",
       "sendsCommand": "RejectWish",
+      "wireframes": [
+        "wireframes/admin-pending-wishes-60.html"
+      ],
       "role": "Admin"
     },
     {

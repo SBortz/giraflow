@@ -63,3 +63,29 @@ describe.each(examples)('the lines of %s run around all cards', file => {
     expect(lines).toBeGreaterThan(2);
   });
 });
+
+it('from a button and to a screen, the line passes between the columns', () => {
+  const room = { width: 3.1, height: 1.5, gap: 1.6, spacing: 0.13, free: 0.45 };
+  const column = (n: number, y: number) => ({ x: n * 4.7, y, z: 0 });
+  const lane = 2.6;
+  const border = ({ from, to }: { from: Point; to: Point }) => to.y + (Math.sign(from.y - to.y) * lane) / 2;
+  // An actor in the second lane, with a screen above, and cards on all sides
+  const cards = [0, 1, 2, 3, 4, 5].flatMap(n => [0, -lane, -2 * lane, -3 * lane].map(y => column(n, y)));
+  const actor = column(2, -lane);
+  const ways = [
+    { from: column(1, -2 * lane), to: actor, end: { x: actor.x - 1.5, y: 4, z: 0 } },
+    { from: column(0, -2 * lane), to: actor, end: { x: actor.x - 1.5, y: 4, z: 0 } },
+    { from: actor, to: column(3, -2 * lane), start: { x: actor.x - 0.4, y: 3, z: 0 } },
+    { from: actor, to: column(5, -2 * lane), start: { x: actor.x + 0.4, y: 5, z: 0 } },
+  ];
+  for (const route of findRoutes(ways, border, room, 0.26)) {
+    route.forEach((bend, i) => {
+      if (i > 0) expect(bend[0]).toEqual(route[i - 1][3]);
+      for (let t = 0; t <= 1; t += 0.01) {
+        const p = at(bend, t);
+        const hit = cards.find(c => Math.abs(p.x - c.x) < 1.55 - 1e-6 && Math.abs(p.y - c.y) < 0.75 - 1e-6);
+        expect(hit).toBeUndefined();
+      }
+    });
+  }
+});

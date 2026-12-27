@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=390">
+  <script type="module" src="/lib/wired-elements.js"></script>
+  <style>
+    body { font-family: sans-serif; font-size: 1.5rem; padding: 1rem; }
+    wired-button, wired-input { font-size: 1.5rem; }
+    wired-card { display: block; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <wired-card>
+    <h3>Todos</h3>
+    <p>
+      <wired-input placeholder="Enter task..." data-input="title"></wired-input>
+      <wired-button data-command="AddTodo">Add</wired-button>
+    </p>
+    <p data-each=".">
+      <wired-checkbox data-show="done" data-command="FinishTodo"></wired-checkbox>
+      <span data-show="title"></span>
+    </p>
+    <wired-button data-command="FinishAllTodos">Finish All</wired-button>
+  </wired-card>
+</body>
+</html>

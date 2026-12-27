@@ -63,7 +63,8 @@ export function checkModel(json: unknown): Problem[] {
       before.count++;
       return;
     }
-    const similar = mostSimilar(name, known);
+    // With so many, something else is wrong, and looking for all of them would take long
+    const similar = missing.size < 50 ? mostSimilar(name, known) : undefined;
     const message = `There is no ${what} "${name}" in the timeline.${similar ? ` Did you mean "${similar}"?` : ''}`;
     missing.set(key, { path, message, count: 1 });
   };

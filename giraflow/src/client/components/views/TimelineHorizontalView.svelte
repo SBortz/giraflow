@@ -436,7 +436,7 @@
     </div>
     <!-- What is selected, next to the timeline. On a phone in front of it -->
     {#if selectedElement}
-      <ElementPanel element={selectedElement} items={allItems} onGo={select} onClose={closeDetails} />
+      <ElementPanel element={selectedElement} items={allItems} {connections} onGo={select} onClose={closeDetails} />
     {/if}
   </div>
 </div>

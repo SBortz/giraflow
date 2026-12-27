@@ -18,7 +18,7 @@
       "tick": 2,
       "readsView": "Todos",
       "sendsCommand": "AddTodo",
-      "wireframes": ["user-2.html"]
+      "wireframes": ["wireframes/todos.html"]
     },
     {
       "type": "command",
@@ -48,7 +48,7 @@
       "tick": 6,
       "readsView": "Todos",
       "sendsCommand": "AddTodo",
-      "wireframes": ["user-6.html"]
+      "wireframes": ["wireframes/todos.html"]
     },
     {
       "type": "command",
@@ -79,7 +79,7 @@
       "tick": 10,
       "readsView": "Todos",
       "sendsCommand": "FinishTodo",
-      "wireframes": ["user-10.html"]
+      "wireframes": ["wireframes/todos.html"]
     },
     {
       "type": "command",
@@ -117,7 +117,7 @@
       "tick": 14,
       "readsView": "Todos",
       "sendsCommand": "FinishTodo",
-      "wireframes": ["user-14.html"]
+      "wireframes": ["wireframes/todos.html"]
     },
     {
       "type": "command",
@@ -176,7 +176,7 @@
       "tick": 21,
       "readsView": "Todos",
       "sendsCommand": "FinishAllTodos",
-      "wireframes": ["user-20.html"]
+      "wireframes": ["wireframes/todos.html"]
     },
     {
       "type": "command",
@@ -213,7 +213,7 @@
       "name": "User",
       "tick": 26,
       "readsView": "Todos",
-      "wireframes": ["user-24.html"]
+      "wireframes": ["wireframes/todos.html"]
     },
     {
       "type": "actor",

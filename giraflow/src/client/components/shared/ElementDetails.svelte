@@ -3,7 +3,8 @@
   import { modelStore } from '../../stores/model.svelte';
   import { isActor, isEvent, isState } from '../../lib/types';
   import type { TimelineElement } from '../../lib/types';
-  import type { TimelineItem } from '../../lib/models';
+  import type { Connection, TimelineItem } from '../../lib/models';
+  import { momentOf } from '../../lib/wireframes';
   import JsonDisplay from './JsonDisplay.svelte';
   import WireframeViewer from './WireframeViewer.svelte';
 
@@ -11,10 +12,13 @@
     element: TimelineElement;
     /** Where the references lead to */
     items: TimelineItem[];
+    connections: Connection[];
     onGo: (item: TimelineItem) => void;
   }
 
-  let { element, items, onGo }: Props = $props();
+  let { element, items, connections, onGo }: Props = $props();
+
+  let moment = $derived(momentOf(items.find(i => i.element === element)?.id ?? '', items, connections));
 
   /** The place that is meant: the last one before this element, or the next one for a command that is sent */
   function find(type: string, name: string): TimelineItem | undefined {
@@ -58,7 +62,7 @@
   </p>
   {#each element.wireframes ?? [] as wireframe}
     <div class="wireframe">
-      <WireframeViewer src={modelStore.getWireframePath(wireframe)} title="{element.name} - {wireframe}" />
+      <WireframeViewer {moment} src={modelStore.getWireframePath(wireframe)} title="{element.name} - {wireframe}" />
     </div>
   {/each}
 {/if}

@@ -64,6 +64,8 @@ export interface Screen {
   device: Device;
   /** Shows the wireframe. As large as the screen of the device in CSS pixels */
   element: HTMLElement;
+  /** The middle of what sends the command, in CSS pixels. Comes later, when the page has told it */
+  button?: { x: number; y: number };
 }
 
 export interface Path {
@@ -82,9 +84,11 @@ export class TimelineScene {
   private readonly pageScene = new THREE.Scene();
   private world = new THREE.Group();
   private devices = new THREE.Group();
-  private screens: { id: string; body: THREE.Group; page: CSS3DObject; materials: THREE.MeshBasicMaterial[]; box: THREE.Box3 }[] = [];
+  private screens: { screen: Screen; id: string; body: THREE.Group; page: CSS3DObject; materials: THREE.MeshBasicMaterial[]; box: THREE.Box3; entrance: THREE.Vector3 }[] = [];
   private cards = new Map<string, Card>();
   private lines: Line[] = [];
+  private lineGroup = new THREE.Group();
+  private connections: Connection[] = [];
   private labels: THREE.Mesh[] = [];
   private length = 0;
   /** Of the lowest lane. The highest is at 0 */
@@ -99,6 +103,7 @@ export class TimelineScene {
   private flight: { from: THREE.Vector3[]; to: THREE.Vector3[]; start: number } | null = null;
   private pulses: { mesh: THREE.Mesh; line: Line; offset: number }[] = [];
   private frame = 0;
+  private redraw: ReturnType<typeof setTimeout> | undefined;
   private readonly isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /** @param onSelect With null if the click was next to all cards */
@@ -198,7 +203,8 @@ export class TimelineScene {
     actorRoles.forEach((role, i) => this.addLane(role || 'Actors', 'actor', i));
     this.addLane('Commands and views', 'command', actorRoles.length);
     eventSystems.forEach((system, i) => this.addLane(system || 'Events', 'event', actorRoles.length + 1 + i));
-    this.addLines(connections, positions);
+    this.connections = connections;
+    this.addLines();
     this.scene.add(this.world);
     this.requestRender();
   }
@@ -220,10 +226,25 @@ export class TimelineScene {
       this.addDevice(screen, card, nth);
     }
     this.scene.add(this.devices);
+    this.addLines();
     this.highlight(this.highlighted.id, this.highlighted.path);
   }
 
-  private addDevice({ id, device, element }: Screen, card: THREE.Vector3, nth: number): void {
+  /** The page has told where its button is */
+  placeButton(element: HTMLElement, button: { x: number; y: number }): void {
+    const known = this.screens.find(s => s.screen.element === element)?.screen;
+    if (!known || (known.button?.x === button.x && known.button.y === button.y)) return;
+    known.button = button;
+    // Several pages tell it at about the same time
+    clearTimeout(this.redraw);
+    this.redraw = setTimeout(() => {
+      this.addLines();
+      this.highlight(this.highlighted.id, this.highlighted.path);
+    }, 60);
+  }
+
+  private addDevice(shown: Screen, card: THREE.Vector3, nth: number): void {
+    const { id, device, element } = shown;
     const pixels = DEVICES[device];
     const { screen, edge, radius, foot } = BODY[device];
     const width = (screen * pixels.width) / pixels.height;
@@ -282,7 +303,8 @@ export class TimelineScene {
     this.pageScene.add(page);
     const box = new THREE.Box3().setFromObject(body);
     this.top = Math.max(this.top, box.max.y);
-    this.screens.push({ id, body, page, materials: [material, side], box });
+    const entrance = body.position.clone().add(new THREE.Vector3(-width / 2 - edge - TIP, 0, 0));
+    this.screens.push({ screen: shown, id, body, page, materials: [material, side], box, entrance });
   }
 
   /** The selected card and its path stay bright, everything else steps back */
@@ -297,10 +319,10 @@ export class TimelineScene {
       setOpacity(materials, isIn(other) ? 1 : 0.18);
       page.element.style.opacity = isIn(other) ? '1' : '0.18';
     }
-    this.pulses.forEach(({ mesh }) => this.world.remove(mesh));
+    this.pulses.forEach(({ mesh }) => mesh.removeFromParent());
     this.pulses = [];
     for (const line of this.lines) {
-      const { from, to, type } = line.connection;
+      const { from, to } = line.connection;
       const isBefore = (to === id || path.before.has(to)) && path.before.has(from);
       const isAfter = (from === id || path.after.has(from)) && path.after.has(to);
       const isOnPath = isBefore || isAfter;
@@ -308,9 +330,9 @@ export class TimelineScene {
       if (id === null || !isOnPath || this.isCalm) continue;
       const mesh = new THREE.Mesh(
         new THREE.SphereGeometry(0.1, 12, 8),
-        new THREE.MeshBasicMaterial({ color: this.lineColors[type] })
+        new THREE.MeshBasicMaterial({ color: line.materials[0].color })
       );
-      this.world.add(mesh);
+      this.lineGroup.add(mesh);
       this.pulses.push({ mesh, line, offset: this.pulses.length * 0.13 });
     }
     this.requestRender();
@@ -351,6 +373,7 @@ export class TimelineScene {
   }
 
   dispose(): void {
+    clearTimeout(this.redraw);
     cancelAnimationFrame(this.frame);
     this.sizes.disconnect();
     this.controls.dispose();
@@ -572,24 +595,41 @@ export class TimelineScene {
   }
 
   /** Between the lanes, around all cards (see routes.ts) */
-  private addLines(connections: Connection[], positions: Map<string, THREE.Vector3>): void {
-    const known = connections.filter(c => positions.has(c.from) && positions.has(c.to));
-    const ways = known.map(c => ({ from: positions.get(c.from)!, to: positions.get(c.to)! }));
-    const free = (LANE_HEIGHT - CARD.height) / 2 - 0.1;
+  private addLines(): void {
+    free(this.lineGroup);
+    this.scene.remove(this.lineGroup);
+    this.lineGroup = new THREE.Group();
+    this.lines = [];
+    const known = this.connections.filter(c => this.cards.has(c.from) && this.cards.has(c.to));
+    const placeOf = (id: string) => this.cards.get(id)!.mesh.position;
+    const screenOf = (id: string) => this.screens.find(s => s.id === id);
+    const ways = known.map(({ from, to }): Way => {
+      // What somebody sees leads to the screen, and what they do starts at the button
+      const button = this.screens.find(s => s.id === from && s.screen.button);
+      return {
+        from: placeOf(from),
+        to: placeOf(to),
+        start: button && pointOn(button.body.position, button.screen),
+        end: screenOf(to)?.entrance,
+      };
+    });
+    const clearance = (LANE_HEIGHT - CARD.height) / 2 - 0.1;
     // Along the border of the lane that a line leads to, on the side where it comes from
     const border = ({ from, to }: Way) => to.y + (Math.sign(from.y - to.y) * LANE_HEIGHT) / 2;
-    const room = { ...CARD, gap: PLACE - CARD.width, spacing: 0.13, free };
+    const room = { ...CARD, gap: PLACE - CARD.width, spacing: 0.13, free: clearance };
     const routes = findRoutes(ways, border, room, TIP);
-    known.forEach((connection, i) => this.addLine(connection, routes[i]));
+    // From a button in the colour that marks it
+    known.forEach((connection, i) => this.addLine(connection, routes[i], ways[i].start ? 'command' : connection.type));
+    this.scene.add(this.lineGroup);
   }
 
-  private addLine(connection: Connection, route: Bend[]): void {
+  private addLine(connection: Connection, route: Bend[], color: Type): void {
     const vector = ({ x, y, z }: Point) => new THREE.Vector3(x, y, z);
     const curve = new THREE.CurvePath<THREE.Vector3>();
     for (const [a, h1, h2, b] of route) {
       curve.add(new THREE.CubicBezierCurve3(vector(a), vector(h1), vector(h2), vector(b)));
     }
-    const material = new THREE.MeshBasicMaterial({ color: this.lineColors[connection.type], transparent: true });
+    const material = new THREE.MeshBasicMaterial({ color: this.lineColors[color], transparent: true });
     const segments = Math.min(300, Math.ceil(curve.getLength() * 7));
     const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, 0.032, 6), material);
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, TIP, 10), material);
@@ -597,7 +637,7 @@ export class TimelineScene {
     const direction = end.clone().sub(before).normalize();
     tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
     tip.position.copy(end).addScaledVector(direction, TIP / 2);
-    this.world.add(tube, tip);
+    this.lineGroup.add(tube, tip);
     this.lines.push({ connection, curve, materials: [material] });
   }
 
@@ -621,12 +661,12 @@ export class TimelineScene {
   }
 
   private clear(): void {
+    this.connections = [];
     free(this.world);
     this.scene.remove(this.world);
     this.world = new THREE.Group();
     this.cards.clear();
     this.showScreens([]);
-    this.lines = [];
     this.labels = [];
     this.pulses = [];
   }
@@ -641,6 +681,13 @@ function free(group: THREE.Group): void {
       material.dispose();
     }
   });
+}
+
+/** Where something on the screen of a device is in space */
+function pointOn(device: THREE.Vector3, { device: kind, button }: Screen): THREE.Vector3 {
+  const { width, height } = DEVICES[kind];
+  const scale = BODY[kind].screen / height;
+  return new THREE.Vector3((button!.x - width / 2) * scale, (height / 2 - button!.y) * scale, 0.02).add(device);
 }
 
 /** Around the origin */
