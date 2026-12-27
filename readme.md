@@ -1,9 +1,15 @@
 <img src="docs/images/Gira.png" alt="Giraflow" width="300">
 
+<img src="giraflow/public/landing/images/art-band.webp" alt="One picture in two halves: patches like the coat of a giraffe, and shapes that lie freely around several dots" width="100%">
+
 # Giraflow
 
 
 A human-readable JSON format for describing event-driven systems using [Event Modeling](https://eventmodeling.org/) methodology – with a live-reloading web preview and a terminal CLI to visualize and analyze models.
+
+**[giraflow.dev](https://giraflow.dev)** · **[Open it in the browser](https://giraflow.dev/app)** · `npm install -g giraflow`
+
+Design it with Giraflow, build it with [BoundlessDB](https://boundlessdb.dev), the sister project: an event store for TypeScript without streams.
 
 ![Timeline View](docs/images/web-timeline.png)
 
@@ -107,11 +113,14 @@ The `tick` determines position on the timeline. Elements display in ascending or
 
 ### Example Files
 
-See the `example-giraflows/` folder for example models:
-- `order-system.giraflow.json` - E-commerce order flow with scenarios
-- `shopping.giraflow.json` - Shopping cart with inventory and archiving
-- `todo-app.giraflow.json` - Simple todo application
-- `library-management.giraflow.json` - Library with loans, reservations, reminders
+The folder `example-giraflows/` has models to look at. `giraflow copy-example` copies one of them:
+
+- `shopping`: shopping cart with inventory and archiving
+- `simple-todo-app`: a small todo application
+- `habit-tracker`, `coloring-wishlist`: small apps with wireframes
+- `empty-template`: to begin with
+
+[The kitchen](https://github.com/SBortz/boundlessdb/tree/main/examples/kitchen) is a model with its implementation, and a test that keeps both the same.
 
 ---
 
@@ -138,13 +147,12 @@ A lightweight dev server that watches `.giraflow.json` files and provides a live
 ### Quick Start
 
 ```bash
-cd giraflow
-npm install
-npm run build
-npm start ../example-giraflows/shopping.giraflow.json
+npm install -g giraflow
+giraflow copy-example shopping
+giraflow shopping.giraflow.json
 ```
 
-The browser opens at `http://localhost:3000`.
+The browser opens at `http://localhost:4321`. Without installing anything: [giraflow.dev/app](https://giraflow.dev/app).
 
 ### Views
 
@@ -170,58 +178,27 @@ Expandable cards for Commands and State Views. Each card shows JSON examples, re
 
 ---
 
-## 6. Giraflow CLI
+## 6. In the Terminal
 
-The **Giraflow CLI** (`giraflow-cli`) is a Node.js/TypeScript CLI tool to visualize `.giraflow.json` files in the terminal. Requires Node.js 18+.
-
-### Installation
+`giraflow view` shows a model in the terminal.
 
 ```bash
-cd giraflow-cli
-npm install
-npm run build
+giraflow view model.giraflow.json                        # asks which view you want
+giraflow view model.giraflow.json -v timeline -e         # timeline with example data
+giraflow view model.giraflow.json -v table               # tables, for documentation
+giraflow view model.giraflow.json -v slice --validate    # check against the schema first
+giraflow view model.giraflow.json -v timeline -o out.txt # write to a file
 ```
-
-### Usage
-
-```bash
-node dist/index.js <file> [options]
-```
-
-Or link globally:
-```bash
-npm link
-giraflow-cli <file> [options]
-```
-
-### Examples
-
-```bash
-# Interactive mode - prompts for view selection
-node dist/index.js model.giraflow.json
-
-# Timeline view with example data
-node dist/index.js model.giraflow.json -v timeline -e
-
-# Table view for documentation
-node dist/index.js model.giraflow.json -v table
-
-# Validate against schema first
-node dist/index.js model.giraflow.json -s giraflow.schema.json -v slice
-
-# Export to file
-node dist/index.js model.giraflow.json -v timeline -e -o output.txt
-```
-
-### Options
 
 | Option | Description |
 |--------|-------------|
 | `-v, --view <mode>` | Display mode (see below) |
-| `-e, --example` | Show example data in output |
-| `-o, --output <file>` | Export output to a text file (without header) |
-| `-s, --schema <path>` | Validate against JSON schema first |
-| `-h, --help` | Show help |
+| `-e, --example` | Show example data in the timeline |
+| `-o, --output <file>` | Write to a text file |
+| `--validate` | Validate against the bundled schema |
+| `-s, --schema <path>` | Validate against a schema of your own |
+
+Other commands: `giraflow create` (new model), `copy-schema`, `copy-ai-instructions`, `generate-slices`. `giraflow --help` shows all of them.
 
 ### View Modes
 
