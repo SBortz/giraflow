@@ -1,6 +1,6 @@
 # Event Modeling in Ten Minutes
 
-Event Modeling describes a system as a timeline: what somebody sees, what they do, and what has happened then. Everybody can read it, also those who will never read the code. The method comes from Adam Dymitruk, and [eventmodeling.org](https://eventmodeling.org) explains it in depth. This page is about as much of it as you need for Giraflow.
+Event Modeling describes a system as a timeline: what somebody sees, what they do, and what has happened then. Everybody can read it, also those who will never read the code. [eventmodeling.org](https://eventmodeling.org) explains the method in depth. This page is about as much of it as you need for Giraflow.
 
 ## Four Kinds of Cards
 
