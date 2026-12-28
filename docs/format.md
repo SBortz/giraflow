@@ -64,7 +64,7 @@ With the line `$schema`, editors like VS Code complete the fields and mark mista
 
 | Field | | |
 |---|---|---|
-| `type` | required | `event`, `state`, `actor` or `command` |
+| `type` | required | `event`, `state`, `actor` or `command`. There is also [`chapter`](#chapter) |
 | `name` | required | See [how they are called](event-modeling.md#four-kinds-of-cards) |
 | `tick` | required | The place on the timeline, a whole number |
 | `note` | | Something that cannot be seen anyway, for example why this step matters. [The story](views.md#story) shows it |
@@ -134,6 +134,18 @@ In the file it is called `state`.
 | `example` | | What the command carries |
 | `status` | | How far the [implementation](to-code.md) is |
 | `attachments` | | [More about it](#attachments) |
+
+## Chapter
+
+A heading in the timeline. It is not something that happens, but says what the next part is about.
+
+```json
+{ "type": "chapter", "name": "Filling the cart", "tick": 35, "note": "The customer looks around and changes their mind" }
+```
+
+Everything from its `tick` on belongs to it, until the next chapter begins. So there is no end to keep up to date. An element with the same tick is the first one in it. The `note` is one sentence, and [the story](views.md#story) begins the chapter with it.
+
+From about 25 elements on, chapters help everybody to find their way. A good one is a part of the story with a name that people would use: "Ordering", not "Part 2".
 
 ## Attachments
 

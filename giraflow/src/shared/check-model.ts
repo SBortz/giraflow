@@ -124,6 +124,17 @@ export function checkModel(json: unknown): Problem[] {
     }
   }
 
+  // Chapters that say nothing
+  const chapters = json.timeline
+    .map((data, index) => ({ index, tick: isObject(data) && data.type === 'chapter' ? data.tick : null }))
+    .filter((c): c is { index: number; tick: number } => typeof c.tick === 'number')
+    .sort((a, b) => a.tick - b.tick);
+  const ticks = [...events, ...states, ...actors, ...commands].map(e => e.tick);
+  chapters.forEach(({ index, tick }, i) => {
+    const end = chapters[i + 1]?.tick ?? Infinity;
+    if (!ticks.some(t => t >= tick && t < end)) add(['timeline', index, 'tick'], 'Nothing happens in this chapter');
+  });
+
   // Loose ends, once for each name
   const sent = new Set(actors.map(a => a.data.sendsCommand));
   const productive = new Set(events.map(e => commandKeys.get(e.data.producedBy as string)?.name));

@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
+import { filterItems } from '../src/client/lib/models/connections.js';
 import { arrangeItems, buildTimelineViewModel } from '../src/client/lib/models/timeline-model.js';
+import { checkModel } from '../src/shared/check-model.js';
 import { feedbackFor } from '../src/shared/feedback.js';
 import { readModel } from '../src/shared/read-model.js';
 
@@ -30,4 +32,26 @@ it('does not count chapters as elements', () => {
   const feedback = feedbackFor('m.giraflow.json', text, () => [], new Map());
   expect(feedback).toContain('Checked: 1 elements');
   expect(feedback).not.toContain('No example values');
+});
+
+it('says if nothing happens in a chapter, and if a long timeline has none', () => {
+  const timeline = [chapter('A', 1), event(1), chapter('B', 5)];
+  const hints = checkModel({ name: 'M', timeline }).filter(hint => hint.message.includes('chapter'));
+  expect(hints).toEqual([{ path: ['timeline', 2, 'tick'], label: 'B @5', message: 'Nothing happens in this chapter' }]);
+
+  const long = Array.from({ length: 25 }, (_, i) => event(i));
+  const about = (all: unknown[]) => feedbackFor('m', JSON.stringify({ name: 'M', timeline: all }), () => [], new Map());
+  expect(about(long)).toContain('25 elements without a chapter');
+  expect(about(long.slice(1))).not.toContain('chapter');
+  expect(about([chapter('A', 0), ...long])).not.toContain('chapter');
+});
+
+it('shows only what of a system is in a chapter, and all of the chapter without one', () => {
+  const other = { ...event(3), system: 'T' };
+  const { items, chapters } = buildTimelineViewModel(read(chapter('A', 1), event(1), chapter('B', 2), event(2), other));
+  const names = (...keys: string[]) => filterItems(items, [], new Set(keys), chapters).map(i => i.element.name);
+  expect(names('chapter B')).toEqual(['E2', 'E3']);
+  expect(names('chapter B', 'system S')).toEqual(['E2']);
+  expect(names('system S')).toEqual(['E1', 'E2']);
+  expect(names()).toEqual(['E1', 'E2', 'E3']);
 });

@@ -43,8 +43,6 @@
   let container: HTMLDivElement;
   let width = $state(0);
   let scene = $state.raw<TimelineScene>();
-  /** Only to compare: ?chapters=lane */
-  const isLane = new URLSearchParams(location.search).get('chapters') === 'lane';
   let failure = $state('');
   let selectedId = $state<string | null>(null);
   let selected = $derived(viewModel.items.find(i => i.id === selectedId) ?? null);
@@ -60,7 +58,7 @@
           document.fonts.load("600 16px 'JetBrains Mono'"),
           document.fonts.load("400 16px 'JetBrains Mono'"),
         ]);
-        if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten, hover, () => moves++, isLane ? chooseChapter : undefined);
+        if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten, hover, () => moves++);
       } catch (error) {
         console.error(error);
         failure = 'This browser cannot show the timeline in space.';
@@ -332,7 +330,7 @@
         role="img"
         aria-label="The timeline in space. The arrow keys go from one element to the next"
       ></div>
-      {#if viewModel.chapters.length > 0 && scene && !isLane}
+      {#if viewModel.chapters.length > 0 && scene}
         <ChapterStrip
           chapters={viewModel.chapters}
           {spans}
@@ -348,7 +346,7 @@
           connections={connections}
           placeOf={id => scene?.placeOf(id) ?? null}
           version={moves}
-          above={viewModel.chapters.length > 0 && !isLane ? 38 : 0}
+          above={viewModel.chapters.length > 0 ? 38 : 0}
         />
       {/if}
       {#if hovered && hoveredElement && !storyStep}

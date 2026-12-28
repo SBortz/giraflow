@@ -19,19 +19,18 @@
   const NARROW = 56;
 
   let shown = $derived(
-    chapters.flatMap(({ id, chapter }, index) => {
+    chapters.flatMap(({ id, number, chapter }, index) => {
       const span = spans[index];
       if (!chapter || !span) return [];
       const left = Math.max(0, span.from) + GAP;
       const right = Math.min(width, span.to) - GAP;
-      return right - left < 12 ? [] : [{ id, chapter, index, left, width: right - left }];
+      return right - left < 12 ? [] : [{ id, number, chapter, index, left, width: right - left }];
     })
   );
-  const isFirstNamed = $derived(chapters[0]?.chapter !== null);
 </script>
 
 <nav aria-label="Chapters">
-  {#each shown as { id, chapter, index, left, width: ownWidth } (id)}
+  {#each shown as { id, number, chapter, index, left, width: ownWidth } (id)}
     <button
       class:current={id === currentId}
       class:other={currentId !== null && id !== currentId}
@@ -39,7 +38,7 @@
       onclick={() => onChoose(index)}
       title={chapter.note ? `${chapter.name}: ${chapter.note}` : chapter.name}
     >
-      <b>{index + (isFirstNamed ? 1 : 0)}</b>
+      <b>{number}</b>
       {#if ownWidth > NARROW}<span>{chapter.name}</span>{/if}
     </button>
   {/each}

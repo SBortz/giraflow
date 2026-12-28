@@ -29,6 +29,7 @@
   let chosen = $derived(parts.filter(p => modelStore.timelineFilter.has(partKey(p))));
   let groups = $derived(
     [
+      { title: 'Chapters', kind: 'chapter' },
       { title: 'Roles', kind: 'role' },
       { title: 'Actors', kind: 'actor' },
       { title: 'Systems', kind: 'system' },
@@ -90,7 +91,7 @@
             {#if found.length > SHOWN}<li>and {found.length - SHOWN} more</li>{/if}
           </ul>
         {:else if parts.length > 1}
-        <h3>Show only what somebody sees, does, and what comes of it</h3>
+        <h3>Show only a chapter, or what somebody sees, does, and what comes of it</h3>
         {#each groups as { title, parts: group }}
           <h3>{title}</h3>
           <div class="chips">

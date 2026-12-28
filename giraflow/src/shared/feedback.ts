@@ -7,6 +7,8 @@ import { checkModel, type Problem } from './check-model.js';
 import { checkWireframes } from './check-wireframes.js';
 
 export const FEEDBACK_FILE = 'feedback.md';
+/** From how many elements on a timeline should have chapters */
+const LONG = 25;
 
 const list = (problems: Problem[]) => problems.map(({ label, message }) => `- ${label && `${label}: `}${message}`).join('\n');
 
@@ -72,6 +74,9 @@ export function feedbackFor(
   const hints = [...checkModel(json), ...checkWireframes(json, wireframes)];
   if (hints.length > 0) parts.push(`## Hints\n\nThis fits the format, but is probably not what is meant:\n\n${list(hints)}`);
   const open = openPoints(json, timeline);
+  if (timeline.length >= LONG && timeline.length === everything.length) {
+    open.push(`${timeline.length} elements without a chapter. Some would help to find one's way: { "type": "chapter", "name": "...", "tick": 35 }`);
+  }
   if (open.length > 0) parts.push(`## Still open\n\nNot wrong, only not there yet:\n\n${open.map(point => `- ${point}`).join('\n')}`);
   if (errors.length + hints.length + open.length === 0) parts.push('Nothing to say. Everything fits together.');
   return `${parts.join('\n\n')}\n`;

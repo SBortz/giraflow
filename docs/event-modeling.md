@@ -43,6 +43,10 @@ A view belongs to somebody who needs it. The grill does not have to know who has
 
 An actor can also be a system: a scheduler, or the service of a bank. It has a view and a command too, but no wireframe. If an event comes from another system, it says so with `system`.
 
+## Chapters
+
+A longer timeline is easier to read with [chapters](format.md#chapter): headings like "Filling the cart", "Ordering" and "Off to shipping". They stand above the timeline and say what a part of the story is about.
+
 ## Systems and Roles
 
 Larger models have lanes: `role` groups the actors, `system` the events. You can hide what you are not interested in, and see only the part of one role. See [Views](views.md#find-and-filter).

@@ -27,6 +27,12 @@ An overview as on a whiteboard. Click a card, and its details open at the side.
 
 ![The horizontal timeline, with the grill opened](images/web-horizontal.png)
 
+## Chapters
+
+If the model has [chapters](format.md#chapter), their names stand in blue above the timeline and stay in sight when you move it. A click goes to a chapter. In space, each one has a room of its own. From top to bottom, they are headings that you can close.
+
+![The first two chapters of the shopping cart](images/web-chapters.png)
+
 ## Story
 
 **Story** goes through the timeline step by step, from the beginning or from what is marked. Each step comes forward large, with what has led to it. This is how you show a model to people who have never read a line of code.
@@ -40,6 +46,8 @@ An overview as on a whiteboard. Click a card, and its details open at the side.
 | Home, End | To the first or the last step |
 | Esc | End the story |
 
+If there are [chapters](#chapters), each begins with its name, and a click on another one goes on from there.
+
 A `note` on an element says what cannot be seen anyway. The story shows it with the step:
 
 ```json
@@ -48,7 +56,7 @@ A `note` on an element says what cannot be seen anyway. The story shows it with 
 
 ## Find and Filter
 
-**Find, filter** searches by name. Below, it lists the roles, actors and systems. Choose one, and the timeline shows only their part: what they see, what they do, and what comes of it.
+**Find, filter** searches by name. Below, it lists the chapters, roles, actors and systems. Choose a role, and the timeline shows only their part: what they see, what they do, and what comes of it. With a chapter too, only what of it is in there.
 
 ## One Place Alone
 

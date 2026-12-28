@@ -38,6 +38,8 @@ export interface TimelineItem {
 /** A part of the timeline, with a heading unless it is before the first one */
 export interface ChapterPart {
   id: string;
+  /** Counted from 1 in the whole model, also if a filter leaves out others */
+  number: number;
   chapter: Chapter | null;
   items: TimelineItem[];
 }
@@ -200,7 +202,7 @@ export function buildTimelineViewModel(model: GiraflowModel | null): TimelineVie
 /** @param items and chapters Both sorted by tick */
 function splitIntoChapters(items: TimelineItem[], chapters: Chapter[]): ChapterPart[] {
   if (chapters.length === 0) return [];
-  const parts: ChapterPart[] = [null, ...chapters].map((chapter, i) => ({ id: `chapter-${i}`, chapter, items: [] }));
+  const parts: ChapterPart[] = [null, ...chapters].map((chapter, i) => ({ id: `chapter-${i}`, number: i, chapter, items: [] }));
   for (const item of items) parts.findLast(({ chapter }) => !chapter || chapter.tick <= item.element.tick)!.items.push(item);
   return parts.filter(part => part.items.length > 0);
 }

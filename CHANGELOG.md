@@ -2,15 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.9.0] - 2026-12-28
 
 ### Added
 
+- **Chapters.** `{ "type": "chapter", "name": "Ordering", "tick": 305 }` is a heading in the timeline, until the next one begins. The names stand in blue above the timeline and stay in sight, a click goes there. In space, each chapter has a room of its own, from top to bottom it can be closed. The story begins each one with its name, and the filter can show only one. Also in Info, in the terminal, in the checks and in the AI instructions.
+- **The shopping example** is a new one: one story in five chapters, with all wireframes and scenarios. The other long examples have chapters too.
 - **Documentation at [giraflow.dev/docs](https://giraflow.dev/docs/)**: getting started, working with an AI, Event Modeling in ten minutes, every field of the format, scenarios, wireframes, all views, checks, the terminal, the way to code, and what happens with your data.
 
 ### Changed
 
-- **AI instructions**: an AI asks which stack you want, instead of always taking the same one. If you have no wish, it suggests BoundlessDB, and it knows where the patterns are explained and where there is a whole application to read.
+- **AI instructions**: an AI asks which stack you want, instead of always taking the same one. If you have no wish, it suggests BoundlessDB, and it knows where the patterns are explained and where there is a whole application to read. They also say how a command refuses, how it gets its data, and how a wireframe becomes a page.
 
 ## [0.8.1] - 2026-12-28
 

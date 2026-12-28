@@ -23,6 +23,7 @@ What helps:
 - **One step at a time.** One person, one screen, one action. You can check that much at a glance.
 - **Real examples.** "Table 2 orders one burger" says more than "an order with items". The values go through the whole model, so mistakes show.
 - **Ask what happens otherwise.** What if it is sold out? What if two do it at the same moment? The answers become [scenarios](scenarios.md).
+- **Ask for chapters** when it gets long. Then everybody finds their way, and you can talk about "the part with the payment".
 - **Say what is wrong** in the words of your work. You need not know the format.
 
 ## While It Writes

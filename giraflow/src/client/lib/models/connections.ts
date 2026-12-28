@@ -6,7 +6,7 @@
  */
 
 import type { TimelineElement } from '../types';
-import type { TimelineItem } from './timeline-model';
+import type { ChapterPart, TimelineItem } from './timeline-model';
 
 export interface Connection {
   /** Ids of timeline items */
@@ -81,15 +81,18 @@ export function buildPath(connections: Connection[], id: string): { before: Set<
 
 /** What can be chosen in the filter */
 export interface Part {
-  kind: 'role' | 'actor' | 'system';
+  kind: 'role' | 'actor' | 'system' | 'chapter';
   name: string;
 }
 
 export const partKey = ({ kind, name }: Part) => `${kind} ${name}`;
 
-/** Roles and systems. Actors without a role stand for themselves */
-export function findParts(items: TimelineItem[]): Part[] {
+/** Chapters, roles and systems. Actors without a role stand for themselves */
+export function findParts(items: TimelineItem[], chapters: ChapterPart[] = []): Part[] {
   const parts = new Map<string, Part>();
+  for (const { chapter } of chapters) {
+    if (chapter) parts.set(partKey({ kind: 'chapter', name: chapter.name }), { kind: 'chapter', name: chapter.name });
+  }
   for (const { element } of items) {
     let part: Part | undefined;
     if (element.type === 'actor') {
@@ -102,10 +105,20 @@ export function findParts(items: TimelineItem[]): Part[] {
 
 /**
  * The part that somebody has in the flow: what they see, what they do, and what comes of it. For a system: its events,
- * what leads to them, and the views that show them.
+ * what leads to them, and the views that show them. If chapters are chosen too, only what of it is in them.
  */
-export function filterItems(items: TimelineItem[], connections: Connection[], chosen: ReadonlySet<string>): TimelineItem[] {
-  if (chosen.size === 0) return items;
+export function filterItems(
+  all: TimelineItem[],
+  connections: Connection[],
+  chosen: ReadonlySet<string>,
+  chapters: ChapterPart[] = []
+): TimelineItem[] {
+  const isChapter = (key: string) => key.startsWith('chapter ');
+  const inChapters = new Set(
+    chapters.filter(({ chapter }) => chapter && chosen.has(`chapter ${chapter.name}`)).flatMap(part => part.items.map(i => i.id))
+  );
+  const items = inChapters.size > 0 ? all.filter(i => inChapters.has(i.id)) : all;
+  if ([...chosen].every(isChapter)) return items;
   const shown = new Set<string>();
   const byId = new Map(items.map(i => [i.id, i]));
   for (const { id, element } of items) {

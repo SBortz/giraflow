@@ -1,8 +1,8 @@
 /** Tells a timeline step by step */
 
 import { getDetailLines } from './card-text';
-import type { Connection, TimelineItem } from './models';
-import type { TimelineElement } from './types';
+import type { ChapterPart, Connection, TimelineItem } from './models';
+import type { Chapter, TimelineElement } from './types';
 
 export interface StoryStep {
   id: string;
@@ -11,13 +11,16 @@ export interface StoryStep {
   sources: string[];
   /** Only what cannot be seen anyway: what somebody has written about the step, or what has changed. Often nothing */
   text: string;
+  /** Only at its first step */
+  chapter?: Chapter & { number: number };
   /** How long it takes to look at it, without hurry */
   duration: number;
 }
 
 const MAX_VALUES = 4;
 
-export function tellStory(items: TimelineItem[], connections: Connection[]): StoryStep[] {
+export function tellStory(items: TimelineItem[], connections: Connection[], chapters: ChapterPart[] = []): StoryStep[] {
+  const beginning = new Map(chapters.flatMap(({ number, chapter, items: [first] }) => (chapter ? [[first.id, { ...chapter, number }]] : [])));
   const order = new Map(items.map((item, i) => [item.id, i]));
   const shownBefore = new Map<string, unknown>();
   return items.map(({ id, element }) => {
@@ -32,7 +35,9 @@ export function tellStory(items: TimelineItem[], connections: Connection[]): Sto
     }
     const hasScreen = element.type === 'actor' && !!element.wireframes?.length;
     const lines = getDetailLines(element, 8).length;
-    return { id, element, sources, text, duration: 2400 + lines * 350 + text.length * 45 + (hasScreen ? 1500 : 0) };
+    const chapter = beginning.get(id);
+    const toRead = text.length + (chapter ? chapter.name.length + (chapter.note?.length ?? 0) : 0);
+    return { id, element, sources, text, chapter, duration: 2400 + lines * 350 + toRead * 45 + (hasScreen ? 1500 : 0) };
   });
 }
 

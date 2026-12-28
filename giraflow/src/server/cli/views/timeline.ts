@@ -19,8 +19,16 @@ export function renderTimeline(model: GiraflowModel, showExamples = false): void
 
   const sortedTimeline = model.timeline;
 
+  const chapters = [...(model.chapters ?? [])];
+
   for (let i = 0; i < sortedTimeline.length; i++) {
     const element = sortedTimeline[i];
+    // Of several that begin before it, only the last one has something in it
+    const begun = chapters.splice(0, chapters.filter(({ tick }) => tick <= element.tick).length);
+    const chapter = begun.at(-1);
+    if (chapter) {
+      console.log(`${i > 0 ? '\n' : ''}  ${colors.chapter(` ${chapter.name} `)}${chapter.note ? `  ${colors.dim(chapter.note)}` : ''}\n`);
+    }
     const isLast = i === sortedTimeline.length - 1;
 
     // Calculate spacing based on tick distance

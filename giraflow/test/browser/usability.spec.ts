@@ -85,12 +85,16 @@ test('every one of several quick clicks zooms', async ({ page, open }) => {
   await expect(page.getByText('Time runs to the right')).toBeVisible();
   await page.getByRole('button', { name: 'Fit' }).click();
   await page.waitForTimeout(900);
-  // A larger picture of the same cards has more in it
-  const size = async () => (await page.locator('.canvas canvas').screenshot()).length;
-  const before = await size();
+  // The nearer, the fewer chapters there are in sight
+  const chapters = page.locator('[aria-label="Chapters"] button');
+  await expect(chapters).toHaveCount(6);
+  await page.getByTitle('Larger').click();
+  await page.waitForTimeout(900);
+  expect(await chapters.count()).toBeGreaterThan(3);
+  await page.getByRole('button', { name: 'Fit' }).click();
+  await page.waitForTimeout(900);
   await page.getByTitle('Larger').evaluate(el => {
     for (let i = 0; i < 8; i++) (el as HTMLElement).click();
   });
-  await page.waitForTimeout(900);
-  expect(await size()).toBeGreaterThan(before * 1.2);
+  await expect.poll(() => chapters.count()).toBeLessThan(3);
 });

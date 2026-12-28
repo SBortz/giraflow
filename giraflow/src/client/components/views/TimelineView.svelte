@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { tick, untrack } from "svelte";
   import { elementKey, modelStore } from "../../stores/model.svelte";
   import { isEvent, isState, isCommand, isActor } from "../../lib/types";
   import type { Orientation } from "../../lib/types";
@@ -106,12 +106,12 @@
   // The filter chooses among all items, and the lanes are those that are needed then
   let all = $derived(buildTimelineViewModel(modelStore.model));
   let connections = $derived(buildConnections(all.items));
-  let parts = $derived(findParts(all.items));
+  let parts = $derived(findParts(all.items, all.chapters));
   let focus = $derived(modelStore.focusId === null ? null : focusOn(modelStore.focusId, modelStore.isWholeWay, all.items, connections));
   let viewModel = $derived.by(() => {
     if (focus) return arrangeItems(focus.items);
     const chosen = new Set(parts.map(partKey).filter((key) => modelStore.timelineFilter.has(key)));
-    return chosen.size > 0 ? arrangeItems(filterItems(all.items, connections, chosen), modelStore.model?.chapters) : all;
+    return chosen.size > 0 ? arrangeItems(filterItems(all.items, connections, chosen, all.chapters), modelStore.model?.chapters) : all;
   });
   let timelineItems = $derived(viewModel.items);
   let laneConfig = $derived(viewModel.laneConfig);
@@ -143,10 +143,30 @@
     void goTo(wanted.items[0]);
   });
 
+  /** By name, so that they stay closed when the model changes */
+  let closedChapters = $state<ReadonlySet<string>>(new Set());
+  let listed = $derived(
+    viewModel.chapters.length > 0 ? viewModel.chapters : [{ id: 'all', number: 0, chapter: null, items: timelineItems }]
+  );
+  const isClosed = (part: (typeof listed)[number]) => part.chapter !== null && closedChapters.has(part.chapter.name);
+  /** In the vertical timeline */
+  let openItems = $derived(listed.flatMap((part) => (isClosed(part) ? [] : part.items)));
+
+  function toggleChapter(name: string) {
+    const next = new Set(closedChapters);
+    if (!next.delete(name)) next.add(name);
+    closedChapters = next;
+  }
+
+  function openChapterOf(id: string) {
+    const part = listed.find((part) => part.items.some((i) => i.id === id));
+    if (part && isClosed(part)) toggleChapter(part.chapter!.name);
+  }
+
   /** The step that is told now. Null without a story */
   let storyId = $state<string | null>(null);
   let isInterrupted = $state(false);
-  let story = $derived(storyId === null ? [] : tellStory(timelineItems, focus?.connections ?? connections));
+  let story = $derived(storyId === null ? [] : tellStory(timelineItems, focus?.connections ?? connections, viewModel.chapters));
   let storyStep = $derived(story.find((s) => s.id === storyId) ?? null);
 
   closeWithBack(
@@ -172,7 +192,10 @@
     if (storyId !== null && !storyStep) storyId = null;
   });
   $effect(() => {
-    if (storyStep && orientation === 'vertical') scrollToDetail(storyStep.id, storyStep.element.tick);
+    if (!storyStep || orientation !== 'vertical') return;
+    const { id, element } = storyStep;
+    untrack(() => openChapterOf(id));
+    void tick().then(() => scrollToDetail(id, element.tick));
   });
 
   // As high as the longest name needs
@@ -323,6 +346,7 @@
       modelStore.timelineFilter = new Set();
       modelStore.focusId = null;
     }
+    if (orientation === 'vertical') openChapterOf(id);
     await tick();
     show();
   }
@@ -332,8 +356,8 @@
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
-    const index = timelineItems.findIndex(i => i.id === activeId);
-    const next = timelineItems[Math.max(0, Math.min(timelineItems.length - 1, index + step))];
+    const index = openItems.findIndex(i => i.id === activeId);
+    const next = openItems[Math.max(0, Math.min(openItems.length - 1, index + step))];
     if (!next) return;
     scrollToDetail(next.id, next.element.tick);
     document.querySelector<HTMLElement>(`.tl-master-item[data-id="${next.id}"]`)?.focus({ preventScroll: true });
@@ -470,7 +494,7 @@
 {/snippet}
 
 {#if orientation === 'horizontal'}
-  <TimelineHorizontalView {storyStep} bind:markedId {fresh} {wanted} {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
+  <TimelineHorizontalView {storyStep} bind:markedId {fresh} {wanted} {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} {goTo} {controls} onTell={(id) => (storyId = id)} bind:activeTick bind:zoomLevel bind:wheelMode />
 {:else if orientation === '3d'}
   <Timeline3dView {storyStep} bind:isInterrupted bind:markedId {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {fresh} {wanted} {goTo} {controls} bind:activeTick onTell={(id) => (storyId = id)} onFailure={() => {
     // Whoever has chosen it is told why it does not work
@@ -568,7 +592,21 @@
           ></div>
         {/if}
       </div>
-      {#each timelineItems as { id, element: el, position, laneIndex } (id)}
+      {#each listed as part (part.id)}
+        {#if part.chapter}
+          {@const { name } = part.chapter}
+          <button
+            class="tl-chapter"
+            aria-expanded={!isClosed(part)}
+            onclick={() => toggleChapter(name)}
+            title={isClosed(part) ? 'Open this chapter' : 'Close this chapter'}
+          >
+            <span class="tl-chapter-number">{part.number}</span>
+            <span class="tl-chapter-name">{name}</span>
+            <span aria-hidden="true">{isClosed(part) ? `+${part.items.length}` : '−'}</span>
+          </button>
+        {/if}
+      {#each isClosed(part) ? [] : part.items as { id, element: el, position, laneIndex } (id)}
         <button
           class="tl-master-item {fresh.has(id) ? `fresh-${fresh.get(id)}` : ''}"
           class:active={activeId === id}
@@ -588,12 +626,22 @@
           {/if}
         </button>
       {/each}
+      {/each}
     </div>
   </aside>
 
   <!-- Detail: Continuous stream on the right -->
   <main class="timeline-detail" bind:this={detailContainer}>
-    {#each timelineItems as { id, element: el, position } (id)}
+    {#each listed as part (part.id)}
+      {#if part.chapter}
+        {@const { name, note } = part.chapter}
+        <button class="tl-chapter-title" aria-expanded={!isClosed(part)} onclick={() => toggleChapter(name)}>
+          <h3><span class="tl-chapter-number">{part.number}</span> {name}</h3>
+          {#if note}<p>{note}</p>{/if}
+          {#if isClosed(part)}<p>{part.items.length} {part.items.length === 1 ? 'step' : 'steps'} hidden</p>{/if}
+        </button>
+      {/if}
+    {#each isClosed(part) ? [] : part.items as { id, element: el, position } (id)}
       <section
         class="tl-detail-item tl-{position} {fresh.has(id) ? `fresh-${fresh.get(id)}` : ''}"
         {id}
@@ -619,6 +667,7 @@
         </div>
       </section>
     {/each}
+    {/each}
   </main>
 </div>
 {/if}
@@ -634,6 +683,64 @@
 {/if}
 
 <style>
+  .tl-chapter,
+  .tl-chapter-title {
+    width: 100%;
+    border: none;
+    color: white;
+    background: var(--color-chapter);
+    font-family: var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .tl-chapter {
+    position: relative;
+    display: flex;
+    gap: 0.5rem;
+    margin: 0.4rem 0;
+    padding: 0.4rem 0.75rem;
+    border-radius: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .tl-chapter-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tl-chapter-number {
+    opacity: 0.75;
+  }
+
+  .tl-chapter-title {
+    margin: 0 0 1rem;
+    padding: 0.9rem 1.1rem;
+    border-radius: 0.5rem;
+  }
+
+  .tl-detail-item + .tl-chapter-title {
+    margin-top: 2rem;
+  }
+
+  .tl-chapter-title h3 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .tl-chapter-title p {
+    margin: 0.25rem 0 0;
+    font-size: 0.95rem;
+  }
+
+  .tl-chapter:hover,
+  .tl-chapter-title:hover {
+    background: var(--text-chapter);
+  }
+
   .timeline-master-detail {
     display: flex;
     font-family: var(--font-mono);
