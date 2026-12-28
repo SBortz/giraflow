@@ -16,7 +16,13 @@ Somebody describes their system to you, and usually watches the model in Giraflo
 4. **Example values from the beginning**, in every command, event and view. They are one concrete story: the order that is placed at the start is the same one that is handed over at the end. The wireframes show these values.
 5. **Then say in one sentence what is new, and ask one question.** In plain words, without JSON. Good questions find gaps: How does the guest know that it is ready? Who does this? What if it is sold out?
 6. **Do not invent what you can ask.** If something has to be assumed to go on, say so.
-7. **No code** until somebody wants it (Phase 5).
+7. **Ask early what somebody wants to look up later.** Numbers per day or week need a time in the events, and it is easily forgotten.
+8. **Check after every step**, not only at the end (see "Check the Model").
+9. **No code** until somebody wants it (Phase 5).
+
+**If there is a model already**, read it and its wireframes first. Keep its names, ticks and look, and change only what is needed. A new idea for the system belongs into the model, not only into a wireframe.
+
+**If somebody just wants to see an example**, build a small one completely, with wireframes and scenarios, and ask afterwards.
 
 The phases below explain the parts in detail. In a conversation, phases 1 to 3 happen together, step by step. Scenarios (phase 4) follow when the course of events stands.
 
@@ -75,6 +81,18 @@ Use tick values spaced by 10 (10, 20, 30...) for future insertions.
    - Actors `readsView` and `sendsCommand`
    - Events have `producedBy: "CommandName-Tick"`, or `system` if they come from another system
 
+4. **The beginning:** Every actor needs a view, also when nothing has happened yet. If the story starts with a person, put the empty view before them. It has all its fields, with `null`, `0` or `[]`:
+
+```json
+{ "type": "state", "name": "StampCard", "tick": 10, "sourcedFrom": ["CardOpened", "StampGiven"], "example": { "guest": null, "stamps": 0 } }
+```
+
+5. **Only looking:** An actor who reads a report or statistics has no `sendsCommand`. The view and the actor stand where somebody looks at it, often at the end:
+
+```json
+{ "type": "actor", "name": "Owner", "tick": 220, "readsView": "CoffeeStats", "wireframes": ["wireframes/owner-stats.html"] }
+```
+
 ---
 
 ## Phase 2: Wireframes
@@ -101,21 +119,42 @@ Save as [model].giraflow/wireframes/[actor]-[tick].html, next to [model].giraflo
 
 ```html
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=390">
   <script type="module" src="/lib/wired-elements.js"></script>
+  <style>
+    body { margin: 0; padding: 1.25em; font: 1.125rem/1.45 system-ui, sans-serif; color: #2b2b2b; }
+    h1 { font-size: 1.5em; margin: 0 0 .8em; }
+    p { margin: 0 0 .8em; }
+    .small { color: #777; font-size: .9em; }
+    wired-card { display: block; padding: 1.2em; }
+    wired-input { display: block; width: auto; margin-bottom: 1em; font: inherit; }
+    wired-button { display: table; font: inherit; font-weight: 600; color: #7a4a21; background: #f5ece3; }
+  </style>
 </head>
 <body>
+  <h1>[Where am I?]</h1>
   <wired-card>
-    <h2>[Screen Title]</h2>
-    <p>[Label]: <b data-show="[field of the view]"></b></p>
-    <p>[Label]: <b data-input="[field of the command]"></b></p>
+    <p><span class="small">[Label]</span><br><b data-show="[field of the view]"></b></p>
+    <p class="small" style="margin: 0">[Label]</p>
+    <wired-input data-input="[field of the command]"></wired-input>
     <wired-button data-command="[Command]">[Action]</wired-button>
   </wired-card>
 </body>
 </html>
 ```
+
+### Look
+
+A wireframe is a sketch, but people judge the idea by it. A few rules are enough:
+
+- The title says where one is. What matters most on this page is the largest.
+- One accent color for the whole model, for what can be clicked. Everything else is black, grey and white.
+- Labels are small and grey, values are normal or bold. Leave space instead of drawing more frames.
+- Words of the people who use it, not names of fields or commands. `wired-button` shows its text in capitals, so keep it short.
+- All wireframes of a model share the same styles. Text for a tablet or a desktop is larger, because it is shown smaller in the timeline.
 
 ### State and Action
 
@@ -135,6 +174,11 @@ A wireframe shows the exact state at its place in the timeline, and what the act
 So one wireframe can be used at many places. Something that the view does not have gets a red dashed frame: then the model is not complete.
 
 Use one wireframe for all places in the timeline where the same page is shown, not a copy for each state.
+
+There are no conditions. What looks different in another state follows from the values:
+
+- **Something is there or not:** a list with one entry or none, and `data-each`. For example `"hints": ["The next coffee is free"]` with `<p data-each="hints" data-show="."></p>`.
+- **Something is on or off:** a checkbox with `data-show`, and CSS for `input:checked`. With `appearance: none` it can be a stamp, a light or a seat.
 
 ### Reference in Timeline
 
@@ -167,6 +211,8 @@ For each element, provide realistic example payloads:
 
 Use realistic but simple data (e.g., "ord-123", "user-456").
 ```
+
+**Views have to add up.** Work out every view from the events before it: after three `StampGiven`, the card has three stamps. Nothing may be in a view that no event explains. If something is missing, an event lacks a field. Giraflow does not check this, so go through it again whenever an event is added or changed.
 
 ### Output Format
 
@@ -236,7 +282,11 @@ Giraflow adds a "Timeline Scenario" to every command and view by itself. Do not 
 
 ### Check the Model
 
-`npx giraflow view [model].giraflow.json -v table --validate` checks the format and gives hints: names that do not exist, commands without an event or a sender, events without an origin, results before their command. Fix them before the implementation, or ask if it is not clear what was meant.
+`npx giraflow view [model].giraflow.json -v table --validate` checks the format and gives hints: names that do not exist, commands without an event or a sender, events without an origin, results before their command. Fix them as soon as they appear, or ask if it is not clear what was meant.
+
+Without Node, check the file against the JSON schema at the address in `$schema` with whatever is there, and go through the names yourself.
+
+In both cases, look yourself whether the names of the events in the scenarios are right, and whether each `data-show`, `data-each` and `data-input` exists in the examples.
 
 ### Notes for the Story
 
