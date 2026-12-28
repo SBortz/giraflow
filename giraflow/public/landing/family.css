@@ -244,3 +244,4 @@ dialog.film::backdrop { background: rgba(4, 8, 18, .88); }
 dialog.film video { display: block; width: 100%; height: auto; border-radius: 12px; background: #000; }
 dialog.film button { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(15, 23, 42, .75); color: #fff; font-size: 18px; cursor: pointer; }
 @media (max-width: 800px) { dialog.film { width: 100vw; } dialog.film video { border-radius: 0; } dialog.film button { top: -56px; } }
+dialog.film a { position: absolute; left: 0; top: calc(100% + 10px); color: #cbd5e1; font-size: 15px; }

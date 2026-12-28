@@ -9,7 +9,7 @@
 
 The model is a human-readable JSON file that describes the system with [Event Modeling](https://eventmodeling.org/). It lives next to your code, and you can also write it by hand.
 
-**[giraflow.dev](https://giraflow.dev)** · **[Open it in the browser](https://giraflow.dev/app)** · `npm install -g giraflow`
+**[giraflow.dev](https://giraflow.dev)** · **[Watch the film, 1:46](https://youtu.be/Wvn32YlNhZ4)** · **[Open it in the browser](https://giraflow.dev/app)** · `npm install -g giraflow`
 
 Design it with Giraflow, build it with [BoundlessDB](https://boundlessdb.dev), the sister project: an event store for TypeScript without streams.
 
