@@ -1,0 +1,27 @@
+# Documentation
+
+These pages are also at [giraflow.dev/docs](https://giraflow.dev/docs/), with a search.
+
+**Begin**
+
+- [Getting started](getting-started.md): in the browser without installing anything, or installed
+- [Working with your AI](with-your-ai.md): you talk, the model grows
+- [Event Modeling in ten minutes](event-modeling.md): the four elements, and how they lead to each other
+
+**The model**
+
+- [The format](format.md): every field of a `.giraflow.json`
+- [Scenarios](scenarios.md): what happens otherwise
+- [Wireframes](wireframes.md): what somebody sees, filled from the model
+
+**Using it**
+
+- [Views](views.md): timeline, story, slices, info, editor
+- [Checks and feedback](checks.md): what does not fit, for you and for your AI
+- [In the terminal](terminal.md): every command
+- [From model to code](to-code.md): slices, status, BoundlessDB
+
+**Good to know**
+
+- [Your data stays with you](privacy.md)
+- [Why a file, and why this one](why.md)

@@ -1,0 +1,48 @@
+# From Model to Code
+
+Giraflow does not generate code. But a model that says what everybody sees, does and refuses is most of what somebody needs to write it, a person or an AI.
+
+## Slices
+
+A slice is one command or one view with everything that belongs to it. It can be built and tested alone, and the next one does not depend on how it was built.
+
+Slices are not in the model, because they follow from it. Giraflow writes them into `shop.giraflow/slices.json`, while it shows the model or with `giraflow generate-slices`. For each one there is:
+
+- its name, and whether it is a command or a view
+- where its data comes from, and which events come of it
+- its examples from all places in the timeline
+- its [scenarios](scenarios.md), and the one that follows from the timeline
+- its [attachments](format.md#attachments)
+
+## With an AI
+
+The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. They suggest a technology. Change that in your copy, if you use another one.
+
+What is done, the AI notes in the model, so it is known in the next conversation too:
+
+```json
+{ "type": "command", "name": "ShipOrder", "tick": 40, "status": "implemented" }
+```
+
+`status` is a text of your choice, or an object if you need more.
+
+## Tests From the Model
+
+Each scenario is a test already: given these events, when this command comes, then this happens. A test can read the JSON file and play it through against the real code. Then it says so if one of the two changes.
+
+[The kitchen of BoundlessDB](https://boundlessdb.dev/docs/kitchen) does this: a model, its implementation, and a test that keeps both the same.
+
+## With BoundlessDB
+
+[BoundlessDB](https://boundlessdb.dev) is the sister project, an event store for TypeScript without streams. Each part of a model has its place there:
+
+| In the model | In the code |
+|---|---|
+| ● Event | An event type, and its keys in the configuration |
+| ▶ Command | `store.execute()` |
+| ◆ View | `store.projection()` |
+| Given, when, then | `scenarios()` from `boundlessdb/testing` |
+
+More about it: [From model to code](https://boundlessdb.dev/docs/from-model-to-code) in its documentation.
+
+You do not need it, though. A model says what happens, not which technology it is built with.

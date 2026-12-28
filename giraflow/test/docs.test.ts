@@ -7,7 +7,9 @@ const read = (file: string) => fs.readFileSync(file, 'utf-8');
 const checkSchema = createSchemaCheck(JSON.parse(read('../giraflow.schema.json')));
 const jsonBlocks = (file: string) => [...read(file).matchAll(/```json\n([\s\S]*?)```/g)].map(match => match[1].trim());
 
-describe.each(['../readme.md', 'README.md', '../docs/giraflow-ai-instructions.md'])('%s', file => {
+const pages = fs.readdirSync('../docs').filter(name => name.endsWith('.md')).map(name => `../docs/${name}`);
+
+describe.each(['../readme.md', 'README.md', ...pages].filter(file => jsonBlocks(file).length > 0))('%s', file => {
   // Those with "..." are to be filled in
   it.each(jsonBlocks(file).filter(block => !block.includes('"..."')))('has examples that fit the schema: %#', block => {
     const parts = block.startsWith('"specifications"') ? `{${block}}` : block;
@@ -24,7 +26,7 @@ describe.each(['../readme.md', 'README.md', '../docs/giraflow-ai-instructions.md
 });
 
 it('explains scenarios with the same example everywhere', () => {
-  const [example] = jsonBlocks('../readme.md').filter(block => block.startsWith('"specifications"'));
+  const [example] = jsonBlocks('../docs/scenarios.md').filter(block => block.startsWith('"specifications"'));
   expect(read('../docs/giraflow-ai-instructions.md')).toContain(example);
   expect(read('src/client/components/views/HowtoView.svelte')).toContain(example);
 });
