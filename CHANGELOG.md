@@ -4,9 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- **Feedback for your AI.** After every change, Giraflow writes into `feedback.md`, next to the wireframes of the model, what does not fit and what is still missing. So an AI knows it without seeing Giraflow, in the browser version too. If you use Git, you may want to ignore this file.
+- **Wireframes are checked**: files that are missing, values that the view or the command does not have, buttons that send nothing, and what is loaded from elsewhere. Also in the terminal, with `--validate`.
+- **More hints about the model**: events in scenarios that do not exist, elements that are there twice, and views that are only there after somebody reads them.
+
 ### Changed
 
-- **AI instructions**: how a wireframe should look, how a story begins before anything has happened, and that views have to add up. Also how to show different states with one wireframe, how to go on with a model that is there already, and how to check without Node.
+- **AI instructions**: how a wireframe shows the structure of the later page, how it should look, how a story begins before anything has happened, and that views have to add up. Also how to show different states with one wireframe, how to go on with a model that is there already, and how to check without Node.
 
 ## [0.7.0] - 2026-12-28
 

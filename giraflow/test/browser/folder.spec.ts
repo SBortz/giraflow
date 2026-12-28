@@ -142,8 +142,10 @@ test.describe('with the private folder of the browser, which needs no permission
     }, [name, content]);
   const get = (page: Page, name: string) =>
     page.evaluate(async name => {
-      const root = await navigator.storage.getDirectory();
-      return (await (await (await root.getDirectoryHandle('work')).getFileHandle(name)).getFile()).text();
+      const path = name.split('/');
+      let folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('work');
+      for (const part of path.slice(0, -1)) folder = await folder.getDirectoryHandle(part);
+      return (await (await folder.getFileHandle(path.at(-1)!)).getFile()).text();
     }, name);
 
   test.beforeEach(async ({ page }) => {
@@ -191,6 +193,13 @@ test.describe('with the private folder of the browser, which needs no permission
     await put(page, FILE, text(order));
     await expect(dialog).toBeHidden();
     await expect(list(page)).toHaveCount(4);
+
+    // And it gets to know what does not fit
+    const feedback = () => get(page, 'order.giraflow/feedback.md').catch(() => '');
+    await expect.poll(feedback).toContain('OrderPlaced @10: Where does this event come from?');
+    await put(page, FILE, '{ "name": ');
+    await expect.poll(feedback).toContain('This is no JSON');
+    expect(JSON.parse(await get(page, 'order.giraflow/slices.json'))).toBeTruthy();
     await expect(page.getByRole('button', { name: 'Show me how' })).toHaveCount(0);
   });
 

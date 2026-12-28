@@ -33,7 +33,7 @@ Then say to the AI that you use anyway, in the same folder:
 
 > Read giraflow-ai-instructions.md. Then let us talk about my system, and write the model step by step, with a wireframe for every actor.
 
-It only has to be able to edit a file. In the browser, what is new or changed lights up, and the timeline goes there. You see at once whether you were understood, and say what is wrong. `giraflow view model.giraflow.json --validate` tells both of you what does not fit together, for example a command that nobody sends.
+It only has to be able to edit a file. In the browser, what is new or changed lights up, and the timeline goes there. You see at once whether you were understood, and say what is wrong. What does not fit together, Giraflow writes into `model.giraflow/feedback.md` after every change, for example a command that nobody sends or a wireframe with a value that the view does not have. So your AI knows it too, without seeing the browser.
 
 When it is done, "Story" goes through it step by step, also for people who have never read a line of code:
 

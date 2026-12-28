@@ -2,7 +2,9 @@ import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { checkModel, type Problem } from '../../shared/check-model.js';
+import { checkWireframes } from '../../shared/check-wireframes.js';
 import { createSchemaCheck } from '../../shared/check-schema.js';
+import { readWireframes } from '../read-wireframes.js';
 import { colors } from './colors.js';
 import { fail } from './read-file.js';
 
@@ -69,8 +71,13 @@ export function getBundledExamplesPath(): string | null {
   return null;
 }
 
-/** Prints what does not fit the schema, and hints about the rest. @returns Whether it fits */
-export function validate(json: unknown, schemaPath: string): boolean {
+/**
+ * Prints what does not fit the schema, and hints about the rest
+ *
+ * @param folder With the wireframes of the model
+ * @returns Whether it fits
+ */
+export function validate(json: unknown, schemaPath: string, folder: string): boolean {
   let errors: Problem[];
   try {
     errors = createSchemaCheck(JSON.parse(readFileSync(schemaPath, 'utf-8')))(json);
@@ -86,7 +93,7 @@ export function validate(json: unknown, schemaPath: string): boolean {
   } else {
     console.log(colors.green.bold('✓ Schema validation passed!'));
   }
-  const hints = checkModel(json);
+  const hints = [...checkModel(json), ...checkWireframes(json, readWireframes(folder, json))];
   if (hints.length > 0) {
     console.log(colors.yellow(`${hints.length} hint(s):`));
     hints.forEach(hint => print(hint, colors.yellow('•')));

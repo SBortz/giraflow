@@ -4,6 +4,12 @@
  * new models, wireframes. The browser reads and writes the files itself. Nothing leaves the computer.
  */
 
+import schema from '../../../../giraflow.schema.json';
+import { createSchemaCheck } from '../../shared/check-schema.js';
+import { isHtml, wireframeNames } from '../../shared/check-wireframes.js';
+import { FEEDBACK_FILE, feedbackFor } from '../../shared/feedback.js';
+import { readModel } from '../../shared/read-model.js';
+import { buildSliceViewModel, exportSlicesToJson } from '../../shared/slice-builder.js';
 import { EXTENSION, fileNameFor, newModel, NO_NAME } from '../../shared/new-model.js';
 import type { FileState } from '../stores/model.svelte';
 
@@ -25,6 +31,8 @@ export const canOpenFolders = () => typeof window.showDirectoryPicker === 'funct
 
 /** The browser does not tell when a file changes, so we look */
 const LOOK_MS = 250;
+/** What we write ourselves into the folder of a model */
+const OUR_FILES = new Set(['slices.json', FEEDBACK_FILE]);
 /** The wireframes and the list of models */
 const LOOK_WIDER_MS = 1000;
 
@@ -154,7 +162,10 @@ export class LocalFolder {
   }
 
   private async look(): Promise<void> {
-    if (await this.load()) this.listener.onModel();
+    if (await this.load()) {
+      this.listener.onModel();
+      void this.writeNotes();
+    }
     // By the clock: a page that nobody sees may look only once a minute
     if (Date.now() - this.lookedWider < LOOK_WIDER_MS) return;
     this.lookedWider = Date.now();
@@ -166,7 +177,10 @@ export class LocalFolder {
       this.listener.onModel();
     }
     const changed = await this.lookAtAssets();
-    if (changed.length > 0) this.listener.onWireframes(changed);
+    if (changed.length > 0) {
+      this.listener.onWireframes(changed);
+      void this.writeNotes();
+    }
   }
 
   /** @returns Whether something has changed */
@@ -220,7 +234,7 @@ export class LocalFolder {
     for await (const entry of folder.values()) {
       const name = path + entry.name;
       if (entry.kind === 'directory') await this.collect(entry, `${name}/`, into);
-      else if (name !== 'slices.json') {
+      else if (!OUR_FILES.has(name)) {
         const file = await entry.getFile().catch(() => null);
         if (file) into.set(name, stampOf(file));
       }
@@ -273,6 +287,7 @@ export class LocalFolder {
     this.assets.clear();
     await this.load(true);
     await this.lookAtAssets();
+    void this.writeNotes();
   }
 
   private async folder(path: string[], create = false): Promise<FileSystemDirectoryHandle | null> {
@@ -295,6 +310,46 @@ export class LocalFolder {
       if (isMissing(error) || error instanceof TypeError) return null;
       throw error;
     }
+  }
+
+  private checkSchema: ReturnType<typeof createSchemaCheck> | undefined;
+  private writing: Promise<void> = Promise.resolve();
+
+  /**
+   * The same files that the installed version writes: the slices, and what does not fit, for an AI that does not see
+   * Giraflow. Only if the browser may write here anyway: nobody is asked because of this
+   */
+  private writeNotes(): Promise<void> {
+    // One after the other, so that the last state wins
+    this.writing = this.writing.then(async () => {
+      const file = this.file;
+      if (this.isClosed || !file?.version || !(await this.canWrite())) return;
+      const folder = this.assetFolder;
+      let json: unknown = null;
+      try {
+        json = JSON.parse(file.raw);
+      } catch {
+        // Then the feedback says so
+      }
+      const wireframes = new Map<string, string | null>();
+      for (const name of wireframeNames(json)) {
+        const wireframe = await this.read([folder, ...name.split('/')]);
+        wireframes.set(name, wireframe && (isHtml(name) ? await wireframe.text() : ''));
+      }
+      this.checkSchema ??= createSchemaCheck(schema);
+      const { model } = readModel(file.raw);
+      const notes = [[FEEDBACK_FILE, feedbackFor(file.watchedFile, file.raw, this.checkSchema, wireframes)]];
+      if (model) notes.push(['slices.json', exportSlicesToJson(buildSliceViewModel(model).slices)]);
+      for (const [name, content] of notes) {
+        const before = await (await this.read([folder, name]))?.text();
+        if (before !== content && this.file?.watchedFile === file.watchedFile) await this.write([folder, name], content);
+      }
+    }).catch(error => console.warn('The feedback could not be written', error));
+    return this.writing;
+  }
+
+  async canWrite(): Promise<boolean> {
+    return (await this.handle.queryPermission?.({ mode: 'readwrite' })) === 'granted';
   }
 
   /** The browser asks for this only once, and only when something is to be saved */

@@ -17,7 +17,7 @@ Somebody describes their system to you, and usually watches the model in Giraflo
 5. **Then say in one sentence what is new, and ask one question.** In plain words, without JSON. Good questions find gaps: How does the guest know that it is ready? Who does this? What if it is sold out?
 6. **Do not invent what you can ask.** If something has to be assumed to go on, say so.
 7. **Ask early what somebody wants to look up later.** Numbers per day or week need a time in the events, and it is easily forgotten.
-8. **Check after every step**, not only at the end (see "Check the Model").
+8. **Read the feedback after every step.** Giraflow writes into `[model].giraflow/feedback.md` what does not fit, about a second after each change (see "Check the Model").
 9. **No code** until somebody wants it (Phase 5).
 
 **If there is a model already**, read it and its wireframes first. Keep its names, ticks and look, and change only what is needed. A new idea for the system belongs into the model, not only into a wireframe.
@@ -146,6 +146,19 @@ Save as [model].giraflow/wireframes/[actor]-[tick].html, next to [model].giraflo
 </html>
 ```
 
+### Structure
+
+A wireframe stays a sketch, but it shows **how the page will be built**. Somebody should recognize the later application in it:
+
+- **The whole page, not only the part that changes.** What is at the top, what is the content, what is at the bottom? If the application has a menu, a search or tabs, they are there, also if they do nothing yet.
+- **The right form for the content.** Many similar things are a list, comparing needs a table, a day needs a calendar, a place a map, a choice of pictures a grid. A card for each value is not a page.
+- **Real amounts.** A list has three to five entries, not one, so that one sees how it looks when it is used. They stand in the example of the view.
+- **In the place where people expect it.** On a phone, the most important button is at the bottom, within reach of the thumb. On a desktop, there is a side menu and the content next to it.
+- **The same frame for all pages of a role.** Whoever goes from one page to the next sees the same header and the same menu, with the current page marked.
+- **What happens otherwise.** An empty list says what to do first. A field that can be wrong has a place for the message.
+
+Ask what kind of device it is for, and whether there is an application already that it should resemble.
+
 ### Look
 
 A wireframe is a sketch, but people judge the idea by it. A few rules are enough:
@@ -212,7 +225,7 @@ For each element, provide realistic example payloads:
 Use realistic but simple data (e.g., "ord-123", "user-456").
 ```
 
-**Views have to add up.** Work out every view from the events before it: after three `StampGiven`, the card has three stamps. Nothing may be in a view that no event explains. If something is missing, an event lacks a field. Giraflow does not check this, so go through it again whenever an event is added or changed.
+**Views have to add up.** Work out every view from the events before it: after three `StampGiven`, the card has three stamps. Nothing may be in a view that no event explains. If something is missing, an event lacks a field. Giraflow cannot check this, so go through it again whenever an event is added or changed.
 
 ### Output Format
 
@@ -282,11 +295,17 @@ Giraflow adds a "Timeline Scenario" to every command and view by itself. Do not 
 
 ### Check the Model
 
-`npx giraflow view [model].giraflow.json -v table --validate` checks the format and gives hints: names that do not exist, commands without an event or a sender, events without an origin, results before their command. Fix them as soon as they appear, or ask if it is not clear what was meant.
+While Giraflow shows the model, it writes `[model].giraflow/feedback.md` about a second after every change of the model or a wireframe. Read it after each step:
 
-Without Node, check the file against the JSON schema at the address in `$schema` with whatever is there, and go through the names yourself.
+- **Errors**: the JSON is broken, or something does not fit the format. Fix them at once: until then, Giraflow still shows the state before.
+- **Hints**: names that do not exist, commands without an event or a sender, events without an origin, results before their command, views that come too late, wireframes that are missing or show a value that the view does not have. Fix them, or ask if it is not clear what was meant.
+- **Still open**: what is not there yet, like wireframes, example values and scenarios. No reason to hurry, but nothing of it should be forgotten at the end.
 
-In both cases, look yourself whether the names of the events in the scenarios are right, and whether each `data-show`, `data-each` and `data-input` exists in the examples.
+If this file does not exist, Giraflow is not running, or may only read the folder. Then `npx giraflow view [model].giraflow.json -v table --validate` says the same, except for what is still open.
+
+Without either, check the file against the JSON schema at the address in `$schema` with whatever is there, and go through the names yourself.
+
+What Giraflow cannot see: whether the values are right, whether the views add up, and whether the story makes sense. That is your part.
 
 ### Notes for the Story
 

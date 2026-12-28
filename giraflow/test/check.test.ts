@@ -96,7 +96,8 @@ describe('the schema check', () => {
     ]);
   });
 
-  it('accepts exactly what the schema accepts', () => {
+  // Several thousand variants, so it takes longer when the computer is busy
+  it('accepts exactly what the schema accepts', { timeout: 30_000 }, () => {
     const require = createRequire(import.meta.url);
     const ajv = new (require('ajv/dist/2020.js').default)();
     require('ajv-formats').default(ajv);

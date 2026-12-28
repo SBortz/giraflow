@@ -39,7 +39,7 @@ async function runView(filePath: string, options: CliOptions & { validate?: bool
     }
 
     console.log(colors.dim('Validating against schema...'));
-    if (!validate(json, schemaPath)) process.exit(1);
+    if (!validate(json, schemaPath, filePath.replace(/\.json$/i, ''))) process.exit(1);
   }
 
   const model = readModelFile(filePath);

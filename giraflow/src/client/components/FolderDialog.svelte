@@ -43,6 +43,8 @@
     try {
       const handle = await window.showDirectoryPicker!({ id: 'giraflow' });
       before = null;
+      // Without it, Giraflow only reads, and cannot tell the AI what does not fit
+      await handle.requestPermission?.({ mode: 'readwrite' }).catch(() => {});
       await modelStore.openFolder(handle);
       if (modelStore.folder) before = modelStore.savedRaw;
     } catch (e) {
@@ -82,10 +84,10 @@
         {@render number(1)}
         <h3>Choose a folder</h3>
         {#if folderName}
-          <p>Giraflow watches “{folderName}”.</p>
+          <p>Giraflow watches “{folderName}”, and tells your AI in a file there what does not fit together.</p>
           <button onclick={choose}>Choose another one</button>
         {:else}
-          <p>A new one for your system, or one with a model in it. The browser asks once whether that is all right.</p>
+          <p>A new one for your system, or one with a model in it. The browser asks whether Giraflow may read it, and write into it.</p>
           <button onclick={choose}>Choose a folder</button>
         {/if}
         {#if error}<p class="error" role="alert">{error}</p>{/if}
