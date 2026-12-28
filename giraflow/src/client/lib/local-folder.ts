@@ -25,8 +25,8 @@ export const canOpenFolders = () => typeof window.showDirectoryPicker === 'funct
 
 /** The browser does not tell when a file changes, so we look */
 const LOOK_MS = 250;
-/** The wireframes and the list of models, every so many times */
-const LOOK_WIDER = 4;
+/** The wireframes and the list of models */
+const LOOK_WIDER_MS = 1000;
 
 const toText = (raw: string) => raw.replace(/^﻿/, '').replace(/\r\n/g, '\n');
 /** Never empty, because that means that the file is gone */
@@ -34,6 +34,14 @@ const versionOf = (raw: string) => `=${raw}`;
 const stampOf = (file: File) => `${file.lastModified} ${file.size}`;
 const isMissing = (error: unknown) =>
   error instanceof DOMException && (error.name === 'NotFoundError' || error.name === 'TypeMismatchError');
+
+const dataAddress = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 
 export interface FolderListener {
   onModel(): void;
@@ -49,7 +57,7 @@ export class LocalFolder {
   private assets = new Map<string, string>();
   private pictures = new Map<string, { stamp: string; address: string }>();
   private timer: ReturnType<typeof setTimeout> | undefined;
-  private looks = 0;
+  private lookedWider = 0;
   private isClosed = false;
 
   constructor(
@@ -63,10 +71,18 @@ export class LocalFolder {
     const name = wanted && this.names.includes(wanted) ? wanted : await this.latest();
     if (name) await this.choose(name);
     this.lookLater();
+    document.addEventListener('visibilitychange', this.lookNow);
   }
+
+  /** Whoever comes back to the page does not want to wait */
+  private readonly lookNow = (): void => {
+    this.lookedWider = 0;
+    if (!document.hidden) this.lookLater(0);
+  };
 
   close(): void {
     this.isClosed = true;
+    document.removeEventListener('visibilitychange', this.lookNow);
     clearTimeout(this.timer);
     for (const { address } of this.pictures.values()) URL.revokeObjectURL(address);
     this.pictures.clear();
@@ -95,8 +111,32 @@ export class LocalFolder {
 
   /** The text of a wireframe. Null if there is no such file */
   async wireframe(name: string): Promise<string | null> {
-    const file = await this.read([this.assetFolder, ...name.split('/')]);
-    return file && file.text();
+    const path = [this.assetFolder, ...name.split('/')];
+    const file = await this.read(path);
+    return file && this.withItsFiles(await file.text(), path.slice(0, -1));
+  }
+
+  /** What a page refers to next to it, for example a style sheet for all wireframes, has no address. So it goes into the page */
+  private async withItsFiles(html: string, folder: string[]): Promise<string> {
+    const wanted = /<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>|<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>|(<img\b[^>]*\bsrc=["'])([^"']+)(["'])/gi;
+    const parts = await Promise.all(
+      [...html.matchAll(wanted)].map(async ([all, style, script, before, picture, after]) => {
+        const address = style ?? script ?? picture;
+        // From elsewhere, or from Giraflow like the sketched elements
+        if (/^([a-z][a-z\d+.-]*:|\/|#)/i.test(address)) return all;
+        const path = [...folder];
+        for (const part of address.split(/[?#]/)[0].split('/')) {
+          if (part === '..') path.pop();
+          else if (part !== '.') path.push(decodeURIComponent(part));
+        }
+        const file = path[0] === this.assetFolder ? await this.read(path) : null;
+        if (!file) return all;
+        if (style) return /stylesheet/i.test(all) ? `<style>${(await file.text()).replace(/<\/style/gi, '')}</style>` : all;
+        if (script) return `<script${/type=["']module/i.test(all) ? ' type="module"' : ''}>${(await file.text()).replace(/<\/script/gi, '<\\/script')}</script>`;
+        return `${before}${await dataAddress(file)}${after}`;
+      })
+    );
+    return html.replace(wanted, () => parts.shift()!);
   }
 
   /** Pictures have no address in a folder, so they get one here. Undefined until they are read */
@@ -106,14 +146,18 @@ export class LocalFolder {
 
   // --- Looking ---
 
-  private lookLater(): void {
+  private lookLater(delay = LOOK_MS): void {
     clearTimeout(this.timer);
-    if (!this.isClosed) this.timer = setTimeout(() => void this.look().finally(() => this.lookLater()), LOOK_MS);
+    if (this.isClosed) return;
+    // If the folder is gone, or on a drive that is not there right now, it is tried again
+    this.timer = setTimeout(() => void this.look().catch(() => {}).finally(() => this.lookLater()), delay);
   }
 
   private async look(): Promise<void> {
     if (await this.load()) this.listener.onModel();
-    if (++this.looks % LOOK_WIDER !== 0) return;
+    // By the clock: a page that nobody sees may look only once a minute
+    if (Date.now() - this.lookedWider < LOOK_WIDER_MS) return;
+    this.lookedWider = Date.now();
     const names = await this.findModels();
     if (String(names) !== String(this.names)) {
       this.names = names;

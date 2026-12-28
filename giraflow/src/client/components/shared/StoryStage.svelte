@@ -4,8 +4,8 @@
   import type { Connection, TimelineItem } from '../../lib/models';
   import type { StoryStep } from '../../lib/story';
   import { getDetailLines } from '../../lib/card-text';
-  import { type Device, DEVICES, deviceOf, isImage, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
-  import { modelStore } from '../../stores/model.svelte';
+  import { type Device, DEVICES, deviceOf, isImage, latest, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
+  import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
 
   interface Place {
     x: number;
@@ -54,20 +54,22 @@
 
   let screens = $state.raw<ReadonlyMap<string, Screen>>(new Map());
 
-  async function loadScreen(item: TimelineItem): Promise<Screen | null> {
+  async function loadScreen(item: TimelineItem, version: number): Promise<Screen | null> {
     if (item.element.type !== 'actor' || !item.element.wireframes?.[0]) return null;
     const src = modelStore.getWireframePath(item.element.wireframes[0]);
-    if (isImage(src)) return { device: 'phone', image: src };
+    if (isImage(src)) return { device: 'phone', image: latest(src, version) };
     const own = modelStore.wireframeDrafts.get(src)?.text ?? modelStore.editedWireframes[src];
-    const text = own ?? (await loadWireframe(src).then(r => (r.status === 'there' ? r.text : undefined)));
+    const text = own ?? (await loadWireframe(latest(src, version)).then(r => (r.status === 'there' ? r.text : undefined)));
     if (text === undefined) return null;
     return { device: deviceOf(text) ?? 'desktop', html: pageAt(text, src, momentOf(item.id, items, connections)) };
   }
 
   $effect(() => {
     let isStale = false;
+    // Again when somebody changes one of them
+    const version = wireframeReloadSignal.value;
     // All at once, so that nobody has to wait in the middle of the story
-    void Promise.all(items.map(async item => [item.id, await loadScreen(item)] as const)).then(all => {
+    void Promise.all(items.map(async item => [item.id, await loadScreen(item, version)] as const)).then(all => {
       if (!isStale) screens = new Map(all.flatMap(([id, screen]) => (screen ? [[id, screen] as const] : [])));
     });
     return () => (isStale = true);

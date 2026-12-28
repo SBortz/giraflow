@@ -62,6 +62,55 @@ test('a folder on this computer: every change by another program is shown', asyn
   await expect(page.getByRole('combobox')).toHaveValue('kitchen');
 });
 
+const screenPage = (body: string) => `<html><head><meta name="viewport" content="width=390"></head><body>${body}</body></html>`;
+const withScreens = text({
+  ...order,
+  timeline: order.timeline.map(e => (e.type === 'actor' ? { ...e, wireframes: ['wireframes/a.html'] } : e)),
+});
+const SCREEN = 'order.giraflow/wireframes/a.html';
+
+for (const how of ['folder', 'installed version'] as const) {
+  test(`a changed wireframe is shown in space and in the story: ${how}`, async ({ page, open }) => {
+    const files = { [FILE]: withScreens, [SCREEN]: screenPage('First') };
+    const folder = how === 'folder' ? folderWith(files) : (await open(files)).folder;
+    if (how === 'folder') await drop(page, folder);
+    await expect(page.getByText(`Watching ${FILE}`)).toBeVisible();
+    await page.getByRole('button', { name: '3D', exact: true }).click();
+    const inSpace = page.frameLocator('.canvas iframe').locator('body');
+    await expect(inSpace).toContainText('First');
+    fs.writeFileSync(path.join(folder, SCREEN), screenPage('Second'));
+    await expect(inSpace).toContainText('Second');
+
+    await page.getByRole('button', { name: 'Story' }).click();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    const told = page.frameLocator('.stage .thing iframe').locator('body');
+    await expect(told).toContainText('Second');
+    replaceFile(path.join(folder, SCREEN), screenPage('Third'));
+    await expect(told).toContainText('Third');
+  });
+}
+
+test('a wireframe with a style sheet and a picture of its own, which change too', async ({ page }) => {
+  const picture = '<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"/>';
+  const folder = folderWith({
+    [FILE]: withScreens,
+    [SCREEN]: '<html><head><link rel="stylesheet" href="../shared/style.css"></head><body><p>Text</p><img src="logo.svg"><img src="../../secret.svg"></body></html>',
+    'order.giraflow/shared/style.css': 'p { color: rgb(255, 0, 0) }',
+    'order.giraflow/wireframes/logo.svg': picture,
+    'secret.svg': picture,
+  });
+  await drop(page, folder);
+  const frame = page.frameLocator('iframe').first();
+  await expect(frame.locator('p')).toHaveCSS('color', 'rgb(255, 0, 0)');
+  const widthOf = (n: number) => frame.locator('img').nth(n).evaluate(i => (i as HTMLImageElement).naturalWidth);
+  await expect.poll(() => widthOf(0)).toBe(30);
+  // Only from the folder of this model
+  expect(await widthOf(1)).toBe(0);
+  fs.writeFileSync(path.join(folder, 'order.giraflow/shared/style.css'), 'p { color: rgb(0, 0, 255) }');
+  await expect(frame.locator('p')).toHaveCSS('color', 'rgb(0, 0, 255)');
+});
+
 test('an empty folder waits for the first model', async ({ page }) => {
   const folder = folderWith({});
   await drop(page, folder);
