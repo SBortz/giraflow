@@ -111,8 +111,12 @@ function checkPage(html: string, actor: Element, elements: Element[], commandNam
   if (!/<meta[^>]*name=["']viewport["'][^>]*\bwidth=\d+/i.test(html)) {
     add('It does not say what it is made for: <meta name="viewport" content="width=390"> for a phone, 768 for a tablet, 1280 for a desktop');
   }
-  const elsewhere = html.match(/<(?:script|link|img|iframe)\b[^>]*\b(?:src|href)=["'](https?:\/\/[^"'/]+)/i)?.[1];
-  if (elsewhere) add(`It loads something from ${elsewhere}. The browser version of Giraflow refuses that, and without a network it is missing`);
+  const elsewhere = html.match(/<(?:script|link|img|iframe|video|audio|source)\b[^>]*\b(?:src|href)=["'](https?:\/\/[^"'/]+)/i)?.[1];
+  if (elsewhere) add(`It loads something from ${elsewhere}. Giraflow refuses that: nothing in a wireframe goes to or comes from elsewhere`);
+  const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].filter(([, attributes]) => !/\bsrc=["']\/lib\/wired-elements\.js["']/i.test(attributes));
+  if (scripts.length > 0 || /<[a-z][^>]*\son[a-z]+\s*=/i.test(html)) {
+    add('It has a script of its own. Scripts do not run in a wireframe, use data-show, data-each and CSS instead');
+  }
 }
 
 function find(path: string, scopes: unknown[]): unknown {

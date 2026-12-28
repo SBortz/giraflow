@@ -11,6 +11,11 @@ export interface ServerOptions {
   host: string;
 }
 
+/** The page speaks with this server and with nobody else. The same rules as for the web version, in vercel.json */
+export const PAGE_POLICY =
+  "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; " +
+  "connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'";
+
 // In dist: server is at dist/server/server/, client is at dist/client/
 const CLIENT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../client');
 
@@ -36,10 +41,10 @@ export function createServer(
     const isLibrary = pathname.startsWith('/lib/');
     const headers = isLibrary ? { 'Access-Control-Allow-Origin': '*' } : {};
     if (file.startsWith(CLIENT + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) {
-      if (sendFile(res, file, headers)) return;
+      if (sendFile(res, file, file.endsWith('index.html') ? { 'Content-Security-Policy': PAGE_POLICY } : headers)) return;
     }
     // All other addresses belong to the page
-    if (isLibrary || !sendFile(res, path.join(CLIENT, 'index.html'))) {
+    if (isLibrary || !sendFile(res, path.join(CLIENT, 'index.html'), { 'Content-Security-Policy': PAGE_POLICY })) {
       res.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not Found');
     }
   });

@@ -63,16 +63,34 @@ export function momentOf(actorId: string, items: TimelineItem[], connections: Co
   return { views, command: command?.type === 'command' ? { name: command.name, example: command.example } : null };
 }
 
+/**
+ * What a wireframe may do. It knows the model, and it may come from anywhere, so it is closed: only the scripts that
+ * Giraflow brings itself run, and nothing is loaded from or sent to elsewhere. Without scripts of its own, a wireframe
+ * cannot do anything with what it shows. That it cannot go to another address is up to the page around it (frame-src).
+ */
+const policy = (nonce: string) =>
+  [
+    "default-src 'none'",
+    `script-src 'nonce-${nonce}' ${location.origin}/lib/wired-elements.js`,
+    `style-src 'unsafe-inline' ${location.origin}`,
+    `img-src ${location.origin} data: blob:`,
+    `font-src ${location.origin} data:`,
+    `media-src ${location.origin} data: blob:`,
+    `base-uri ${location.origin}`,
+    "form-action 'none'",
+  ].join('; ');
+
 /** The page with what it shows at this moment (see wireframe-page.js) */
 export function pageAt(html: string, src: string, moment: Moment): string {
+  // Nobody can know it before. randomUUID() is only there with https
+  const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');
+  // Before everything else, so that nothing in the page comes before the rules. A second doctype or head is ignored.
   // Text has no address, so what it refers to needs one
-  const base = `<base href="${src}">`;
-  const page = /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, head => head + base) : base + html;
+  const start = `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="${policy(nonce)}"><base href="${src}">`;
   const context = JSON.stringify(moment).replace(/</g, '\\u003c');
-  const script = `<script>${pageScript.replace('__CONTEXT__', () => context)}</script>`;
-  const end = page.toLowerCase().lastIndexOf('</body>');
-  return end < 0 ? page + script : page.slice(0, end) + script + page.slice(end);
+  const script = `<script nonce="${nonce}">${pageScript.replace('__CONTEXT__', () => context)}</script>`;
+  const end = html.toLowerCase().lastIndexOf('</body>');
+  return start + (end < 0 ? html + script : html.slice(0, end) + script + html.slice(end));
 }
 
-/** Scripts may run, but cannot reach the model */
-export const SANDBOX = 'allow-scripts allow-forms';
+export const SANDBOX = 'allow-scripts';

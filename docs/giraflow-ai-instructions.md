@@ -186,6 +186,8 @@ So one wireframe can be used at many places. Something that the view does not ha
 
 Use one wireframe for all places in the timeline where the same page is shown, not a copy for each state.
 
+No scripts of your own, and nothing from elsewhere, like fonts, pictures or styles from another address. Giraflow refuses both, so that a model stays on the computer. Pictures and a style sheet can lie next to the wireframe.
+
 There are no conditions. What looks different in another state follows from the values:
 
 - **Something is there or not:** a list with one entry or none, and `data-each`. For example `"hints": ["The next coffee is free"]` with `<p data-each="hints" data-show="."></p>`.

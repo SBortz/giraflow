@@ -52,9 +52,12 @@ describe('wireframes', () => {
   it('says that a file is missing, what it is for, and what comes from elsewhere', () => {
     expect(messages(null)).toEqual(['There is no such file']);
     const found = messages('<script src="https://cdn.example.com/x.js"></script><button data-command="Add"></button>');
-    expect(found).toHaveLength(2);
+    expect(found).toHaveLength(3);
     expect(found[0]).toContain('viewport');
     expect(found[1]).toContain('cdn.example.com');
+    expect(found[2]).toContain('Scripts do not run');
+    expect(messages(`${HEAD}<script type="module" src="/lib/wired-elements.js"></script><button data-command="Add"></button>`)).toEqual([]);
+    expect(messages(`${HEAD}<button data-command="Add" onclick="go()"></button>`)[0]).toContain('Scripts do not run');
   });
 
   it('has nothing to say about the examples', () => {
