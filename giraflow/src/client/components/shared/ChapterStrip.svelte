@@ -34,6 +34,7 @@
   {#each shown as { id, chapter, index, left, width: ownWidth } (id)}
     <button
       class:current={id === currentId}
+      class:other={currentId !== null && id !== currentId}
       style="left: {left}px; width: {ownWidth}px"
       onclick={() => onChoose(index)}
       title={chapter.note ? `${chapter.name}: ${chapter.note}` : chapter.name}
@@ -65,26 +66,27 @@
     overflow: hidden;
     border: none;
     border-radius: 0.5rem;
-    background: rgba(226, 230, 238, 0.92);
-    color: var(--text-primary);
+    background: var(--color-chapter);
+    color: white;
     font: 600 0.85rem var(--font-sans);
     white-space: nowrap;
     cursor: pointer;
     pointer-events: auto;
   }
 
-  button:hover {
-    background: #d3d9e6;
+  button.other {
+    background: var(--bg-chapter);
+    color: var(--text-chapter);
   }
 
-  button.current {
-    background: #1e293b;
+  button:hover {
+    background: var(--text-chapter);
     color: white;
   }
 
   b {
     flex: none;
-    opacity: 0.6;
+    opacity: 0.7;
     font-weight: 600;
   }
 

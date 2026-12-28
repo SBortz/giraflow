@@ -39,6 +39,8 @@ export const GUIDE_MS = 900;
 const BETWEEN_LANES = 1.1;
 /** Between two chapters */
 const BETWEEN_CHAPTERS = 3.2;
+/** Chapters as a lane: how high it is at least, and which part of the picture, so that it can be read from far away */
+const CHAPTER_LANE = { height: 1.1, share: 0.05, above: 0.9 };
 /** Of the floor that the cards of a lane stand on */
 const LANE_DEPTH = 2;
 /** Of the devices, in units of the scene. The height of the screen, and what is around it */
@@ -111,6 +113,8 @@ export class TimelineScene {
   private labels: THREE.Mesh[] = [];
   private length = 0;
   /** Where the floors are, from the left edge to the right one. One for each chapter */
+  private chapterLane: { group: THREE.Group; bar: THREE.Mesh; label: THREE.Mesh; aspect: number; from: number; to: number; index: number }[] = [];
+  private chapterNames: (string | null)[] = [];
   private rooms: { from: number; to: number }[] = [];
   /** Of the lowest lane. The highest is at 0 */
   private bottom = 0;
@@ -154,7 +158,8 @@ export class TimelineScene {
     private readonly onRedraw: () => void,
     /** From far away, only this says what a card is */
     private readonly onHover: (id: string | null, x: number, y: number) => void,
-    private readonly onMove: () => void
+    private readonly onMove: () => void,
+    private readonly onChapter?: (index: number) => void
   ) {
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue(name).trim();
@@ -220,7 +225,11 @@ export class TimelineScene {
       const isTouch = e.pointerType === 'touch';
       const isDrag = Math.hypot(e.clientX - down.x, e.clientY - down.y) > (isTouch ? 14 : 5);
       const isLong = isTouch && e.timeStamp - down.time > 600;
-      if (isSingle && !isDrag && !isLong && e.button === 0) this.onSelect(this.cardAt(e, isTouch ? 14 : 0));
+      if (!isSingle || isDrag || isLong || e.button !== 0) return;
+      const id = this.cardAt(e, isTouch ? 14 : 0);
+      const chapter = id ? null : this.chapterAt(e);
+      if (chapter !== null) this.onChapter?.(chapter);
+      else this.onSelect(id);
     });
     canvas.addEventListener('pointermove', e => {
       if (e.buttons !== 0 || e.pointerType !== 'mouse') return;
@@ -276,6 +285,8 @@ export class TimelineScene {
     actorRoles.forEach((role, i) => this.addLane(role || 'Actors', 'actor', i));
     this.addLane('Commands and views', 'command', actorRoles.length);
     eventSystems.forEach((system, i) => this.addLane(system || 'Events', 'event', actorRoles.length + 1 + i));
+    this.chapterNames = chapters.map(part => part.chapter?.name ?? null);
+    if (this.onChapter) this.addChapterLane();
     this.connections = connections;
     this.addLines();
     this.scene.add(this.world);
@@ -625,7 +636,7 @@ export class TimelineScene {
   private frameOf(from: number, to: number, area?: Area) {
     const box = new THREE.Box3(
       new THREE.Vector3(from - this.card.width / 2, this.bottom - this.card.height / 2, -LANE_DEPTH / 2),
-      new THREE.Vector3(to + this.card.width / 2, this.top, LANE_DEPTH / 2)
+      new THREE.Vector3(to + this.card.width / 2, this.top + (this.chapterLane.length > 0 ? CHAPTER_LANE.above + Math.max(CHAPTER_LANE.height, (to - from) * 0.03) : 0), LANE_DEPTH / 2)
     );
     return frameBox(box, this.angle, this.camera.fov, this.camera.aspect, area);
   }
@@ -728,6 +739,7 @@ export class TimelineScene {
     // Whoever looks along the timeline sees its beginning anyway
     const left = Math.abs(z) > Math.abs(x) ? this.controls.target.x - this.visibleWidth() * 0.42 : -Infinity;
     for (const label of this.labels) label.position.x = Math.max(-CARD.width * 0.75, left);
+    this.placeChapterLane();
     // Depth is more exact if the range is not larger than necessary
     const distance = Math.max(1, this.camera.position.distanceTo(this.controls.target)); // 0 at the very first
     // What is much farther away than what somebody looks at fades
@@ -816,6 +828,71 @@ export class TimelineScene {
     mesh.userData.id = item.id;
     this.world.add(mesh);
     this.cards.set(item.id, { item, mesh, place: position, materials: [front, side] });
+  }
+
+  /** The names of the chapters above everything, each as long as its chapter */
+  private addChapterLane(): void {
+    this.chapterLane = [];
+    this.chapterNames.forEach((name, index) => {
+      if (name === null) return;
+      const { from, to } = this.rooms[index];
+      const bar = new THREE.Mesh(
+        new THREE.BoxGeometry(to - from, 1, LANE_DEPTH),
+        new THREE.MeshBasicMaterial({ color: this.chapterColor, transparent: true, opacity: 0.94 })
+      );
+      bar.position.x = (from + to) / 2;
+      bar.userData.chapter = index;
+      const text = `${index + 1}  ${name}`;
+      const aspect = Math.max(2, text.length * 0.62 + 0.8);
+      const texture = this.draw(aspect, 1, 64, (context, width, height) => {
+        context.fillStyle = 'white';
+        context.font = `600 38px ${FONT}`;
+        context.textBaseline = 'middle';
+        context.textAlign = 'center';
+        context.fillText(text, width / 2, height / 2 + 2);
+      });
+      const label = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false })
+      );
+      label.renderOrder = 2;
+      const group = new THREE.Group();
+      group.add(bar, label);
+      this.world.add(group);
+      this.chapterLane.push({ group, bar, label, aspect, from, to, index });
+    });
+  }
+
+  private placeChapterLane(): void {
+    const seen = this.visibleWidth();
+    const height = Math.max(CHAPTER_LANE.height, (seen / this.camera.aspect) * CHAPTER_LANE.share);
+    const { x } = this.controls.target;
+    for (const { group, bar, label, aspect, from, to } of this.chapterLane) {
+      group.position.y = this.top + CHAPTER_LANE.above + height / 2;
+      bar.scale.y = height;
+      // The name stays in the part that can be seen
+      const left = Math.max(from, Math.min(to, x - seen * 0.46));
+      const right = Math.min(to, Math.max(from, x + seen * 0.46));
+      const size = Math.min(height, (right - left) / aspect);
+      label.visible = size > height * 0.3;
+      label.scale.set(size * aspect, size, 1);
+      label.position.set((left + right) / 2, 0, LANE_DEPTH / 2 + 0.03);
+    }
+  }
+
+  private chapterAt(event: { clientX: number; clientY: number }): number | null {
+    const box = this.renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(
+      new THREE.Vector2(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2),
+      this.camera
+    );
+    const [hit] = ray.intersectObjects(this.chapterLane.map(({ bar }) => bar));
+    return hit ? (hit.object.userData.chapter as number) : null;
+  }
+
+  private get chapterColor(): string {
+    return getComputedStyle(document.documentElement).getPropertyValue('--color-chapter').trim();
   }
 
   /** The floors under a lane, one for each chapter, with its name */
@@ -949,6 +1026,7 @@ export class TimelineScene {
     this.cards.clear();
     this.showScreens([]);
     this.labels = [];
+    this.chapterLane = [];
     this.pulses = [];
   }
 }

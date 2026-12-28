@@ -10,6 +10,10 @@
   --color-event: #ff9e64;
   --color-state: #9ece6a;
   --color-command: #7aa2f7;
+  /* Stronger than a command, which is blue too */
+  --color-chapter: #1b66e5;
+  --bg-chapter: #dbe8ff;
+  --text-chapter: #174ea6;
   --color-actor: #6b7280;
   --color-success: #9ece6a;
   --color-error: #f7768e;
