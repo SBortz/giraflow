@@ -10,11 +10,17 @@ import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { EXTENSION, fileNameFor, newModel, NO_NAME } from '../shared/new-model.js';
+import { createSchemaCheck } from '../shared/check-schema.js';
+import { FEEDBACK_FILE, feedbackFor } from '../shared/feedback.js';
 import { readModel } from '../shared/read-model.js';
 import { buildSliceViewModel, exportSlicesToJson } from '../shared/slice-builder.js';
 import type { GiraflowModel } from '../shared/types.js';
+import { getBundledSchemaPath } from './cli/validation.js';
+import { readWireframes } from './read-wireframes.js';
 
 const DEBOUNCE_MS = 100;
+/** What we write ourselves into the folder of a model */
+const OUR_FILES = new Set(['slices.json', FEEDBACK_FILE]);
 /** File systems in the network do not report changes, so we also look from time to time */
 const LOOK_AGAIN_MS = 2000;
 
@@ -56,6 +62,7 @@ export class Workspace {
   private lookAgain: NodeJS.Timeout | undefined;
   private debounce: NodeJS.Timeout | undefined;
   private readonly listeners = new Set<Listener>();
+  private checkSchema: ReturnType<typeof createSchemaCheck> | undefined;
 
   /** @param folder Models in it can be chosen and created in the browser */
   constructor(readonly folder: string) {}
@@ -153,6 +160,7 @@ export class Workspace {
       throw error;
     }
     this.watch();
+    this.writeFeedback();
     this.tell('wireframe', [name]);
   }
 
@@ -230,20 +238,45 @@ export class Workspace {
     // While somebody is typing in another editor, the last good state stays visible
     this.current = { watchedFile, raw, version, model: model ?? before?.model ?? null, error };
     if (model) this.writeSlices(model);
+    this.writeFeedback();
     return true;
+  }
+
+  /** For whoever writes the model without seeing Giraflow, like an AI */
+  private writeFeedback(): void {
+    const folder = this.assetFolder;
+    const schemaPath = getBundledSchemaPath();
+    if (!folder || !schemaPath || !this.current?.version) return;
+    const { raw, watchedFile } = this.current;
+    try {
+      this.checkSchema ??= createSchemaCheck(JSON.parse(fs.readFileSync(schemaPath, 'utf-8')));
+      let json: unknown = null;
+      try {
+        json = JSON.parse(raw);
+      } catch {
+        // Then the feedback says so
+      }
+      this.write(FEEDBACK_FILE, feedbackFor(watchedFile, raw, this.checkSchema, readWireframes(folder, json)));
+    } catch (error) {
+      console.error(`  Could not write the feedback: ${error instanceof Error ? error.message : error}`);
+    }
+  }
+
+  /** Into the folder of the model, but only if it is different, so that nobody sees a change where there is none */
+  private write(name: string, content: string): void {
+    const file = path.join(this.assetFolder!, name);
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf-8') === content) return;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
   }
 
   private writeSlices(model: GiraflowModel): void {
     const folder = this.assetFolder;
     if (!folder) return;
-    const file = path.join(folder, 'slices.json');
     try {
-      const content = exportSlicesToJson(buildSliceViewModel(model).slices);
-      if (fs.existsSync(file) && fs.readFileSync(file, 'utf-8') === content) return;
-      fs.mkdirSync(folder, { recursive: true });
-      fs.writeFileSync(file, content);
+      this.write('slices.json', exportSlicesToJson(buildSliceViewModel(model).slices));
     } catch (error) {
-      console.error(`  Could not write ${file}: ${error instanceof Error ? error.message : error}`);
+      console.error(`  Could not write slices.json: ${error instanceof Error ? error.message : error}`);
     }
   }
 
@@ -257,7 +290,10 @@ export class Workspace {
       clearTimeout(this.debounce);
       this.debounce = setTimeout(() => {
         if (this.load()) this.tell('model');
-        if (wireframes.size > 0) this.tell('wireframe', [...wireframes]);
+        if (wireframes.size > 0) {
+          this.writeFeedback();
+          this.tell('wireframe', [...wireframes]);
+        }
         wireframes.clear();
       }, DEBOUNCE_MS);
     };
@@ -278,7 +314,7 @@ export class Workspace {
     const assets = this.assetFolder;
     if (assets && fs.existsSync(assets)) {
       add(assets, true, file => {
-        if (file === 'slices.json') return;
+        if (file && OUR_FILES.has(file)) return;
         wireframes.add(file?.split(path.sep).join('/') ?? '');
         look();
       });

@@ -89,10 +89,31 @@ export function checkModel(json: unknown): Problem[] {
       if (!isObject(specification)) return;
       const [what, known] = specification.type === 'state' ? ['view', stateNames] as const : ['command', commandNames] as const;
       check(what, known, specification.name, ['specifications', i, 'name']);
+      for (const { name, path } of eventsIn(specification.scenarios, ['specifications', i, 'scenarios'])) check('event', eventNames, name, path);
     });
   }
   for (const { path, message, count } of missing.values()) {
     add(path, count > 1 ? `${message} It is used ${count} times` : message);
+  }
+
+  // Twice at the same place: only one of them can be meant by a reference
+  const seen = new Set<string>();
+  for (const [type, list] of Object.entries(elements)) {
+    for (const { index, name, tick } of list) {
+      const key = `${type} ${name} ${tick}`;
+      if (seen.has(key)) add(['timeline', index, 'tick'], `This ${type} is there twice at @${tick}`);
+      seen.add(key);
+    }
+  }
+
+  // Somebody reads a view that comes only later
+  for (const { index, tick, data } of actors) {
+    for (const name of new Set([data.readsView ?? []].flat())) {
+      const places = states.filter(s => s.name === name).map(s => s.tick);
+      if (places.length > 0 && Math.min(...places) > tick) {
+        add(['timeline', index, 'readsView'], `${name} is only there from @${Math.min(...places)}, after it is read here`);
+      }
+    }
   }
 
   // An event before the command that leads to it
@@ -120,6 +141,14 @@ export function checkModel(json: unknown): Problem[] {
     }
   }
   return problems;
+}
+
+/** The names of events in scenarios, wherever they are: "given", "events" or "produces" */
+function eventsIn(value: unknown, path: Problem['path']): { name: unknown; path: Problem['path'] }[] {
+  if (Array.isArray(value)) return value.flatMap((entry, i) => eventsIn(entry, [...path, i]));
+  if (!isObject(value)) return [];
+  if ('event' in value) return [{ name: value.event, path: [...path, 'event'] }];
+  return ['steps', 'given', 'events', 'produces'].flatMap(key => eventsIn(value[key], [...path, key]));
 }
 
 function firstOfEach(elements: Element[]): Element[] {

@@ -432,7 +432,9 @@ class ModelStore {
   /** After a click */
   async reopenFolder() {
     const handle = this.folderBefore;
-    if (!handle || (await handle.requestPermission?.({ mode: 'read' })) !== 'granted') return;
+    if (!handle) return;
+    const isAllowed = (mode: 'read' | 'readwrite') => handle.requestPermission?.({ mode }).then(state => state === 'granted', () => false);
+    if (!(await isAllowed('readwrite')) && !(await isAllowed('read'))) return;
     await this.openFolder(handle).catch(error => {
       this.forgetFolderBefore();
       alert(`The folder cannot be opened: ${message(error)}`);
