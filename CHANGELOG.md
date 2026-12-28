@@ -8,6 +8,10 @@ All notable changes to this project will be documented in this file.
 
 - **Documentation at [giraflow.dev/docs](https://giraflow.dev/docs/)**: getting started, working with an AI, Event Modeling in ten minutes, every field of the format, scenarios, wireframes, all views, checks, the terminal, the way to code, and what happens with your data.
 
+### Changed
+
+- **AI instructions**: an AI asks which stack you want, instead of always taking the same one. If you have no wish, it suggests BoundlessDB, and it knows where the patterns are explained and where there is a whole application to read.
+
 ## [0.8.1] - 2026-12-28
 
 ### Security

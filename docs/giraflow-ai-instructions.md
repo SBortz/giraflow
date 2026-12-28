@@ -339,13 +339,23 @@ Giraflow can go through the timeline step by step, and shows each step large wit
    - Changes to one slice must not affect other slices
    - Copy-paste is better than coupling
 
-4. **Default Implementation stack**
-   - Use Event Sourcing
-   - Use Emmett in-memory as the default database.
-   - Use Nodes.js for backend
-   - Use svelte & vite for frontend
+4. **The stack**
 
-5. Frontend
+   - **Ask what they want to build it with**, and where it should run, before the first line of code. If there is a project already, use what it uses.
+   - **If they have no wish, suggest [BoundlessDB](https://boundlessdb.dev)** with TypeScript, an event store without streams that fits the model one to one. It runs in the browser, on one Node server with SQLite, and as serverless functions with PostgreSQL, for example with Vercel and Supabase. Begin with the simplest one that is enough. The commands and views stay the same when it moves.
+   - **Look up the patterns before you begin**, if you can read web pages: https://giraflow.dev/docs/stacks says how each kind of element becomes code, https://boundlessdb.dev/docs/stacks how to open the store in each place, and https://boundlessdb.dev/docs/decisions how a command decides.
+   - **A whole application to read**, with its model, one file for each slice and all three places to run: https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript
+   - Other event stores work too, for example Emmett for TypeScript or Marten for .NET. The pattern is the same.
+
+5. **The pattern**
+
+   - **Event:** a type with the fields of its example.
+   - **Command:** `query` (which events it depends on), `init` and `evolve` (what it has to know, made from them) and `decide` (returns the new events, or refuses with the text of `fails`). It stores nothing itself, and does not know where it runs.
+   - **View:** `init` and `evolve` over the events in `sourcedFrom`.
+   - **Actor:** a person gets a page made from the wireframe. A system gets a loop that reads its view, a list of things to do, and sends a command for each of them. What fails stays on the list.
+   - **Tests:** one test reads the model file and plays the timeline and all scenarios through with the real code. Write it first. Then nobody can change only the model or only the code.
+
+6. **Frontend**
    - Use the wireframes as the template for a view
    - The wireframe should contain all the information that should be included in the real view
    - For more precision please consider the state & command that are used on that particular view

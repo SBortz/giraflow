@@ -49,6 +49,7 @@ export default defineConfig({
           { text: 'Checks and feedback', link: '/checks' },
           { text: 'In the terminal', link: '/terminal' },
           { text: 'From model to code', link: '/to-code' },
+          { text: 'Stacks', link: '/stacks' },
         ],
       },
       {
