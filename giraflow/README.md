@@ -20,6 +20,8 @@ This starts a local server and opens your browser. Every change of the file is s
 
 ## Talk to Your AI
 
+Without installing anything, this also works in the browser: [giraflow.dev/app](https://giraflow.dev/app#start). Nothing leaves your computer.
+
 ```bash
 giraflow copy-ai-instructions
 giraflow
@@ -27,7 +29,7 @@ giraflow
 
 Then say to the AI that you use anyway, in the same folder:
 
-> Read giraflow-ai-instructions.md. Then let us talk about my system, and write the model step by step.
+> Read giraflow-ai-instructions.md. Then let us talk about my system, and write the model step by step, with a wireframe for every actor.
 
 It only has to be able to edit a file.
 

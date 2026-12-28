@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
-  import { DEVICES, deviceOf, isImage as isImageFile, loadWireframe, type Moment, pageAt, SANDBOX } from '../../lib/wireframes';
+  import { DEVICES, deviceOf, isImage as isImageFile, latest, loadWireframe, type Moment, pageAt, SANDBOX } from '../../lib/wireframes';
   import CodeEditor from '../editor/CodeEditor.svelte';
 
   const TEMPLATE = `<!DOCTYPE html>
@@ -41,10 +41,7 @@
 
   let displayFilename = $derived(decodeURIComponent(src.split('/').pop() || src));
   let isImage = $derived(isImageFile(src));
-  // Otherwise the browser would show the old one again
-  let currentSrc = $derived(
-    wireframeReloadSignal.value > 0 ? `${src}?_t=${wireframeReloadSignal.value}` : src
-  );
+  let currentSrc = $derived(latest(src, wireframeReloadSignal.value));
 
   $effect(() => {
     if (isImage) return;

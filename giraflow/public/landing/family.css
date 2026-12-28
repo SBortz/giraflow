@@ -218,3 +218,12 @@ footer .family a { color: var(--text); }
   .chat { height: 210px; min-height: 0; }
   .ways { grid-template-columns: 1fr; gap: 32px; }
 }
+
+/* Giraflow: das Versprechen */
+.promise { margin-top: 96px; padding: 88px 0; background: var(--accent); color: #0f172a; }
+.promise h2 { max-width: none; font-size: clamp(46px, 9.2vw, 128px); line-height: .95; letter-spacing: -.035em; color: #0f172a; }
+.promise ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin: 56px 0 0; padding: 0; list-style: none; font-size: 18px; line-height: 1.5; }
+.promise li b { display: block; margin-bottom: 4px; font: 700 23px/1.25 var(--title); }
+.promise p { max-width: 46em; margin-top: 40px; font-size: 18px; line-height: 1.5; }
+.start-ways { margin-top: 32px; align-items: start; } .start-ways h3 { font-size: 24px; } .start-ways .lead { margin-top: 8px; } .start-ways pre { margin-top: 24px; }
+@media (max-width: 800px) { .promise { margin-top: 64px; padding: 56px 0; } .promise ul { grid-template-columns: 1fr; gap: 24px; margin-top: 32px; } }

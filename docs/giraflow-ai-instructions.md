@@ -6,6 +6,22 @@ A reusable, AI-assisted workflow for designing new applications using the girafl
 
 ---
 
+## How to Work: You Talk, and the Model Grows
+
+Somebody describes their system to you, and usually watches the model in Giraflow while you write it. Every change of the file is shown at once. So:
+
+1. **Write after every answer, in small steps.** Do not collect everything first. The file is `[model].giraflow.json`, and it is valid JSON after every step.
+2. **A step is one move of one person**, with everything that belongs to it: the view they look at, the actor, **the wireframe of the actor**, the command, the event.
+3. **Every actor who looks at a screen gets a wireframe in the same step.** Do not wait to be asked, and do not leave it for the end: it is what people understand first. Write the wireframe file before the model refers to it. Only an actor that is a system, like a scheduler, has none.
+4. **Example values from the beginning**, in every command, event and view. They are one concrete story: the order that is placed at the start is the same one that is handed over at the end. The wireframes show these values.
+5. **Then say in one sentence what is new, and ask one question.** In plain words, without JSON. Good questions find gaps: How does the guest know that it is ready? Who does this? What if it is sold out?
+6. **Do not invent what you can ask.** If something has to be assumed to go on, say so.
+7. **No code** until somebody wants it (Phase 5).
+
+The phases below explain the parts in detail. In a conversation, phases 1 to 3 happen together, step by step. Scenarios (phase 4) follow when the course of events stands.
+
+---
+
 ## Phase 1: Coarse-Grained Timeline
 
 **Goal:** Define the main flow of what happens in the system, step by step.
@@ -63,7 +79,7 @@ Use tick values spaced by 10 (10, 20, 30...) for future insertions.
 
 ## Phase 2: Wireframes
 
-**Goal:** Visualize what each actor sees and interacts with.
+**Goal:** Visualize what each actor sees and interacts with. Every actor who looks at a screen has a wireframe.
 
 ### Prompt Template
 
@@ -93,9 +109,9 @@ Save as [model].giraflow/wireframes/[actor]-[tick].html, next to [model].giraflo
 <body>
   <wired-card>
     <h2>[Screen Title]</h2>
-    <!-- Display data from state view -->
-    <!-- Input controls for command -->
-    <wired-button>[Action]</wired-button>
+    <p>[Label]: <b data-show="[field of the view]"></b></p>
+    <p>[Label]: <b data-input="[field of the command]"></b></p>
+    <wired-button data-command="[Command]">[Action]</wired-button>
   </wired-card>
 </body>
 </html>

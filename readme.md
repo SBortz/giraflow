@@ -19,6 +19,10 @@ Design it with Giraflow, build it with [BoundlessDB](https://boundlessdb.dev), t
 
 ## Talk to your AI
 
+**In the browser**, without installing anything: open [giraflow.dev/app](https://giraflow.dev/app#start), choose a folder, and copy the sentence for your AI. Every change of the files in the folder is shown at once. Nothing leaves your computer: the page reads the files itself, and is not even allowed to connect to anywhere else. This needs Chrome or Edge on a computer.
+
+**Installed**, for every browser:
+
 ```bash
 npm install -g giraflow
 giraflow copy-ai-instructions
@@ -27,7 +31,7 @@ giraflow
 
 Then say to the AI that you use anyway, in the same folder:
 
-> Read giraflow-ai-instructions.md. Then let us talk about my system, and write the model step by step.
+> Read giraflow-ai-instructions.md. Then let us talk about my system, and write the model step by step, with a wireframe for every actor.
 
 It only has to be able to edit a file. In the browser, what is new or changed lights up, and the timeline goes there. You see at once whether you were understood, and say what is wrong. `giraflow view model.giraflow.json --validate` tells both of you what does not fit together, for example a command that nobody sends.
 

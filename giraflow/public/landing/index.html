@@ -20,13 +20,23 @@
 
 <section class="hero talk-hero"><div class="wide">
 <h1>Talk about your system.<br>Watch it take shape.</h1>
-<p class="lead">You describe it, your AI writes the model, and Giraflow shows every change the moment it happens. On your own computer, in one readable file.</p>
-<div class="buttons"><a class="button" href="#start">Get started</a><a class="button quiet" href="/app">Look at an example</a></div>
+<p class="lead">You describe it, your AI writes the model, and Giraflow shows every change the moment it happens. Nothing to install, and nothing leaves your computer.</p>
+<div class="buttons"><a class="button" href="/app#start">Start in the browser</a><a class="button quiet" href="/app">Look at an example</a></div>
 <div class="talk">
 <ol class="chat" aria-label="An example of a conversation"><li class="you" data-at="0.3"><span>You</span>A guest orders burgers at the table.</li><li class="ai" data-at="1.7"><span>Your AI</span>The guest, the command and what has happened: there they are.</li><li class="you" data-at="6.2"><span>You</span>The grill has to know how many patties it needs.</li><li class="ai" data-at="7.7"><span>Your AI</span>It gets a view of its own, and a button for when they are done.</li><li class="you" data-at="12.6"><span>You</span>Then the counter hands the order over.</li><li class="ai" data-at="14.2"><span>Your AI</span>It sees what is ready, and for which table.</li><li class="you" data-at="19.2"><span>You</span>How does the guest know that the burger is ready?</li><li class="ai" data-at="20.7"><span>Your AI</span>Not at all, until now. I have put it on their phone.</li><li class="you" data-at="26.6"><span>You</span>Show me the whole story.</li></ol>
 <div class="picture"><video src="/landing/images/conversation.mp4" poster="/landing/images/conversation.jpg" width="1500" height="960" muted loop playsinline preload="metadata" aria-label="Giraflow while the model changes: new steps light up on a timeline in space, with the screens that the people see. At the end, it goes through the story step by step"></video><button type="button" class="pause" aria-label="Pause">❚❚</button></div>
 </div>
 <p class="small">The conversation is an example. The picture is Giraflow itself, recorded while the file changed.</p>
+</div></section>
+
+<section class="promise"><div class="wide">
+<h2>Nothing leaves your computer.</h2>
+<ul>
+<li><b>No account, no upload.</b> Giraflow is a page that reads a file on your disk. We never get to see your model.</li>
+<li><b>It is not even allowed to.</b> Your browser refuses every connection of this page to anywhere else.</li>
+<li><b>Try it.</b> Open it, switch off the network, and go on working.</li>
+</ul>
+<p>Which AI you use is your choice, and what it sends to its maker is up to that AI. One that runs on your own computer works just as well, also where nothing at all may go out.</p>
 </div></section>
 
 <section><div class="wide">
@@ -71,7 +81,7 @@
 <section><div class="wide">
 <h2>One file, and it is yours</h2>
 <div class="two" style="margin-top:32px">
-<div><p class="lead" style="margin-top:0">The model is plain JSON next to your code. Giraflow runs on your computer and sends nothing anywhere. Which AI reads the file is up to you.</p><p class="lead">A change to the design is a diff. Whoever reviews the code sees in the same pull request what is meant to happen.</p></div>
+<div><p class="lead" style="margin-top:0">The model is plain JSON next to your code. You can read it, change it by hand, and take it with you.</p><p class="lead">A change to the design is a diff. Whoever reviews the code sees in the same pull request what is meant to happen.</p></div>
 <pre tabindex="0" class="diff"><code><span class="no">kitchen.giraflow.json</span>
 
   { "type": "command", "name": "<span class="cm">StartAssembly</span>",
@@ -89,16 +99,20 @@
 </div>
 </div></section>
 
-<section id="start"><div class="wide two">
-<div><h2>Get started</h2><p class="lead">Three lines, and then a sentence to your AI. If you only want to look around, <code>giraflow copy-example kitchen</code> has everything in it.</p></div>
+<section id="start"><div class="wide">
+<h2>Get started</h2>
+<div class="two start-ways">
+<div><h3>In the browser</h3><p class="lead">Nothing to install. Choose a folder, copy one sentence to your AI, and watch. Giraflow leads you through it.</p><div class="buttons"><a class="button" href="/app#start">Choose a folder</a></div><p class="small">With Chrome or Edge on a computer. Other browsers cannot watch a folder.</p></div>
+<div><h3>Installed</h3><p class="lead">For every browser, and with a check in the terminal.</p>
 <pre tabindex="0"><code>$ npm install -g giraflow
 $ giraflow copy-ai-instructions
 $ giraflow
 
 <span class="no">To your AI, in the same folder:</span>
 Read giraflow-ai-instructions.md. Then let us talk about
-my system, and write the model step by step.</code></pre>
-</div></section>
+my system, and write the model step by step, with a
+wireframe for every actor.</code></pre></div>
+</div></div></section>
 
 <section><div class="wide two top">
 <div><h2>Build it with BoundlessDB</h2><p class="lead">BoundlessDB is the sister project: an event store for TypeScript without streams. What you have modelled here has its place there.</p><div class="map">
