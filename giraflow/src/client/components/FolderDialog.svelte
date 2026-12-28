@@ -15,7 +15,7 @@
   const isPossible = canOpenFolders();
   const sentence =
     `Read ${location.origin}/giraflow-ai-instructions.md. Then let us talk about my system, and write the model ` +
-    'step by step into a file in this folder that ends with .giraflow.json.';
+    'step by step, with a wireframe for every actor, into a file in this folder that ends with .giraflow.json.';
   let folderName = $derived(modelStore.folder?.handle.name);
 
   export function open() {

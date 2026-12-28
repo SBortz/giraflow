@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.7.0] - 2026-12-28
 
 ### Added
 
@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
+- **AI instructions**: they begin with how to work in a conversation. Every actor gets a wireframe at once, with example values, instead of at the end or only when somebody asks.
 - **The fonts come with Giraflow.** They were loaded from Google before, also by the installed version.
 
 ## [0.6.1] - 2026-12-28
