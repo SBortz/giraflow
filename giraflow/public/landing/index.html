@@ -29,7 +29,7 @@
 <p class="small">The conversation is an example. The picture is Giraflow itself, recorded while the file changed.</p>
 </div></section>
 
-<dialog class="film" aria-label="Film: Talk about your system"><video src="/landing/images/film.mp4" poster="/landing/images/film.jpg" width="1600" height="900" controls playsinline preload="none"><track kind="captions" srclang="en" label="English" src="/landing/images/film.vtt"></video><button type="button" aria-label="Close the film">✕</button></dialog>
+<dialog class="film" aria-label="Film: Talk about your system"><video src="/landing/images/film.mp4" poster="/landing/images/film.jpg" width="1600" height="900" controls playsinline preload="none"><track kind="captions" srclang="en" label="English" src="/landing/images/film.vtt"></video><a href="https://youtu.be/Wvn32YlNhZ4">Watch on YouTube</a><button type="button" aria-label="Close the film">✕</button></dialog>
 
 <section class="promise"><div class="wide">
 <h2>Nothing leaves your computer.</h2>
@@ -162,7 +162,7 @@ it('refuses if the last patty is gone', () =&gt;
   const film = document.querySelector('.film'), movie = film.querySelector('video');
   // It is only loaded now
   document.querySelector('.watch').addEventListener('click', () => { video.pause(); film.showModal(); movie.play().catch(() => {}); });
-  film.addEventListener('click', event => { if (event.target !== movie) film.close(); });
+  film.addEventListener('click', event => { if (event.target !== movie && !event.target.closest('a')) film.close(); });
   film.addEventListener('close', () => movie.pause());
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) label();
   else new IntersectionObserver(([e]) => e.isIntersecting ? video.play().catch(label) : video.pause(), { threshold: 0.3 }).observe(video);
@@ -172,6 +172,6 @@ it('refuses if the last patty is gone', () =&gt;
 <section class="band"><div class="picture"><img src="/landing/images/art-band.webp" width="2880" height="600" alt="One picture in two halves. On the left, like the coat of a giraffe, each dot has its own patch. On the right the patches open and lie freely around several dots."><a href="/" tabindex="-1" aria-hidden="true"></a><a href="https://boundlessdb.dev" tabindex="-1" aria-hidden="true"></a></div>
 <div class="wide"><p><b>In the model, each event has its place.</b><br>Design it with <a class="to-giraflow" href="/">Giraflow</a>.</p><p><b>In the store, each decision draws its own boundary.</b><br>Build it with <a class="to-boundless" href="https://boundlessdb.dev">BoundlessDB</a>.</p></div></section>
 </main>
-<footer><div class="wide"><span class="family">Design with <a href="/">Giraflow</a>, build with <a href="https://boundlessdb.dev">BoundlessDB</a>.</span><a href="https://github.com/SBortz/giraflow#readme">Docs</a><a href="https://github.com/SBortz/giraflow">GitHub</a><a href="https://www.npmjs.com/package/giraflow">npm</a><span>MIT license</span></div></footer>
+<footer><div class="wide"><span class="family">Design with <a href="/">Giraflow</a>, build with <a href="https://boundlessdb.dev">BoundlessDB</a>.</span><a href="https://github.com/SBortz/giraflow#readme">Docs</a><a href="https://github.com/SBortz/giraflow">GitHub</a><a href="https://www.npmjs.com/package/giraflow">npm</a><a href="https://www.youtube.com/@giraflowdev">YouTube</a><span>MIT license</span></div></footer>
 </body>
 </html>
