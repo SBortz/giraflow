@@ -2,7 +2,7 @@ import * as fs from 'node:fs';
 import * as http from 'node:http';
 import * as path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createServer } from '../src/server/server.js';
+import { createServer, PAGE_POLICY } from '../src/server/server.js';
 import { Workspace } from '../src/server/workspace.js';
 import { folderWith, order, text } from './helpers.js';
 
@@ -96,10 +96,16 @@ describe('the own page', () => {
     }
   });
 
-  it('shows wireframes in a sandbox', async () => {
+  it('shows wireframes in a sandbox, where nothing runs and nothing comes from elsewhere', async () => {
     const { status, headers } = await send('GET', '/wireframes/wireframes/a.html');
     expect(status).toBe(200);
-    expect(headers['content-security-policy']).toMatch(/^sandbox (?!.*allow-same-origin)/);
+    expect(headers['content-security-policy']).toMatch(/^sandbox; default-src 'none';(?!.*(script-src|connect-src|https?:))/);
+  });
+
+  it('has the same rules for the page as the web version', () => {
+    const [{ source, headers }] = JSON.parse(fs.readFileSync('vercel.json', 'utf-8')).headers;
+    expect(source).toBe('/app');
+    expect(headers[0].value).toBe(PAGE_POLICY);
   });
 
   it('survives addresses and requests that make no sense', async () => {

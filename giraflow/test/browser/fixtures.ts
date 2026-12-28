@@ -30,7 +30,11 @@ export const test = base.extend<{ errors: string[]; view: string | null; chosenV
     async ({ page, view }, use) => {
       await page.addInitScript(view => {
         // Wireframes in their sandbox have no storage
-        if (view && window === top) localStorage['giraflow-timeline-view'] ??= view;
+        try {
+          if (view && window === top) localStorage['giraflow-timeline-view'] ??= view;
+        } catch {
+          // A file that is opened directly is in a sandbox too
+        }
       }, view);
       await use();
     },

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { buildConnections } from '../src/client/lib/models/connections.js';
 import { buildTimelineViewModel } from '../src/client/lib/models/timeline-model.js';
 import { deviceOf, momentOf, pageAt } from '../src/client/lib/wireframes.js';
@@ -21,9 +21,15 @@ it('knows what an actor sees and does at one place', () => {
 
 it('puts what it shows safely into the page', () => {
   const moment = { views: [{ text: '</script><b>$& $1' }], command: null };
-  const page = pageAt('<html><head><title>x</title></head><body>B</body></html>', '/wireframes/a.html', moment);
-  expect(page).toContain('<head><base href="/wireframes/a.html">');
-  expect(page.match(/<\/script>/g)).toHaveLength(1);
+  vi.stubGlobal('location', { origin: 'http://localhost:4321' });
+  const page = pageAt('<script>own()</script><html><head><title>x</title></head><body>B</body></html>', '/wireframes/a.html', moment);
+  // The rules come first, whatever the page begins with, and only our script has the secret of this one page
+  expect(page).toMatch(/^<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-[\da-f]{32}' /);
+  expect(page).toContain('<base href="/wireframes/a.html">');
+  const [, nonce] = page.match(/'nonce-([\da-f]+)'/)!;
+  expect(page.split(`<script nonce="${nonce}">`)).toHaveLength(2);
+  expect(pageAt('', '/a.html', moment)).not.toContain(nonce);
+  expect(page.match(/<\/script>/g)).toHaveLength(2);
   expect(page).toContain('$& $1');
   expect(page.endsWith('</script></body></html>')).toBe(true);
 });

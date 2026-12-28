@@ -126,10 +126,10 @@ export class LocalFolder {
 
   /** What a page refers to next to it, for example a style sheet for all wireframes, has no address. So it goes into the page */
   private async withItsFiles(html: string, folder: string[]): Promise<string> {
-    const wanted = /<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>|<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>|(<img\b[^>]*\bsrc=["'])([^"']+)(["'])/gi;
+    const wanted = /<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>|(<img\b[^>]*\bsrc=["'])([^"']+)(["'])/gi;
     const parts = await Promise.all(
-      [...html.matchAll(wanted)].map(async ([all, style, script, before, picture, after]) => {
-        const address = style ?? script ?? picture;
+      [...html.matchAll(wanted)].map(async ([all, style, before, picture, after]) => {
+        const address = style ?? picture;
         // From elsewhere, or from Giraflow like the sketched elements
         if (/^([a-z][a-z\d+.-]*:|\/|#)/i.test(address)) return all;
         const path = [...folder];
@@ -140,7 +140,6 @@ export class LocalFolder {
         const file = path[0] === this.assetFolder ? await this.read(path) : null;
         if (!file) return all;
         if (style) return /stylesheet/i.test(all) ? `<style>${(await file.text()).replace(/<\/style/gi, '')}</style>` : all;
-        if (script) return `<script${/type=["']module/i.test(all) ? ' type="module"' : ''}>${(await file.text()).replace(/<\/script/gi, '<\\/script')}</script>`;
         return `${before}${await dataAddress(file)}${after}`;
       })
     );

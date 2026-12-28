@@ -25,8 +25,11 @@ const MIME_TYPES: Record<string, string> = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
 };
-/** Pages from the folder of the model are shown, but may do nothing in our name */
-const SANDBOX = { 'Content-Security-Policy': 'sandbox allow-scripts allow-forms' };
+/** Files from the folder of the model are shown, but may run nothing, and load nothing from elsewhere */
+const SANDBOX = {
+  'Content-Security-Policy':
+    "sandbox; default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self'",
+};
 const MAX_BODY = 100 * 1024 * 1024;
 
 export function sendFile(res: ServerResponse, file: string, headers = {}): boolean {

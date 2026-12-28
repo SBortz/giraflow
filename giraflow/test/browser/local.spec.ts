@@ -118,9 +118,9 @@ test('an empty folder says what to do, and New creates a model', async ({ page, 
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('already exists');
 });
 
-test('wireframes: unsaved text stays, and scripts in them cannot reach the model', async ({ page, open }) => {
+test('wireframes: unsaved text stays, and scripts in them do not run', async ({ page, open }) => {
   const [state, actor] = [order.timeline[1], { ...order.timeline[2], wireframes: ['wireframes/a.html'] }];
-  const html = `<!DOCTYPE html><html><head></head><body><h1>Old</h1><p id="out"></p><script>
+  const html = `<!DOCTYPE html><html><head></head><body><h1>Old</h1><p id="out"></p><script>document.getElementById('out').textContent = 'running';
     fetch('/api/model', { method: 'POST', body: '{}' }).then(() => 'reached', () => 'blocked')
       .then(result => { document.getElementById('out').textContent = result; });
   </script></body></html>`;
@@ -131,7 +131,8 @@ test('wireframes: unsaved text stays, and scripts in them cannot reach the model
   const frame = page.frameLocator('iframe').first();
   await page.getByText('Worker').first().click();
   await expect(frame.getByText('Old')).toBeVisible();
-  await expect(frame.getByText('blocked')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(frame.locator('#out')).toBeEmpty();
 
   await page.locator('.toggle-switch').first().click();
   await write(page, html.replace('Old', 'Mine'));

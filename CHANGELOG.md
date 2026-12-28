@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.1] - 2026-12-28
+
+### Security
+
+- **Wireframes are closed.** They know the model, and a script in one could have sent it elsewhere. Now only the scripts that Giraflow brings run in them, and nothing is loaded from or sent to elsewhere, in the installed version too. Whoever had scripts or things from other addresses in a wireframe gets a hint.
+
 ## [0.8.0] - 2026-12-28
 
 ### Added
