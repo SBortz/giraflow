@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **Work with your AI in the browser version, without installing anything.** Choose a folder, copy one sentence to your AI, and watch the model grow. Every change of the files is shown at once, also of the wireframes, and new models appear by themselves. It can save too, and asks if both sides have changed something. With Chrome or Edge on a computer.
+- **Nothing leaves your computer.** The browser version is not even allowed to connect to anywhere else, and works on when the network is gone.
+
+### Changed
+
+- **The fonts come with Giraflow.** They were loaded from Google before, also by the installed version.
+
 ## [0.6.1] - 2026-12-28
 
 ### Changed

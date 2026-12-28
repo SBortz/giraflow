@@ -19,6 +19,10 @@ Design it with Giraflow, build it with [BoundlessDB](https://boundlessdb.dev), t
 
 ## Talk to your AI
 
+**In the browser**, without installing anything: open [giraflow.dev/app](https://giraflow.dev/app#start), choose a folder, and copy the sentence for your AI. Every change of the files in the folder is shown at once. Nothing leaves your computer: the page reads the files itself, and is not even allowed to connect to anywhere else. This needs Chrome or Edge on a computer.
+
+**Installed**, for every browser:
+
 ```bash
 npm install -g giraflow
 giraflow copy-ai-instructions

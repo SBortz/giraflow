@@ -358,7 +358,7 @@
                           {#if attachment.type === "image" && attachment.path}
                             <figure>
                               <img
-                                src="/attachments/{attachment.path}"
+                                src={modelStore.getAttachmentPath(attachment.path)}
                                 alt={attachment.label}
                               />
                               <figcaption>{attachment.label}</figcaption>
@@ -381,7 +381,7 @@
                             </div>
                           {:else if attachment.type === "file" && attachment.path}
                             <a
-                              href="/attachments/{attachment.path}"
+                              href={modelStore.getAttachmentPath(attachment.path)}
                               target="_blank"
                               rel="noopener noreferrer"
                               class="attachment-file"

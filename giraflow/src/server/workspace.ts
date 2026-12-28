@@ -9,11 +9,11 @@
 import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { EXTENSION, fileNameFor, newModel, NO_NAME } from '../shared/new-model.js';
 import { readModel } from '../shared/read-model.js';
 import { buildSliceViewModel, exportSlicesToJson } from '../shared/slice-builder.js';
 import type { GiraflowModel } from '../shared/types.js';
 
-const EXTENSION = '.giraflow.json';
 const DEBOUNCE_MS = 100;
 /** File systems in the network do not report changes, so we also look from time to time */
 const LOOK_AGAIN_MS = 2000;
@@ -123,15 +123,8 @@ export class Workspace {
   }
 
   create(title: string): string {
-    const name = title
-      .normalize('NFC')
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
-      .trim()
-      .replace(/[\s-]+/g, '-')
-      .replace(/^-|-$/g, '');
-    if (!name) throw new WorkspaceError('The name needs at least one letter or digit');
-    const fileName = name + EXTENSION;
+    const fileName = fileNameFor(title);
+    if (!fileName) throw new WorkspaceError(NO_NAME);
     try {
       // Fails if somebody else was faster
       fs.writeFileSync(
@@ -300,23 +293,3 @@ function inside(folder: string, name: string): string | null {
   const file = path.resolve(root, name);
   return !name.includes('\0') && file.startsWith(root + path.sep) ? file : null;
 }
-
-const newModel = (name: string) => ({
-  $schema: 'https://www.giraflow.dev/giraflow.schema.json',
-  name,
-  description: '',
-  version: '1.0.0',
-  timeline: [
-    { type: 'state', name: 'InitialState', tick: 10, sourcedFrom: ['SomethingHappened'], example: {} },
-    { type: 'actor', name: 'User', tick: 20, readsView: 'InitialState', sendsCommand: 'DoSomething' },
-    { type: 'command', name: 'DoSomething', tick: 30, example: { data: 'example' } },
-    {
-      type: 'event',
-      name: 'SomethingHappened',
-      tick: 40,
-      producedBy: 'DoSomething-30',
-      example: { result: 'success' },
-    },
-  ],
-  specifications: [],
-});

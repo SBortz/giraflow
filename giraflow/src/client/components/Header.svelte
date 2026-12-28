@@ -4,6 +4,8 @@
   import NewModelDialog from './NewModelDialog.svelte';
   import { downloadProjectZip } from '../lib/download-zip';
 
+  let { onAi }: { onAi: () => void } = $props();
+
   async function handleSelect(e: Event) {
     const select = e.currentTarget as HTMLSelectElement;
     if (!modelStore.isPublicMode) await modelStore.selectFile(select.value);
@@ -42,6 +44,22 @@
     <img src="/logo.svg" alt="Giraflow" class="logo" />
   </div>
   <div class="header-right">
+    {#if modelStore.folder}
+      <span class="promise">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+        </svg>
+        Nothing leaves this computer
+      </span>
+    {/if}
+    {#if modelStore.isWebVersion}
+      <button class="icon-button ai" onclick={onAi} title="Work on a model together with your AI">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h16v11H11l-5 4v-4H4z" />
+        </svg>
+        <span class="label">Talk to your AI</span>
+      </button>
+    {/if}
     {#if modelStore.isPublicMode}
       <div class="file-selector">
         <select
@@ -98,6 +116,12 @@
           <span class="icon">+</span>
           <span class="label">New</span>
         </button>
+        {#if modelStore.folder}
+          <button class="icon-button" onclick={() => modelStore.closeFolder()} title="Close the folder “{modelStore.folder.handle.name}”">
+            <span class="icon">×</span>
+            <span class="label">Close</span>
+          </button>
+        {/if}
       </div>
     {/if}
   </div>
@@ -193,6 +217,31 @@
     background: var(--bg-card);
     transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(122, 162, 247, 0.25);
+  }
+
+  .promise {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+  }
+
+  .promise svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  @media (max-width: 1000px) {
+    .promise {
+      display: none;
+    }
+  }
+
+  .ai svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex: none;
   }
 
   .status {

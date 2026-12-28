@@ -3,6 +3,7 @@
   import { modelStore } from "./stores/model.svelte";
   import ChangeFeed from "./components/ChangeFeed.svelte";
   import Header from "./components/Header.svelte";
+  import FolderDialog from "./components/FolderDialog.svelte";
   import Navigation from "./components/Navigation.svelte";
   import TimelineView from "./components/views/TimelineView.svelte";
   import SliceView from "./components/views/SliceView.svelte";
@@ -23,6 +24,14 @@
     observer.observe(stickyHeaderEl);
     return () => observer.disconnect();
   });
+
+  let folderDialog = $state<FolderDialog>();
+  let isStartSeen = $state(localStorage.getItem('giraflow-start-seen') !== null);
+
+  function seeStart() {
+    isStartSeen = true;
+    localStorage.setItem('giraflow-start-seen', 'yes');
+  }
 
   let tryAgain: (() => void) | null = null;
 
@@ -68,8 +77,25 @@
 </script>
 
 <div class="sticky-header" bind:this={stickyHeaderEl}>
-  <Header />
+  <Header onAi={() => folderDialog?.open()} />
   <Navigation />
+  {#if modelStore.isPublicMode && !modelStore.folderBefore && !isStartSeen}
+    <div class="start">
+      <span>
+        <b>Your own system?</b> Talk to your AI, and watch it take shape here.
+        <span class="promise">Nothing leaves your computer.</span>
+      </span>
+      <button onclick={() => folderDialog?.open()}>Show me how</button>
+      <button class="close" onclick={seeStart} aria-label="Close this hint">✕</button>
+    </div>
+  {/if}
+  {#if modelStore.folderBefore}
+    <div class="notice quiet">
+      <span>The folder “{modelStore.folderBefore.name}” was open here.</span>
+      <button onclick={() => modelStore.reopenFolder()}>Open it again</button>
+      <button onclick={() => modelStore.forgetFolderBefore()}>No</button>
+    </div>
+  {/if}
   {#if modelStore.notice}
     <div class="notice" role="alert">{modelStore.notice}</div>
   {/if}
@@ -90,12 +116,20 @@
   {:else if !modelStore.isPublicMode && !modelStore.watchedFile}
     <div class="panel">
       <h2>No model here yet</h2>
-      <p>
-        A model is a file that ends with <code>.giraflow.json</code>. Create one with <b>+ New</b> at the top, or
-        copy an example in the terminal:
-      </p>
-      <pre>npx giraflow copy-example</pre>
-      <p>Then start giraflow again.</p>
+      {#if modelStore.folder}
+        <p>
+          A model is a file that ends with <code>.giraflow.json</code>. As soon as there is one in
+          “{modelStore.folder.handle.name}”, you see it here.
+        </p>
+        <p><button onclick={() => folderDialog?.open()}>What to say to your AI</button></p>
+      {:else}
+        <p>
+          A model is a file that ends with <code>.giraflow.json</code>. Create one with <b>+ New</b> at the top, or
+          copy an example in the terminal:
+        </p>
+        <pre>npx giraflow copy-example</pre>
+        <p>Then start giraflow again.</p>
+      {/if}
     </div>
   {:else if modelStore.view === 'editor'}
     <EditorView />
@@ -136,6 +170,7 @@
 </main>
 
 <ChangeFeed />
+{#if modelStore.isWebVersion}<FolderDialog bind:this={folderDialog} />{/if}
 
 <style>
   .sticky-header {
@@ -180,6 +215,60 @@
     padding: 0.6rem 2rem;
     background: color-mix(in srgb, var(--color-warning) 22%, var(--bg-card));
     font-size: 0.875rem;
+  }
+
+  .start {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.7rem 2rem;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 0.95rem;
+  }
+
+  .start > span {
+    margin-right: auto;
+  }
+
+  .start .promise {
+    color: #fbbf24;
+    font-weight: 600;
+  }
+
+  .start button {
+    flex: none;
+    padding: 0.45rem 1rem;
+    border: none;
+    border-radius: 0.375rem;
+    background: #f59e0b;
+    color: #0f172a;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .start .close {
+    padding: 0.45rem;
+    background: none;
+    color: #94a3b8;
+  }
+
+  @media (max-width: 900px) {
+    .start {
+      gap: 0.6rem;
+      padding: 0.7rem 1rem;
+      font-size: 0.85rem;
+    }
+  }
+
+  .notice.quiet {
+    background: var(--bg-secondary);
+  }
+
+  .panel p + p {
+    margin-top: 1rem;
   }
 
   .panel button,

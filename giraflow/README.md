@@ -20,6 +20,8 @@ This starts a local server and opens your browser. Every change of the file is s
 
 ## Talk to Your AI
 
+Without installing anything, this also works in the browser: [giraflow.dev/app](https://giraflow.dev/app#start). Nothing leaves your computer.
+
 ```bash
 giraflow copy-ai-instructions
 giraflow

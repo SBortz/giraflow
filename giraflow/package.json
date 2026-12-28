@@ -60,6 +60,8 @@
     "wired-elements": "^3.0.0-rc.6"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "@playwright/test": "^1.58.1",
     "@sveltejs/vite-plugin-svelte": "^6.2.4",
     "@types/node": "^25.3.0",

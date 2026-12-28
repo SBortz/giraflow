@@ -22,8 +22,19 @@ export function deviceOf(html: string): Device | null {
   return width < 600 ? 'phone' : width < 1100 ? 'tablet' : 'desktop';
 }
 
+/** Reads them from a folder that the browser has opened. Without one, they have a real address */
+let readFromFolder: ((name: string) => Promise<string | null>) | null = null;
+export const readWireframesFrom = (read: typeof readFromFolder) => (readFromFolder = read);
+
+/** Otherwise the browser would show the old one again */
+export const latest = (src: string, version: number) => (version > 0 && !src.startsWith('blob:') ? `${src}?_t=${version}` : src);
+
 export async function loadWireframe(address: string): Promise<{ status: 'there' | 'new' | 'failed'; text: string }> {
   try {
+    if (readFromFolder && address.startsWith('/wireframes/')) {
+      const text = await readFromFolder(decodeURIComponent(address.slice('/wireframes/'.length).split('?')[0]));
+      return text === null ? { status: 'new', text: '' } : { status: 'there', text };
+    }
     const res = await fetch(address);
     const text = await res.text();
     // Vite answers with the page of Giraflow itself if there is no such file

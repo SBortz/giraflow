@@ -4,7 +4,7 @@
   import { closeWithBack } from '../../lib/back.svelte';
   import type { StoryStep } from '../../lib/story';
   import type { Screen, TimelineScene } from '../../lib/timeline-scene';
-  import { DEVICES, type Device, deviceOf, isImage, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
+  import { DEVICES, type Device, deviceOf, isImage, latest, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
   import ElementPanel from '../shared/ElementPanel.svelte';
   import StoryStage from '../shared/StoryStage.svelte';
@@ -145,7 +145,7 @@
     let isStale = false;
     void Promise.all(
       wanted.map(async ({ id, src }): Promise<Screen | null> => {
-        const address = version > 0 ? `${src}?_t=${version}` : src;
+        const address = latest(src, version);
         if (isImage(src)) return showImage(id, address);
         const own = drafts.get(src)?.text ?? edited[src];
         const text = own ?? (await loadWireframe(address).then(r => (r.status === 'there' ? r.text : undefined)));
