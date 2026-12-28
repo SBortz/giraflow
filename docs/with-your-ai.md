@@ -35,7 +35,7 @@ An AI does not see the browser. So Giraflow writes into a file next to the model
 
 ## The Instructions
 
-[`giraflow-ai-instructions.md`](giraflow-ai-instructions.md) tells an AI how to work with you: small steps, a wireframe for every actor, example values from the beginning, one question after each step, and no code until you want it. It is a plain text, so you can change your copy, for example to name your technology for the implementation.
+[`giraflow-ai-instructions.md`](giraflow-ai-instructions.md) tells an AI how to work with you: small steps, a wireframe for every actor, example values from the beginning, one question after each step, and no code until you want it. It is a plain text, so you can change your copy, for example to name the [stack](stacks.md) of your company.
 
 With the installed version, `giraflow copy-ai-instructions` puts it into the current folder. For the browser version, the sentence that you copy contains its address.
 

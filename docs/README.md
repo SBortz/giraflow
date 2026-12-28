@@ -20,6 +20,7 @@ These pages are also at [giraflow.dev/docs](https://giraflow.dev/docs/), with a 
 - [Checks and feedback](checks.md): what does not fit, for you and for your AI
 - [In the terminal](terminal.md): every command
 - [From model to code](to-code.md): slices, status, BoundlessDB
+- [Stacks](stacks.md): what to build it with, and how each kind of card becomes code
 
 **Good to know**
 

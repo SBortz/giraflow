@@ -16,7 +16,7 @@ Slices are not in the model, because they follow from it. Giraflow writes them i
 
 ## With an AI
 
-The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. They suggest a technology. Change that in your copy, if you use another one.
+The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. It asks which [stack](stacks.md) you want, and suggests one if you do not know.
 
 What is done, the AI notes in the model, so it is known in the next conversation too:
 
@@ -32,6 +32,10 @@ Each scenario is a test already: given these events, when this command comes, th
 
 [The kitchen of BoundlessDB](https://boundlessdb.dev/docs/kitchen) does this: a model, its implementation, and a test that keeps both the same.
 
+## Which Technology
+
+A model says what happens, not what it is built with. [Stacks](stacks.md) shows ways that we have gone, from an application that runs only in the browser to serverless functions, and how each kind of card becomes code.
+
 ## With BoundlessDB
 
 [BoundlessDB](https://boundlessdb.dev) is the sister project, an event store for TypeScript without streams. Each part of a model has its place there:
@@ -45,4 +49,4 @@ Each scenario is a test already: given these events, when this command comes, th
 
 More about it: [From model to code](https://boundlessdb.dev/docs/from-model-to-code) in its documentation.
 
-You do not need it, though. A model says what happens, not which technology it is built with.
+[The shopping cart](https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript) is a whole application made this way, with its model next to it. You can [try it](https://understanding-eventsourcing-dotnet.vercel.app).
