@@ -21,13 +21,15 @@
 <section class="hero talk-hero"><div class="wide">
 <h1>Talk about your system.<br>Watch it take shape.</h1>
 <p class="lead">You describe it, your AI writes the model, and Giraflow shows every change the moment it happens. Nothing to install, and nothing leaves your computer.</p>
-<div class="buttons"><a class="button" href="/app#start">Start in the browser</a><a class="button quiet" href="/app">Look at an example</a></div>
+<div class="buttons"><a class="button" href="/app#start">Start in the browser</a><button type="button" class="button quiet watch"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>Watch the film <span>1:46</span></button><a class="button quiet" href="/app">Look at an example</a></div>
 <div class="talk">
 <ol class="chat" aria-label="An example of a conversation"><li class="you" data-at="0.3"><span>You</span>A guest orders burgers at the table.</li><li class="ai" data-at="1.7"><span>Your AI</span>The guest, the command and what has happened: there they are.</li><li class="you" data-at="6.2"><span>You</span>The grill has to know how many patties it needs.</li><li class="ai" data-at="7.7"><span>Your AI</span>It gets a view of its own, and a button for when they are done.</li><li class="you" data-at="12.6"><span>You</span>Then the counter hands the order over.</li><li class="ai" data-at="14.2"><span>Your AI</span>It sees what is ready, and for which table.</li><li class="you" data-at="19.2"><span>You</span>How does the guest know that the burger is ready?</li><li class="ai" data-at="20.7"><span>Your AI</span>Not at all, until now. I have put it on their phone.</li><li class="you" data-at="26.6"><span>You</span>Show me the whole story.</li></ol>
 <div class="picture"><video src="/landing/images/conversation.mp4" poster="/landing/images/conversation.jpg" width="1500" height="960" muted loop playsinline preload="metadata" aria-label="Giraflow while the model changes: new steps light up on a timeline in space, with the screens that the people see. At the end, it goes through the story step by step"></video><button type="button" class="pause" aria-label="Pause">❚❚</button></div>
 </div>
 <p class="small">The conversation is an example. The picture is Giraflow itself, recorded while the file changed.</p>
 </div></section>
+
+<dialog class="film" aria-label="Film: Talk about your system"><video src="/landing/images/film.mp4" poster="/landing/images/film.jpg" width="1600" height="900" controls playsinline preload="none"><track kind="captions" srclang="en" label="English" src="/landing/images/film.vtt"></video><button type="button" aria-label="Close the film">✕</button></dialog>
 
 <section class="promise"><div class="wide">
 <h2>Nothing leaves your computer.</h2>
@@ -157,6 +159,11 @@ it('refuses if the last patty is gone', () =&gt;
   const label = () => { button.textContent = video.paused ? '▶' : '❚❚'; button.ariaLabel = video.paused ? 'Play' : 'Pause'; };
   video.addEventListener('timeupdate', show); video.addEventListener('play', label); video.addEventListener('pause', label);
   button.addEventListener('click', () => video.paused ? video.play() : video.pause());
+  const film = document.querySelector('.film'), movie = film.querySelector('video');
+  // It is only loaded now
+  document.querySelector('.watch').addEventListener('click', () => { video.pause(); film.showModal(); movie.play().catch(() => {}); });
+  film.addEventListener('click', event => { if (event.target !== movie) film.close(); });
+  film.addEventListener('close', () => movie.pause());
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) label();
   else new IntersectionObserver(([e]) => e.isIntersecting ? video.play().catch(label) : video.pause(), { threshold: 0.3 }).observe(video);
 })();
