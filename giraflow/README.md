@@ -108,10 +108,11 @@ Models are JSON files following the [Giraflow JSON Schema](https://github.com/SB
 }
 ```
 
-Scenarios and wireframes are explained in the [documentation](https://github.com/SBortz/giraflow#scenarios). See more in the [examples directory](https://github.com/SBortz/giraflow/tree/main/example-giraflows).
+[The format](https://giraflow.dev/docs/format), [scenarios](https://giraflow.dev/docs/scenarios) and [wireframes](https://giraflow.dev/docs/wireframes) are explained in the documentation. See more in the [examples directory](https://github.com/SBortz/giraflow/tree/main/example-giraflows).
 
 ## Links
 
+- [Documentation](https://giraflow.dev/docs/)
 - [GitHub](https://github.com/SBortz/giraflow)
 - [Changelog](https://github.com/SBortz/giraflow/blob/main/CHANGELOG.md)
 - [JSON Schema](https://github.com/SBortz/giraflow/blob/main/giraflow.schema.json)
