@@ -4,34 +4,22 @@ The same model, looked at in different ways. The tabs are at the top: **Timeline
 
 ## Timeline
 
-The three buttons at the right choose how it lies. Giraflow remembers what you have chosen.
+Time runs to the right. Actors stand at the top with their screens above them, commands and views in the middle, events at the bottom. Each role and each system has a lane, and lines show what is connected with what.
 
-### In Space
+![The timeline of the kitchen, with the screens of the guest and the grill](images/web-space.png)
 
-Actors stand at the top with their screens above them, commands and views in the middle, events at the bottom. Each role and each system has a lane, and lines show what is connected with what.
+- Drag to move, use the wheel to zoom, the right button or the cube at the bottom to turn. A click on the cube goes to the next angle, also straight from the front. **Fit** shows everything.
+- Click a card to follow its path. Its details open at the side: values, connections, and the wireframe. The arrow keys go to the next one, and Esc lets go.
 
-![The timeline in space, with the screens of the guest and the grill](images/web-space.png)
+![The grill is selected, with its wireframe at the side](images/web-details.png)
 
-- Drag to move, use the wheel to zoom, the right button or the cube at the bottom to turn. **Fit** shows everything.
-- Click a card to follow its path. The arrow keys go to the next one, and Esc lets go.
-
-### From Top to Bottom
-
-A list of all elements, and next to it every one with all its details. This is the best one for reading and checking.
-
-![The vertical timeline of the kitchen](images/web-timeline.png)
-
-### From Left to Right
-
-An overview as on a whiteboard. Click a card, and its details open at the side.
-
-![The horizontal timeline, with the grill opened](images/web-horizontal.png)
+If you use a screen reader, you get all elements as a list. A browser that cannot show 3D gets that list too.
 
 ## Chapters
 
-If the model has [chapters](format.md#chapter), their names stand in blue above the timeline and stay in sight when you move it. A click goes to a chapter. In space, each one has a room of its own. From top to bottom, they are headings that you can close.
+If the model has [chapters](format.md#chapter), their names stand in blue above the timeline and stay in sight when you move it. A click goes to a chapter, and each one has a room of its own.
 
-![The first two chapters of the shopping cart](images/web-chapters.png)
+![The four chapters of the kitchen](images/web-overview.png)
 
 ## Story
 
@@ -45,6 +33,8 @@ If the model has [chapters](format.md#chapter), their names stand in blue above 
 | Space | Let it run, or stop it |
 | Home, End | To the first or the last step |
 | Esc | End the story |
+
+On a phone, swipe from step to step. This is the best way to see a model there.
 
 If there are [chapters](#chapters), each begins with its name, and a click on another one goes on from there.
 

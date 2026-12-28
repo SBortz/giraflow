@@ -60,7 +60,7 @@ With Git, check in the model and the wireframes. The other two are written again
 
 `giraflow copy-example` copies one of them into the current folder:
 
-- `kitchen`: a burger from the order to the counter, the smallest one with everything in it
+- `kitchen`: a burger from the order to the counter in four chapters, the smallest one with everything in it
 - `shopping`: a shopping cart with inventory and archiving
 - `simple-todo-app`: a small todo application
 - `habit-tracker`, `coloring-wishlist`: small apps with wireframes

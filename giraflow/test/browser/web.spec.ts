@@ -1,5 +1,5 @@
 import { order, text } from '../helpers.js';
-import { editor, expect, tab, test, write } from './fixtures.js';
+import { choose, editor, expect, tab, test, write } from './fixtures.js';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('http://localhost:4329/app');
@@ -106,8 +106,8 @@ test('an edited example from an older version is not lost', async ({ page }) => 
 test('wireframes of the examples show the sketched elements', async ({ page }) => {
   await page.getByRole('combobox').selectOption('shopping');
   await tab(page, 'Timeline');
-  await page.locator('.tl-item.actor, .timeline-item.actor, [class*="actor"]').first().click();
-  const frame = page.frameLocator('iframe').first();
+  await choose(page, 'Customer');
+  const frame = page.frameLocator('.ht-detail-panel iframe').first();
   await expect(frame.locator('wired-button, wired-card, wired-input').first()).toBeVisible();
   const defined = await frame.locator('body').evaluate(() => !!customElements.get('wired-button'));
   expect(defined).toBe(true);

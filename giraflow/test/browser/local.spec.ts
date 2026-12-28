@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { order, replaceFile, text } from '../helpers.js';
-import { editor, expect, tab, test, write } from './fixtures.js';
+import { choose, editor, expect, panel, tab, test, write } from './fixtures.js';
 
 const FILE = 'order.giraflow.json';
 const named = (name: string) => text({ ...order, name });
@@ -128,8 +128,8 @@ test('wireframes: unsaved text stays, and scripts in them do not run', async ({ 
     [FILE]: text({ name: 'W', timeline: [state, actor] }),
     'order.giraflow/wireframes/a.html': html,
   });
-  const frame = page.frameLocator('iframe').first();
-  await page.getByText('Worker').first().click();
+  const frame = panel(page).frameLocator('iframe').first();
+  await choose(page, 'Worker');
   await expect(frame.getByText('Old')).toBeVisible();
   await page.waitForTimeout(500);
   await expect(frame.locator('#out')).toBeEmpty();
@@ -138,7 +138,7 @@ test('wireframes: unsaved text stays, and scripts in them do not run', async ({ 
   await write(page, html.replace('Old', 'Mine'));
   await tab(page, 'Info');
   await tab(page, 'Timeline');
-  await page.getByText('Worker').first().click();
+  await choose(page, 'Worker');
   await expect(frame.getByText('Mine')).toBeVisible();
   expect(read('order.giraflow/wireframes/a.html')).toBe(html);
 

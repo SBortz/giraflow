@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.0] - 2026-12-28
+
+### Changed
+
+- **One timeline, the one in space.** The vertical and the horizontal one are gone. Everything that only they could do has a place there: details with the wireframe at the side, chapters, and the look straight from the front with a click on the cube.
+- **All examples have chapters**, the kitchen first of all.
+
+### Added
+
+- **On a phone**, a swipe leads to the next step of the story, and a large button starts it.
+- **The timeline as a list** for screen readers. A browser that cannot show 3D gets it too.
+
 ## [0.9.0] - 2026-12-28
 
 ### Added

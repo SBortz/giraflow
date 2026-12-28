@@ -4,21 +4,25 @@
   "description": "A guest orders a burger. Grill, assembly and counter each see only what they need for their part.",
   "version": "1.0.0",
   "timeline": [
+    { "type": "chapter", "name": "The order", "tick": 10, "note": "A guest is hungry." },
     { "type": "actor", "name": "Guest", "tick": 10, "readsView": [], "sendsCommand": "PlaceOrder", "wireframes": ["wireframes/guest-10.html"] },
     { "type": "command", "name": "PlaceOrder", "tick": 20, "example": { "table": 2, "burgers": 1 } },
     { "type": "event", "name": "OrderPlaced", "tick": 30, "note": "Nobody can undo this. Everything that follows starts here.", "producedBy": "PlaceOrder-20", "example": { "order": "A", "table": 2, "burgers": 1 } },
 
+    { "type": "chapter", "name": "At the grill", "tick": 40, "note": "It only has to know how many patties are missing." },
     { "type": "state", "name": "GrillBoard", "tick": 40, "note": "The grill does not need to know who has ordered.", "sourcedFrom": ["OrderPlaced", "PattiesGrilled"], "example": { "pattiesToGrill": 1 } },
     { "type": "actor", "name": "Grill", "tick": 50, "readsView": "GrillBoard", "sendsCommand": "GrillPatties", "wireframes": ["wireframes/grill-50.html"] },
     { "type": "command", "name": "GrillPatties", "tick": 60, "example": { "count": 1 } },
     { "type": "event", "name": "PattiesGrilled", "tick": 70, "producedBy": "GrillPatties-60", "example": { "count": 1 } },
     { "type": "state", "name": "GrillBoard", "tick": 80, "sourcedFrom": ["OrderPlaced", "PattiesGrilled"], "example": { "pattiesToGrill": 0 } },
 
+    { "type": "chapter", "name": "The assembly", "tick": 90, "note": "Patty and order come together." },
     { "type": "state", "name": "AssemblyBoard", "tick": 90, "note": "The same events, but another view: only what the assembly needs.", "sourcedFrom": ["OrderPlaced", "PattiesGrilled", "BurgerFinished"], "example": { "pattiesReady": 1, "next": [{ "order": "A", "table": 2 }] } },
     { "type": "actor", "name": "Assembly", "tick": 100, "readsView": "AssemblyBoard", "sendsCommand": "FinishBurger", "wireframes": ["wireframes/assembly-100.html"] },
     { "type": "command", "name": "FinishBurger", "tick": 110, "example": { "order": "A" } },
     { "type": "event", "name": "BurgerFinished", "tick": 120, "producedBy": "FinishBurger-110", "example": { "order": "A" } },
 
+    { "type": "chapter", "name": "At the counter", "tick": 130, "note": "The guest gets the burger." },
     { "type": "state", "name": "CounterBoard", "tick": 130, "note": "And another one, for the counter.", "sourcedFrom": ["OrderPlaced", "BurgerFinished", "OrderHandedOver"], "example": { "ready": [{ "order": "A", "table": 2 }] } },
     { "type": "actor", "name": "Counter", "tick": 140, "readsView": "CounterBoard", "sendsCommand": "HandOverOrder", "wireframes": ["wireframes/counter-140.html"] },
     { "type": "command", "name": "HandOverOrder", "tick": 150, "example": { "order": "A" } },

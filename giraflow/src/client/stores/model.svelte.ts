@@ -74,7 +74,6 @@ class ModelStore {
   /** Another one for every model that is opened, but the same while it changes */
   editorId = $state(0);
   view = $state<ViewMode>('timeline');
-  highlightTick = $state<number | null>(null);
 
   /** Shows examples and what is kept in this browser. Not while a folder is open: then it works like the local version */
   isPublicMode = $state(false);
@@ -593,17 +592,7 @@ class ModelStore {
     const newHash = `timeline/tick-${tick}`;
     history.pushState({ view: 'timeline', tick }, '', `#${newHash}`);
 
-    this.highlightTick = tick;
     this.view = 'timeline';
-    requestAnimationFrame(() => {
-      const el = document.getElementById(`tick-${tick}`);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el.classList.add('highlight-flash');
-        setTimeout(() => el.classList.remove('highlight-flash'), 2000);
-      }
-      this.highlightTick = null;
-    });
   }
 
   handleHashChange() {
@@ -617,25 +606,9 @@ class ModelStore {
 
     const parts = hash.split('/');
     const viewPart = parts[0];
-    const targetPart = parts[1];
 
     if (viewPart === 'timeline') {
       this.view = 'timeline';
-      if (targetPart?.startsWith('tick-')) {
-        const tick = parseInt(targetPart.replace('tick-', ''), 10);
-        if (!isNaN(tick)) {
-          this.highlightTick = tick;
-          requestAnimationFrame(() => {
-            const el = document.getElementById(`tick-${tick}`);
-            if (el) {
-              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              el.classList.add('highlight-flash');
-              setTimeout(() => el.classList.remove('highlight-flash'), 2000);
-            }
-            this.highlightTick = null;
-          });
-        }
-      }
     } else if (viewPart === 'slice') {
       this.view = 'slice';
     } else if (viewPart === 'table') {

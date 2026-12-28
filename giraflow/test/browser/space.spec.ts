@@ -1,5 +1,5 @@
 import { order, text } from '../helpers.js';
-import { expect, tab, test } from './fixtures.js';
+import { choose, expect, list, panel as details, tab, test } from './fixtures.js';
 
 test('the timeline in space: arrow keys, details, references and the filter', async ({ page, open }) => {
   const second = [
@@ -7,7 +7,6 @@ test('the timeline in space: arrow keys, details, references and the filter', as
     { type: 'state', name: 'Parcels', tick: 60, sourcedFrom: ['OrderShipped'] },
   ];
   await open({ 'order.giraflow.json': text({ ...order, timeline: [...order.timeline, ...second] }) });
-  await page.getByRole('button', { name: '3D' }).click();
   const stage = page.getByRole('img', { name: 'The timeline in space' });
   await expect(stage.locator('canvas')).toBeVisible();
   await expect(page.getByText('Click a card to follow its path')).toBeVisible();
@@ -45,7 +44,8 @@ test('the sketched elements show values too, although they are ready later', asy
     'm.giraflow/a.html': `<!DOCTYPE html><html><head><script type="module" src="/lib/wired-elements.js"></script></head>
       <body><wired-input data-input="burgers"></wired-input><wired-checkbox data-show="open"></wired-checkbox></body></html>`,
   });
-  const frame = page.frameLocator('#tick-2 iframe');
+  await choose(page, 'Guest');
+  const frame = details(page).frameLocator('iframe');
   await expect(frame.locator('wired-input input')).toHaveValue('3');
   await expect.poll(() => frame.locator('wired-checkbox').evaluate(el => (el as HTMLInputElement).checked)).toBe(true);
 });
@@ -56,7 +56,6 @@ test('however far somebody turns it, they stay in front of the timeline', async 
     'm.giraflow.json': text({ name: 'M', timeline: [guest(1), guest(2), guest(3)] }),
     'm.giraflow/a.html': '<!DOCTYPE html><html><head><meta name="viewport" content="width=390"></head><body>Hello</body></html>',
   });
-  await page.getByRole('button', { name: '3D' }).click();
   const screens = page.locator('.canvas iframe');
   await expect(screens).toHaveCount(3);
   // From behind, the first one would be on the right
@@ -85,8 +84,7 @@ test.describe('on a phone', () => {
 
   test('one finger taps and moves, two zoom, and nothing else happens by accident', async ({ page, open }) => {
     await open({ 'order.giraflow.json': text(order) });
-    await page.getByRole('button', { name: '3D' }).click();
-    const canvas = page.getByRole('img', { name: 'The timeline in space' }).locator('canvas');
+      const canvas = page.getByRole('img', { name: 'The timeline in space' }).locator('canvas');
     await expect(page.getByText('Tap a card')).toBeVisible();
     await page.waitForTimeout(500);
 
@@ -163,15 +161,14 @@ test('wireframes stand on the device they are made for', async ({ page, open }) 
     'order.giraflow/wireframes/a.html': html('On the phone', '<meta name="viewport" content="width=390">'),
     'order.giraflow/wireframes/b.html': html('Somewhere', ''),
   });
-  await page.getByText('Worker').first().click();
-  const frame = page.locator('iframe').first();
+  await choose(page, 'Worker');
+  const frame = details(page).locator('iframe').first();
   await expect(frame).toHaveCSS('width', '390px');
   await page.getByRole('button', { name: 'As on a tablet' }).first().click();
   await expect(frame).toHaveCSS('width', '768px');
   await page.getByRole('button', { name: 'As wide as there is room' }).first().click();
   await expect(frame).not.toHaveCSS('width', '768px');
 
-  await page.getByRole('button', { name: '3D' }).click();
   const screens = page.locator('.canvas iframe');
   await expect(screens).toHaveCount(2);
   await expect(page.frameLocator('.canvas iframe').first().getByText('On the phone')).toBeVisible();
@@ -200,11 +197,15 @@ test('a wireframe shows the state of the model, and which button sends the comma
       <p data-show="count"></p></body></html>`,
   });
   // The same file at two places
-  const first = page.frameLocator('#tick-2 iframe');
-  const second = page.frameLocator('#tick-5 iframe');
+  await choose(page, 'User');
+  const first = details(page).frameLocator('iframe');
   await expect(first.locator('li')).toHaveCount(0);
   await expect(first.locator('input').first()).toHaveValue('Buy milk');
   await expect(first.getByTitle('Sends AddTodo')).toHaveText('Add');
+
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await expect(details(page)).toContainText('User @5');
+  const second = first;
   await expect(second.locator('li')).toHaveText(['Buy milk', 'Walk dog']);
   await expect(second.getByRole('checkbox').first()).toBeChecked();
   // The entry that the command is about, not the first
@@ -215,7 +216,6 @@ test('a wireframe shows the state of the model, and which button sends the comma
   // Something that the view does not have
   await expect(second.getByTitle('"count" is not in the example of the view')).toHaveCount(1);
 
-  await page.getByRole('button', { name: '3D' }).click();
   await expect(page.frameLocator('.canvas iframe').last().locator('li')).toHaveText(['Buy milk', 'Walk dog']);
 });
 
@@ -225,7 +225,6 @@ test('one view alone, with all its events and who sees it, and back again', asyn
   const worker = { type: 'actor', name: 'Worker', tick: 50, readsView: 'Orders' };
   const other = { type: 'event', name: 'Weather', tick: 15, system: 'Sky' };
   await open({ 'o.giraflow.json': text({ name: 'O', timeline: [placed(10), other, orders(20), placed(30), orders(40), worker] }) });
-  await page.getByRole('button', { name: '3D' }).click();
   await expect(page.getByText('Click a card')).toBeVisible();
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
   const panel = page.locator('.ht-detail-panel');
@@ -240,9 +239,7 @@ test('one view alone, with all its events and who sees it, and back again', asyn
   await page.keyboard.press('ArrowLeft');
   await expect(panel).toContainText('OrderPlaced @10');
 
-  // The other timelines show the same
-  await page.getByTitle(/^Horizontal/).click();
-  await expect(page.locator('.ht-element')).toHaveCount(2);
+  await expect(list(page)).toHaveCount(2);
   await page.getByRole('button', { name: 'Back to everything' }).click();
-  await expect(page.locator('.ht-element')).toHaveCount(6);
+  await expect(list(page)).toHaveCount(6);
 });

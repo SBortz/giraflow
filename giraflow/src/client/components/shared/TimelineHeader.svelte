@@ -6,14 +6,13 @@
     count: number;
     totalCount?: number;
     countLabel: string;
-    sticky?: boolean;
     children?: Snippet;
   }
 
-  let { count, totalCount, countLabel, sticky = false, children }: Props = $props();
+  let { count, totalCount, countLabel, children }: Props = $props();
 </script>
 
-<header class="timeline-header" class:sticky>
+<header class="timeline-header">
   <h2>Timeline</h2>
   <span class="header-count">{count}{totalCount !== undefined && totalCount !== count ? ` of ${totalCount}` : ''} {countLabel}</span>
   <!-- On a phone it is in the How-To -->
@@ -34,12 +33,6 @@
     border-bottom: 1px solid var(--border);
     font-family: var(--font-mono);
     background: var(--bg-primary, #f9fafb);
-  }
-
-  .timeline-header.sticky {
-    position: sticky;
-    top: var(--page-header-height);
-    z-index: 20;
   }
 
   .timeline-header h2 {
@@ -135,12 +128,6 @@
     opacity: 0.9;
   }
 
-  .header-controls :global(.zoom-level) {
-    width: 3.25rem;
-    font-size: 0.75rem;
-    border-right: none;
-  }
-
   .header-controls :global(.fit) {
     width: auto;
     padding: 0 0.6rem;
@@ -155,7 +142,6 @@
     }
   }
 
-  /* Hide elements marked mobile-hide on small screens */
   @media (max-width: 900px) {
     .timeline-header {
       padding: 0.5rem 1rem;
@@ -168,8 +154,7 @@
 
     /* The tab says it already */
     .timeline-header h2,
-    .header-count,
-    .timeline-header :global(.mobile-hide) {
+    .header-count {
       display: none;
     }
   }

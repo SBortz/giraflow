@@ -21,10 +21,6 @@ export type TimelinePosition = 'left' | 'center' | 'right';
 export interface LaneConfig {
   eventSystems: string[];  // Unique systems for events, sorted alphabetically reversed (+ empty string for default)
   actorRoles: string[];    // Unique roles for actors, sorted alphabetically (+ empty string for default)
-  eventLaneCount: number;  // Number of event lanes
-  actorLaneCount: number;  // Number of actor lanes
-  totalLanes: number;      // Total number of lanes
-  laneWidth: number;       // Width per lane in pixels
 }
 
 export interface TimelineItem {
@@ -57,16 +53,10 @@ export interface TimelineViewModel {
  * Extracts unique systems from events and roles from actors.
  */
 export function buildLaneConfig(model: Pick<GiraflowModel, 'timeline'> | null): LaneConfig {
-  const laneWidth = 24;
-
   if (!model) {
     return {
       eventSystems: [''],
       actorRoles: [''],
-      eventLaneCount: 1,
-      actorLaneCount: 1,
-      totalLanes: 3,
-      laneWidth,
     };
   }
 
@@ -120,17 +110,9 @@ export function buildLaneConfig(model: Pick<GiraflowModel, 'timeline'> | null): 
     ? ['', ...namedRoles]
     : (namedRoles.length > 0 ? namedRoles : ['']);
 
-  const eventLaneCount = eventSystems.length;
-  const actorLaneCount = actorRoles.length;
-  const totalLanes = eventLaneCount + 1 + actorLaneCount; // +1 for center lane
-
   return {
     eventSystems,
     actorRoles,
-    eventLaneCount,
-    actorLaneCount,
-    totalLanes,
-    laneWidth,
   };
 }
 

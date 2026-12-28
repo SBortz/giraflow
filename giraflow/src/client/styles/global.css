@@ -81,23 +81,6 @@ body {
 .json-boolean { color: var(--text-state); }
 .json-null { color: var(--text-secondary); }
 
-/* What somebody else has just changed. As long as FRESH_MS */
-@keyframes fresh {
-  0%, 60% { box-shadow: 0 0 0 4px #ffc21a, 0 0 1.5rem #ffc21a99; }
-  100% { box-shadow: 0 0 0 4px transparent, 0 0 1.5rem transparent; }
-}
-
-@keyframes appear {
-  from { opacity: 0; transform: scale(0.6); }
-}
-
-.fresh-changed { animation: fresh 15s ease-out; }
-.fresh-new { animation: appear 0.45s ease-out backwards, fresh 15s ease-out; }
-
-@media (prefers-reduced-motion: reduce) {
-  .fresh-new { animation: fresh 15s ease-out; }
-}
-
 @keyframes pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }

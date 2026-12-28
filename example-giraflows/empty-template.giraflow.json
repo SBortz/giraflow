@@ -4,6 +4,7 @@
   "description": "A blank template to start your own model",
   "version": "1.0.0",
   "timeline": [
+    { "type": "chapter", "name": "The beginning", "tick": 1, "note": "What is this part about?" },
     {
       "type": "state",
       "name": "InitialState",

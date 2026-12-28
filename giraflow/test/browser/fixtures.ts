@@ -14,29 +14,13 @@ export interface Local {
 }
 
 /** Opens the built local version on a folder with these files. Page errors make the test fail */
-export const test = base.extend<{ errors: string[]; view: string | null; chosenView: void; open: (files: Record<string, string>) => Promise<Local> }>({
+export const test = base.extend<{ errors: string[]; open: (files: Record<string, string>) => Promise<Local> }>({
   errors: [
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
       await use(errors);
       expect(errors).toEqual([]);
-    },
-    { auto: true },
-  ],
-  /** The timeline that somebody has chosen before. Null: opens the page for the first time */
-  view: ['vertical', { option: true }],
-  chosenView: [
-    async ({ page, view }, use) => {
-      await page.addInitScript(view => {
-        // Wireframes in their sandbox have no storage
-        try {
-          if (view && window === top) localStorage['giraflow-timeline-view'] ??= view;
-        } catch {
-          // A file that is opened directly is in a sandbox too
-        }
-      }, view);
-      await use();
     },
     { auto: true },
   ],
@@ -69,6 +53,11 @@ export const test = base.extend<{ errors: string[]; view: string | null; chosenV
 });
 
 export const tab = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+/** All elements of the timeline, as somebody hears them who does not see it */
+export const list = (page: Page) => page.locator('.timeline-list li button');
+/** Selects one there */
+export const choose = (page: Page, name: string | RegExp) => list(page).filter({ hasText: name }).first().dispatchEvent('click');
+export const panel = (page: Page) => page.locator('.ht-detail-panel');
 export const editor = (page: Page) => page.locator('.cm-content').first();
 
 /** Replaces the whole text */

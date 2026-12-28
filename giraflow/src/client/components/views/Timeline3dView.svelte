@@ -9,6 +9,7 @@
   import ElementPanel from '../shared/ElementPanel.svelte';
   import ChapterStrip from '../shared/ChapterStrip.svelte';
   import StoryStage from '../shared/StoryStage.svelte';
+  import TimelineList from '../shared/TimelineList.svelte';
   import TimelineHeader from '../shared/TimelineHeader.svelte';
   import TurnPad from '../shared/TurnPad.svelte';
 
@@ -34,16 +35,16 @@
     activeTick: number | null;
     /** Goes on with the story from there */
     onTell: (id: string) => void;
-    /** The browser cannot show it */
-    onFailure: () => void;
+    onStory: () => void;
   }
 
-  let { viewModel, allItems, connections, fresh, wanted, storyStep, isInterrupted = $bindable(), markedId = $bindable(), shownConnections, isFocused, goTo, controls, activeTick = $bindable(), onTell, onFailure }: Props = $props();
+  let { viewModel, allItems, connections, fresh, wanted, storyStep, isInterrupted = $bindable(), markedId = $bindable(), shownConnections, isFocused, goTo, controls, activeTick = $bindable(), onTell, onStory }: Props = $props();
 
   let container: HTMLDivElement;
   let width = $state(0);
   let scene = $state.raw<TimelineScene>();
-  let failure = $state('');
+  /** This browser cannot show it, so there is only the list */
+  let isFlat = $state(false);
   let selectedId = $state<string | null>(null);
   let selected = $derived(viewModel.items.find(i => i.id === selectedId) ?? null);
   let path = $derived(buildPath(shownConnections, selected?.id ?? ''));
@@ -61,8 +62,7 @@
         if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten, hover, () => moves++);
       } catch (error) {
         console.error(error);
-        failure = 'This browser cannot show the timeline in space.';
-        if (!isGone) onFailure();
+        isFlat = true;
       }
     })();
     return () => {
@@ -303,6 +303,7 @@
 
 <div class="view">
   <TimelineHeader count={viewModel.count} totalCount={allItems.length} countLabel="elements">
+    {#if !isFlat}
     <div class="toggle-group">
       <button class="ctrl-btn" onclick={() => scene?.zoom(1.25)} title="Smaller">−</button>
       <button class="ctrl-btn" onclick={() => scene?.zoom(0.8)} title="Larger">+</button>
@@ -311,6 +312,7 @@
       hasMoved = true;
       scene?.overview();
     }} title="Show everything">Fit</button>
+    {/if}
     {@render controls()}
   </TimelineHeader>
   <div class="stage">
@@ -330,6 +332,7 @@
         role="img"
         aria-label="The timeline in space. The arrow keys go from one element to the next"
       ></div>
+      <TimelineList {viewModel} currentId={storyStep?.id ?? selected?.id ?? null} isVisible={isFlat} onChoose={select} />
       {#if viewModel.chapters.length > 0 && scene}
         <ChapterStrip
           chapters={viewModel.chapters}
@@ -367,13 +370,15 @@
         />
       {/if}
     </div>
-    {#if failure}
-      <p class="message">{failure}</p>
-    {:else if !scene}
+    {#if !scene && !isFlat}
       <p class="message">Loading...</p>
     {:else if viewModel.count === 0}
       <p class="message">Nothing has happened here yet.<br />Tell your AI about your system, or write in the editor.</p>
     {:else if !hasMoved && !selected && !storyStep}
+      <button class="big-story" onclick={onStory}>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z" /></svg>
+        Play the story
+      </button>
       <p class="help">
         {matchMedia('(pointer: coarse)').matches
           ? 'Time runs to the right. Drag to move, two fingers to zoom, the cube to turn. Tap a card to follow its path'
@@ -450,6 +455,36 @@
   @media (max-width: 900px) {
     .scene.told > :global(button) {
       display: none;
+    }
+  }
+
+  /* On a phone, this is the best way to see a model. Elsewhere the button above is large enough */
+  .big-story {
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    .big-story {
+      position: absolute;
+      bottom: 7.2rem;
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.9rem 1.6rem 0.9rem 1.2rem;
+      transform: translateX(-50%);
+      border: none;
+      border-radius: 2rem;
+      background: var(--text-command);
+      box-shadow: 0 0.4rem 1.4rem rgba(26, 29, 38, 0.3);
+      color: white;
+      font: 600 1.1rem var(--font-sans);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .big-story svg {
+      width: 1.5rem;
     }
   }
 
