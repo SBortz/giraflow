@@ -7,6 +7,7 @@
   import { DEVICES, type Device, deviceOf, isImage, latest, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
   import ElementPanel from '../shared/ElementPanel.svelte';
+  import ChapterStrip from '../shared/ChapterStrip.svelte';
   import StoryStage from '../shared/StoryStage.svelte';
   import TimelineHeader from '../shared/TimelineHeader.svelte';
   import TurnPad from '../shared/TurnPad.svelte';
@@ -31,13 +32,16 @@
     goTo: (item: TimelineItem, show: () => void) => void;
     controls: Snippet;
     activeTick: number | null;
+    /** Goes on with the story from there */
+    onTell: (id: string) => void;
     /** The browser cannot show it */
     onFailure: () => void;
   }
 
-  let { viewModel, allItems, connections, fresh, wanted, storyStep, isInterrupted = $bindable(), markedId = $bindable(), shownConnections, isFocused, goTo, controls, activeTick = $bindable(), onFailure }: Props = $props();
+  let { viewModel, allItems, connections, fresh, wanted, storyStep, isInterrupted = $bindable(), markedId = $bindable(), shownConnections, isFocused, goTo, controls, activeTick = $bindable(), onTell, onFailure }: Props = $props();
 
   let container: HTMLDivElement;
+  let width = $state(0);
   let scene = $state.raw<TimelineScene>();
   let failure = $state('');
   let selectedId = $state<string | null>(null);
@@ -209,6 +213,24 @@
 
   /** Counts how often somebody has turned or moved the timeline */
   let moves = $state(0);
+  let spans = $derived.by(() => {
+    void moves;
+    void viewModel;
+    return viewModel.chapters.length > 0 ? (scene?.chapterSpans ?? []) : [];
+  });
+  /** Where somebody reads or listens */
+  let currentChapter = $derived.by(() => {
+    const id = storyStep?.id ?? selected?.id;
+    return viewModel.chapters.find(part => part.items.some(item => item.id === id))?.id ?? null;
+  });
+
+  function chooseChapter(index: number) {
+    hasMoved = true;
+    following = [];
+    if (storyStep) return onTell(viewModel.chapters[index].items[0].id);
+    choose(null);
+    scene?.flyToChapter(index);
+  }
   let hovered = $state<{ id: string; x: number; y: number } | null>(null);
   let hoveredElement = $derived(allItems.find(i => i.id === hovered?.id)?.element);
   const symbols = { event: '●', state: '◆', command: '▶', actor: '○' };
@@ -292,7 +314,7 @@
     {@render controls()}
   </TimelineHeader>
   <div class="stage">
-    <div class="scene" class:told={storyStep !== null}>
+    <div class="scene" class:told={storyStep !== null} bind:clientWidth={width}>
       <div
         class="canvas"
         onpointerdown={() => {
@@ -308,6 +330,15 @@
         role="img"
         aria-label="The timeline in space. The arrow keys go from one element to the next"
       ></div>
+      {#if viewModel.chapters.length > 0 && scene}
+        <ChapterStrip
+          chapters={viewModel.chapters}
+          {spans}
+          {width}
+          currentId={currentChapter}
+          onChoose={chooseChapter}
+        />
+      {/if}
       {#if storyStep && scene}
         <StoryStage
           step={storyStep}
@@ -315,6 +346,7 @@
           connections={connections}
           placeOf={id => scene?.placeOf(id) ?? null}
           version={moves}
+          above={viewModel.chapters.length > 0 ? 38 : 0}
         />
       {/if}
       {#if hovered && hoveredElement && !storyStep}

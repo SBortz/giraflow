@@ -37,6 +37,8 @@ const TIP = 0.26;
 export const GUIDE_MS = 900;
 /** Between two lanes, for the lines */
 const BETWEEN_LANES = 1.1;
+/** Between two chapters */
+const BETWEEN_CHAPTERS = 3.2;
 /** Of the floor that the cards of a lane stand on */
 const LANE_DEPTH = 2;
 /** Of the devices, in units of the scene. The height of the screen, and what is around it */
@@ -108,6 +110,8 @@ export class TimelineScene {
   private connections: Connection[] = [];
   private labels: THREE.Mesh[] = [];
   private length = 0;
+  /** Where the floors are, from the left edge to the right one. One for each chapter */
+  private rooms: { from: number; to: number }[] = [];
   /** Of the lowest lane. The highest is at 0 */
   private bottom = 0;
   /** With the devices */
@@ -234,7 +238,7 @@ export class TimelineScene {
    * new places.
    */
   show(
-    { items, laneConfig }: TimelineViewModel,
+    { items, chapters, laneConfig }: TimelineViewModel,
     connections: Connection[],
     isLarge: boolean,
     arriving: string[]
@@ -247,16 +251,26 @@ export class TimelineScene {
     const { eventSystems, actorRoles } = laneConfig;
     const positions = new Map<string, THREE.Vector3>();
     const columns = buildColumns(items);
-    for (const { start, items: column } of columns) {
+    const firstOfChapter = new Set(chapters.map(part => part.items[0].id));
+    const edge = CARD.width * 0.75;
+    let gaps = -1;
+    this.rooms = [];
+    for (const { start, width, items: column } of columns) {
+      const isNew = this.rooms.length === 0 || column.some(item => firstOfChapter.has(item.id));
+      if (isNew) gaps++;
+      const left = start * PLACE + gaps * BETWEEN_CHAPTERS;
+      const right = left + (width - 1) * PLACE + edge;
+      if (isNew) this.rooms.push({ from: left - edge, to: right });
+      else this.rooms.at(-1)!.to = right;
       for (const item of column) {
         const y = -laneRow(item, laneConfig) * this.laneHeight;
-        const position = new THREE.Vector3((start + item.place) * PLACE, y, 0);
+        const position = new THREE.Vector3(left + item.place * PLACE, y, 0);
         positions.set(item.id, position);
         this.addCard(item, position, pixelsPerUnit(items.length));
       }
     }
-    const last = columns.at(-1);
-    this.length = last ? (last.start + last.width - 1) * PLACE : 0;
+    if (this.rooms.length === 0) this.rooms.push({ from: -edge, to: edge });
+    this.length = this.rooms.at(-1)!.to - edge;
 
     this.bottom = -(actorRoles.length + eventSystems.length) * this.laneHeight;
     actorRoles.forEach((role, i) => this.addLane(role || 'Actors', 'actor', i));
@@ -512,6 +526,25 @@ export class TimelineScene {
     return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
   }
 
+  /** Where the chapters begin and end in the picture, in pixels from the left */
+  get chapterSpans(): { from: number; to: number }[] {
+    this.camera.updateMatrixWorld();
+    const across = (x: number) => {
+      const point = new THREE.Vector3(x, 0, 0);
+      // What is behind the camera has no place in the picture
+      if (point.clone().applyMatrix4(this.camera.matrixWorldInverse).z > -this.camera.near) {
+        return x > this.controls.target.x ? Infinity : -Infinity;
+      }
+      return ((point.project(this.camera).x + 1) / 2) * this.container.clientWidth;
+    };
+    return this.rooms.map(({ from, to }) => ({ from: across(from), to: across(to) }));
+  }
+
+  flyToChapter(index: number): void {
+    const { from, to } = this.rooms[index];
+    this.look(from + CARD.width * 0.75, to - CARD.width * 0.75, true);
+  }
+
   /** Brings a card to the middle. Turns nobody around who has turned the view */
   flyTo(id: string): void {
     const card = this.cards.get(id);
@@ -725,6 +758,7 @@ export class TimelineScene {
     // At once, because the canvas is empty after its size has changed
     cancelAnimationFrame(this.frame);
     this.render(performance.now());
+    this.onMove();
   }
 
   /** @param reach How many pixels beside a card still count, because a finger is not as exact as a mouse */
@@ -784,44 +818,36 @@ export class TimelineScene {
     this.cards.set(item.id, { item, mesh, place: position, materials: [front, side] });
   }
 
-  /** The floor under a lane, with its name */
+  /** The floors under a lane, one for each chapter, with its name */
   private addLane(name: string, type: Type, row: number): void {
     const floorY = -row * this.laneHeight - this.card.height / 2;
-    const width = this.length + CARD.width * 2.5;
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, LANE_DEPTH),
-      new THREE.MeshBasicMaterial({
-        color: this.colors[type],
-        transparent: true,
-        opacity: 0.16,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-      })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.set(this.length / 2, floorY - 0.02, 0);
-
-    // A frame of soft lines around the room that the lane has, and a wall behind it
-    const room = new THREE.BoxGeometry(width, this.laneHeight, LANE_DEPTH);
-    const frame = new THREE.LineSegments(
-      new THREE.EdgesGeometry(room),
-      new THREE.LineBasicMaterial({ color: this.lineColors[type], transparent: true, opacity: 0.32, depthWrite: false })
-    );
-    room.dispose();
     const middle = floorY - 0.02 + this.laneHeight / 2;
-    frame.position.set(this.length / 2, middle, 0);
-    const wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(width, this.laneHeight),
+    const surface = (opacity: number) =>
       new THREE.MeshBasicMaterial({
         color: this.colors[type],
         transparent: true,
-        opacity: 0.05,
+        opacity,
         side: THREE.DoubleSide,
         depthWrite: false,
-      })
-    );
-    wall.position.set(this.length / 2, middle, -LANE_DEPTH / 2);
-    this.world.add(floor, wall, frame);
+      });
+    for (const { from, to } of this.rooms) {
+      const width = to - from;
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, LANE_DEPTH), surface(0.16));
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set((from + to) / 2, floorY - 0.02, 0);
+
+      // A frame of soft lines around the room that the lane has, and a wall behind it
+      const room = new THREE.BoxGeometry(width, this.laneHeight, LANE_DEPTH);
+      const frame = new THREE.LineSegments(
+        new THREE.EdgesGeometry(room),
+        new THREE.LineBasicMaterial({ color: this.lineColors[type], transparent: true, opacity: 0.32, depthWrite: false })
+      );
+      room.dispose();
+      frame.position.set((from + to) / 2, middle, 0);
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, this.laneHeight), surface(0.05));
+      wall.position.set((from + to) / 2, middle, -LANE_DEPTH / 2);
+      this.world.add(floor, wall, frame);
+    }
 
     const size = { width: 4.5, height: 0.5 };
     const texture = this.draw(size.width, size.height, 120, context => {

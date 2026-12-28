@@ -111,7 +111,7 @@
   let viewModel = $derived.by(() => {
     if (focus) return arrangeItems(focus.items);
     const chosen = new Set(parts.map(partKey).filter((key) => modelStore.timelineFilter.has(key)));
-    return chosen.size > 0 ? arrangeItems(filterItems(all.items, connections, chosen)) : all;
+    return chosen.size > 0 ? arrangeItems(filterItems(all.items, connections, chosen), modelStore.model?.chapters) : all;
   });
   let timelineItems = $derived(viewModel.items);
   let laneConfig = $derived(viewModel.laneConfig);
@@ -472,7 +472,7 @@
 {#if orientation === 'horizontal'}
   <TimelineHorizontalView {storyStep} bind:markedId {fresh} {wanted} {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
 {:else if orientation === '3d'}
-  <Timeline3dView {storyStep} bind:isInterrupted bind:markedId {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {fresh} {wanted} {goTo} {controls} bind:activeTick onFailure={() => {
+  <Timeline3dView {storyStep} bind:isInterrupted bind:markedId {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {fresh} {wanted} {goTo} {controls} bind:activeTick onTell={(id) => (storyId = id)} onFailure={() => {
     // Whoever has chosen it is told why it does not work
     if (chosenView() !== '3d') orientation = 'vertical';
   }} />

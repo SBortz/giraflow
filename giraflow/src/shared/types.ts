@@ -105,6 +105,14 @@ export interface Command {
   attachments?: Attachment[];
 }
 
+/** A heading in the timeline. It holds until the next one begins */
+export interface Chapter {
+  name: string;
+  /** An element with the same tick is the first one in it */
+  tick: number;
+  note?: string;
+}
+
 export type TimelineElement = Event | StateView | Actor | Command;
 
 export interface CommandSpecification {
@@ -126,7 +134,10 @@ export interface GiraflowModel {
   name: string;
   description?: string;
   version?: string;
+  /** Without the chapters, which stand among the elements in the file */
   timeline: TimelineElement[];
+  /** Sorted by tick */
+  chapters?: Chapter[];
   specifications?: Specification[];
 }
 

@@ -13,7 +13,7 @@
  * - Actors: Default (no role) is innermost. Named roles alphabetically sorted, outermost last.
  */
 
-import type { GiraflowModel, TimelineElement, Event, Actor } from '../types';
+import type { Chapter, GiraflowModel, TimelineElement, Event, Actor } from '../types';
 import { isEvent, isActor } from '../types';
 
 export type TimelinePosition = 'left' | 'center' | 'right';
@@ -35,8 +35,17 @@ export interface TimelineItem {
   laneIndex: number;       // Which lane (0-based from left within the position group)
 }
 
+/** A part of the timeline, with a heading unless it is before the first one */
+export interface ChapterPart {
+  id: string;
+  chapter: Chapter | null;
+  items: TimelineItem[];
+}
+
 export interface TimelineViewModel {
   items: TimelineItem[];
+  /** The same items by chapter. Empty if there are no chapters, and without those that have nothing in them */
+  chapters: ChapterPart[];
   count: number;
   laneConfig: LaneConfig;
 }
@@ -165,7 +174,7 @@ export function buildTimelineViewModel(model: GiraflowModel | null): TimelineVie
   const laneConfig = buildLaneConfig(model);
 
   if (!model) {
-    return { items: [], count: 0, laneConfig };
+    return { items: [], chapters: [], count: 0, laneConfig };
   }
 
   const perTick = new Map<number, number>();
@@ -182,19 +191,25 @@ export function buildTimelineViewModel(model: GiraflowModel | null): TimelineVie
 
   return {
     items,
+    chapters: splitIntoChapters(items, model.chapters ?? []),
     count: items.length,
     laneConfig,
   };
 }
 
+/** @param items and chapters Both sorted by tick */
+function splitIntoChapters(items: TimelineItem[], chapters: Chapter[]): ChapterPart[] {
+  if (chapters.length === 0) return [];
+  const parts: ChapterPart[] = [null, ...chapters].map((chapter, i) => ({ id: `chapter-${i}`, chapter, items: [] }));
+  for (const item of items) parts.findLast(({ chapter }) => !chapter || chapter.tick <= item.element.tick)!.items.push(item);
+  return parts.filter(part => part.items.length > 0);
+}
+
 /** Some of the items, in only the lanes they need */
-export function arrangeItems(items: TimelineItem[]): TimelineViewModel {
+export function arrangeItems(items: TimelineItem[], chapters: Chapter[] = []): TimelineViewModel {
   const laneConfig = buildLaneConfig({ timeline: items.map((i) => i.element) });
-  return {
-    items: items.map((i) => ({ ...i, laneIndex: getElementLaneIndex(i.element, laneConfig) })),
-    count: items.length,
-    laneConfig,
-  };
+  const arranged = items.map((i) => ({ ...i, laneIndex: getElementLaneIndex(i.element, laneConfig) }));
+  return { items: arranged, chapters: splitIntoChapters(arranged, chapters), count: items.length, laneConfig };
 }
 
 /** Lanes from top to bottom: actors, commands and views, events */

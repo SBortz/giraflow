@@ -34,7 +34,8 @@
           { "$ref": "#/$defs/Event" },
           { "$ref": "#/$defs/StateView" },
           { "$ref": "#/$defs/Actor" },
-          { "$ref": "#/$defs/Command" }
+          { "$ref": "#/$defs/Command" },
+          { "$ref": "#/$defs/Chapter" }
         ]
       }
     },
@@ -51,6 +52,27 @@
   },
 
   "$defs": {
+    "Chapter": {
+      "type": "object",
+      "description": "A heading in the timeline. Everything from its tick on belongs to it, until the next chapter begins.",
+      "required": ["type", "name", "tick"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "chapter" },
+        "name": {
+          "type": "string",
+          "description": "What this part of the story is about (e.g. 'Filling the cart')"
+        },
+        "tick": {
+          "type": "integer",
+          "description": "Where it begins. An element with the same tick is the first one in it"
+        },
+        "note": {
+          "type": "string",
+          "description": "One sentence about this part. The story shows it"
+        }
+      }
+    },
     "Attachment": {
       "type": "object",
       "description": "Additional information attached to a command or state view (images, links, notes, files)",

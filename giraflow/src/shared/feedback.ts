@@ -62,7 +62,8 @@ export function feedbackFor(
     parts.push(`## Errors\n\n- This is no JSON from ${placeOf(raw)} on: ${message}\n\nGiraflow still shows the last state without an error.`);
     return `${parts.join('\n\n')}\n`;
   }
-  const timeline: any[] = Array.isArray(json?.timeline) ? json.timeline : [];
+  const everything: any[] = Array.isArray(json?.timeline) ? json.timeline : [];
+  const timeline = everything.filter(e => e?.type !== 'chapter');
   const last = Math.max(...timeline.map(e => Number(e?.tick)).filter(Number.isFinite));
   parts.push(`Checked: ${timeline.length} elements${Number.isFinite(last) ? `, the last one @${last}` : ''}`);
 

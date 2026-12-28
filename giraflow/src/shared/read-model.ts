@@ -59,6 +59,15 @@ export function readModel(content: string): ReadModel {
     // The tick decides, not the place in the file. With the same tick, the place does
     .sort((a, b) => a.tick - b.tick) as unknown as TimelineElement[];
 
+  const chapters = objects(parsed.timeline)
+    .filter(element => element.type === 'chapter')
+    .map(({ name, tick, note }) => ({
+      name: text(name, '(no name)'),
+      tick: typeof tick === 'number' ? tick : 0,
+      note: typeof note === 'string' && note !== '' ? note : undefined,
+    }))
+    .sort((a, b) => a.tick - b.tick);
+
   const specifications = objects(parsed.specifications).map(specification => ({
     ...specification,
     scenarios: objects(specification.scenarios).map(scenario => ({
@@ -73,6 +82,7 @@ export function readModel(content: string): ReadModel {
       ...parsed,
       name: text(parsed.name, 'Untitled'),
       timeline,
+      chapters,
       specifications,
     } as unknown as GiraflowModel,
     error: null,

@@ -22,9 +22,11 @@
     placeOf: (id: string) => Place | null;
     /** Changes when the places have changed */
     version: unknown;
+    /** What is taken at the top, in pixels */
+    above?: number;
   }
 
-  let { step, items, connections, placeOf, version }: Props = $props();
+  let { step, items, connections, placeOf, version, above = 0 }: Props = $props();
 
   const MAX_SOURCES = 3;
   const LINES = 9;
@@ -87,7 +89,7 @@
   let actors = $derived.by((): Actor[] => {
     const now = items.find(i => i.id === step.id);
     if (!now || width === 0) return [];
-    const room = { width, height: height * SHARE };
+    const room = { width, height: height * SHARE - above };
     const sources = isNarrow ? [] : step.sources.slice(0, MAX_SOURCES).flatMap(id => items.find(i => i.id === id) ?? []);
     const place = (item: TimelineItem, isNow: boolean, x: number, y: number, most: { width: number; height: number }): Actor => {
       const screen = screens.get(item.id) ?? null;
@@ -95,9 +97,9 @@
       const scale = Math.min(most.width / size.width, most.height / size.height, screen ? 1 : 1.35);
       return { item, isNow, x, y, scale, ...size, screen };
     };
-    const middle = room.height / 2;
+    const middle = above + room.height / 2;
     const list = sources.map((item, i) =>
-      place(item, false, room.width * 0.26, (room.height * (i + 0.5)) / sources.length, {
+      place(item, false, room.width * 0.26, above + (room.height * (i + 0.5)) / sources.length, {
         width: room.width * 0.26,
         height: Math.min(room.height * 0.62, (room.height * 0.9) / sources.length),
       })
