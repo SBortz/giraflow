@@ -6,7 +6,7 @@ A model does not say what it is built with. This page shows ways that we have go
 |---|---|---|---|
 | **Only the browser** | A demo, a prototype, a game | TypeScript, [BoundlessDB](https://boundlessdb.dev) in the browser | [The shopping cart](https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript), without its server |
 | **One server** | A small application, or one for a single company | Node, BoundlessDB with SQLite | [The kitchen](https://boundlessdb.dev/docs/kitchen), the shopping cart |
-| **Serverless** | Public, without looking after a server | Vercel, Supabase (PostgreSQL), BoundlessDB | The shopping cart, [running here](https://understanding-eventsourcing-dotnet.vercel.app) |
+| **Serverless** | Public, without looking after a server | Vercel, Supabase (PostgreSQL), BoundlessDB | The shopping cart, with [its functions](https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript/api) |
 | **.NET** | Teams that work with C# | .NET, an event store of your choice | [Three variants of the shopping cart](https://github.com/SBortz/understanding-eventsourcing-dotnet) |
 
 The first three are one application. The commands and views are the same, only the start is different: [Stacks at BoundlessDB](https://boundlessdb.dev/docs/stacks) shows the code for each.

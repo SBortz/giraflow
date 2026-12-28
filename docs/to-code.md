@@ -49,4 +49,4 @@ A model says what happens, not what it is built with. [Stacks](stacks.md) shows 
 
 More about it: [From model to code](https://boundlessdb.dev/docs/from-model-to-code) in its documentation.
 
-[The shopping cart](https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript) is a whole application made this way, with its model next to it. You can [try it](https://understanding-eventsourcing-dotnet.vercel.app).
+[The shopping cart](https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript) is a whole application made this way, with its model next to it. You can [watch it decide](https://boundlessdb.dev/shop) between two customers who want the last webcam.
