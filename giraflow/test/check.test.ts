@@ -90,7 +90,7 @@ describe('the schema check', () => {
       'version: "version" has to be like 1.0.0',
       'timeline.0: "sourcedFrom" is missing',
       'timeline.0.sourceFrom: "sourceFrom" is not known here',
-      'timeline.1.type: "type" has to be one of: event, state, actor, command',
+      'timeline.1.type: "type" has to be one of: event, state, actor, command, chapter',
       'timeline.2.readsView: "readsView" has to be a string or a list',
       'specifications.0.scenarios.0.steps.0: "produces" is missing',
     ]);
