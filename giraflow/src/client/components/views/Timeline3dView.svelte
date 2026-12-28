@@ -35,9 +35,10 @@
     activeTick: number | null;
     /** Goes on with the story from there */
     onTell: (id: string) => void;
+    onStory: () => void;
   }
 
-  let { viewModel, allItems, connections, fresh, wanted, storyStep, isInterrupted = $bindable(), markedId = $bindable(), shownConnections, isFocused, goTo, controls, activeTick = $bindable(), onTell }: Props = $props();
+  let { viewModel, allItems, connections, fresh, wanted, storyStep, isInterrupted = $bindable(), markedId = $bindable(), shownConnections, isFocused, goTo, controls, activeTick = $bindable(), onTell, onStory }: Props = $props();
 
   let container: HTMLDivElement;
   let width = $state(0);
@@ -374,6 +375,10 @@
     {:else if viewModel.count === 0}
       <p class="message">Nothing has happened here yet.<br />Tell your AI about your system, or write in the editor.</p>
     {:else if !hasMoved && !selected && !storyStep}
+      <button class="big-story" onclick={onStory}>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z" /></svg>
+        Play the story
+      </button>
       <p class="help">
         {matchMedia('(pointer: coarse)').matches
           ? 'Time runs to the right. Drag to move, two fingers to zoom, the cube to turn. Tap a card to follow its path'
@@ -450,6 +455,36 @@
   @media (max-width: 900px) {
     .scene.told > :global(button) {
       display: none;
+    }
+  }
+
+  /* On a phone, this is the best way to see a model. Elsewhere the button above is large enough */
+  .big-story {
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    .big-story {
+      position: absolute;
+      bottom: 7.2rem;
+      left: 50%;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.9rem 1.6rem 0.9rem 1.2rem;
+      transform: translateX(-50%);
+      border: none;
+      border-radius: 2rem;
+      background: var(--text-command);
+      box-shadow: 0 0.4rem 1.4rem rgba(26, 29, 38, 0.3);
+      color: white;
+      font: 600 1.1rem var(--font-sans);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .big-story svg {
+      width: 1.5rem;
     }
   }
 

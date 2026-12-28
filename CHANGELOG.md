@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.10.0] - 2026-12-29
 
 ### Changed
 
@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **On a phone**, a swipe leads to the next step of the story, and a large button starts it.
 - **The timeline as a list** for screen readers. A browser that cannot show 3D gets it too.
 
 ## [0.9.0] - 2026-12-28

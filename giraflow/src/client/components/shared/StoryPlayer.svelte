@@ -49,6 +49,25 @@
     go(by);
   }
 
+  /** One finger, from side to side. Null if it is something else */
+  let swipe: { x: number; y: number } | null = null;
+  const SWIPE = 45;
+
+  function touchStart(e: TouchEvent) {
+    const isElsewhere = !!(e.target as HTMLElement).closest?.('button, input, header, .sticky-header');
+    const [finger] = e.touches;
+    swipe = e.touches.length === 1 && !isElsewhere ? { x: finger.clientX, y: finger.clientY } : null;
+  }
+
+  function touchEnd(e: TouchEvent) {
+    if (!swipe || e.touches.length > 0) return;
+    const [finger] = e.changedTouches;
+    const [x, y] = [finger.clientX - swipe.x, finger.clientY - swipe.y];
+    const isSwipe = Math.abs(x) > SWIPE && Math.abs(x) > 1.5 * Math.abs(y);
+    swipe = null;
+    if (isSwipe) turnPage(x < 0 ? 1 : -1);
+  }
+
   function toggle() {
     isInterrupted = false;
     if (!isPlaying && isLast) onStep(steps[0].id);
@@ -79,7 +98,7 @@
   }
 </script>
 
-<svelte:window onkeydowncapture={handleKeydown} />
+<svelte:window onkeydowncapture={handleKeydown} ontouchstart={touchStart} ontouchend={touchEnd} ontouchcancel={() => (swipe = null)} />
 
 {#if step}
   <section aria-label="Story">
@@ -115,6 +134,7 @@
       <button onclick={() => turnPage(1)} disabled={isLast} aria-label="The next step">›</button>
       <small>{index + 1} / {steps.length}</small>
       <small class="keys" aria-hidden="true"><kbd>←</kbd> <kbd>→</kbd> <kbd>space</kbd></small>
+      <small class="swipe" aria-hidden="true">swipe</small>
       <button onclick={onClose} aria-label="End the story">✕</button>
     </div>
   </section>
@@ -237,9 +257,19 @@
     font-size: 0.7rem;
   }
 
+  .controls .swipe {
+    display: none;
+  }
+
   @media (pointer: coarse) {
     .controls .keys {
       display: none;
+    }
+
+    .controls .swipe {
+      display: block;
+      flex: none;
+      padding-right: 0.5rem;
     }
   }
 

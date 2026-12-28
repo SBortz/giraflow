@@ -123,6 +123,7 @@
   {goTo}
   {controls}
   onTell={id => (storyId = id)}
+  onStory={startStory}
   bind:isInterrupted
   bind:markedId
   bind:activeTick

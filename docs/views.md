@@ -34,6 +34,8 @@ If the model has [chapters](format.md#chapter), their names stand in blue above 
 | Home, End | To the first or the last step |
 | Esc | End the story |
 
+On a phone, swipe from step to step. This is the best way to see a model there.
+
 If there are [chapters](#chapters), each begins with its name, and a click on another one goes on from there.
 
 A `note` on an element says what cannot be seen anyway. The story shows it with the step:

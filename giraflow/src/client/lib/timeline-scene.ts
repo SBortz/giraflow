@@ -135,7 +135,15 @@ export class TimelineScene {
   private glideStart = 0;
   /** New cards, which grow one after the other */
   private arriving: string[] = [];
-  private isTelling = false;
+  private telling = false;
+  /** One finger turns the pages of the story then, instead of moving the timeline */
+  private set isTelling(value: boolean) {
+    this.telling = value;
+    this.controls.touches.ONE = value ? null : THREE.TOUCH.PAN;
+  }
+  private get isTelling(): boolean {
+    return this.telling;
+  }
   private brightUntil = new Map<string, number>();
   private halos: { mesh: THREE.Mesh; material: THREE.MeshBasicMaterial; card: THREE.Mesh; until: number }[] = [];
   private frame = 0;
