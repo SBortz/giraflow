@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-28
 
 ### Added
 
@@ -12,7 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- **AI instructions**: how a wireframe shows the structure of the later page, how it should look, how a story begins before anything has happened, and that views have to add up. Also how to show different states with one wireframe, how to go on with a model that is there already, and how to check without Node.
+- **AI instructions**: how a wireframe shows only what matters at this moment, in the structure of the later page, how it should look, how a story begins before anything has happened, and that views have to add up. Also how to show different states with one wireframe, how to go on with a model that is there already, and how to check without Node.
 
 ## [0.7.0] - 2026-12-28
 

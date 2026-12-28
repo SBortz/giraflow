@@ -148,16 +148,14 @@ Save as [model].giraflow/wireframes/[actor]-[tick].html, next to [model].giraflo
 
 ### Structure
 
-A wireframe stays a sketch, but it shows **how the page will be built**. Somebody should recognize the later application in it:
+A wireframe shows **only what matters to this person at this moment**, but in the structure in which they will roughly see it later. Both halves count:
 
-- **The whole page, not only the part that changes.** What is at the top, what is the content, what is at the bottom? If the application has a menu, a search or tabs, they are there, also if they do nothing yet.
-- **The right form for the content.** Many similar things are a list, comparing needs a table, a day needs a calendar, a place a map, a choice of pictures a grid. A card for each value is not a page.
+- **Only what matters now.** What does this person have to see to take this step, and what do they do? Everything on the page comes from the view or goes into the command. No menu, no search, no header, no tabs, no footer, no other functions: they distract from the step, and nothing in the model explains them.
+- **In the right form.** Many similar things are a list, comparing needs a table, a day needs a calendar, a choice of pictures a grid, entering something a form. Not every value in a card of its own, one below the other.
+- **In the right order.** What belongs together stands together: the button next to the entry that it is about, the total below the list, the most important thing first.
 - **Real amounts.** A list has three to five entries, not one, so that one sees how it looks when it is used. They stand in the example of the view.
-- **In the place where people expect it.** On a phone, the most important button is at the bottom, within reach of the thumb. On a desktop, there is a side menu and the content next to it.
-- **The same frame for all pages of a role.** Whoever goes from one page to the next sees the same header and the same menu, with the current page marked.
-- **What happens otherwise.** An empty list says what to do first. A field that can be wrong has a place for the message.
 
-Ask what kind of device it is for, and whether there is an application already that it should resemble.
+Ask what kind of device it is for. If you are not sure whether something belongs on the page, leave it out.
 
 ### Look
 
