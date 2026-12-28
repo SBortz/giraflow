@@ -112,7 +112,7 @@ giraflow kitchen.giraflow.json
 
 The browser opens at `http://localhost:4321`. Without installing anything: [giraflow.dev/app](https://giraflow.dev/app).
 
-![Horizontal timeline with the opened Grill and its wireframe](giraflow/public/landing/images/tool.png)
+![The kitchen in four chapters](docs/images/web-overview.png)
 
 ---
 

@@ -138,9 +138,3 @@ function assignTracks(ways: Way[], corridor: (way: Way) => number): number[] {
 }
 
 const length = ({ from, to }: Way) => to.x - from.x;
-
-/** For SVG */
-export const toSvgPath = (bends: Bend[]): string =>
-  bends
-    .map(([a, h1, h2, b], i) => `${i === 0 ? `M${a.x},${a.y} ` : ''}C${h1.x},${h1.y} ${h2.x},${h2.y} ${b.x},${b.y}`)
-    .join(' ');

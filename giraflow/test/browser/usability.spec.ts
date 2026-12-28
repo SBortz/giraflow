@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as fs from 'node:fs';
-import { expect, tab, test } from './fixtures.js';
+import { choose, expect, list, tab, test } from './fixtures.js';
 
 const read = (name: string) => fs.readFileSync(path.resolve('../example-giraflows', name), 'utf-8');
 const files = { 'wishlist.giraflow.json': read('coloring-wishlist.giraflow.json') };
@@ -9,7 +9,6 @@ test('Back closes what was opened last, and only then leaves', async ({ page, op
   await open(files);
   await tab(page, 'Info');
   await tab(page, 'Timeline');
-  await page.getByRole('button', { name: '3D' }).click();
   await expect(page.getByText('Time runs to the right')).toBeVisible();
   const panel = page.locator('.ht-detail-panel');
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
@@ -36,7 +35,6 @@ test('Back closes what was opened last, and only then leaves', async ({ page, op
 
 test('find goes to the element, and the menu does not stay in the way', async ({ page, open }) => {
   await open(files);
-  await page.getByRole('button', { name: '3D' }).click();
   await page.getByRole('button', { name: 'Find, filter' }).click();
   await page.keyboard.type('library');
   const results = page.locator('.panel li');
@@ -59,8 +57,7 @@ test('find goes to the element, and the menu does not stay in the way', async ({
 
 test('from a wish to the picture: links lead forward, and the whole way can be shown', async ({ page, open }) => {
   await open(files);
-  await page.getByTitle(/^Horizontal/).click();
-  await page.getByTitle('SubmitWish @30').click();
+  await choose(page, 'SubmitWish');
   const panel = page.locator('.ht-detail-panel');
   await expect(panel).toContainText('sent by');
   await panel.getByRole('button', { name: 'WishSubmitted' }).click();
@@ -69,19 +66,18 @@ test('from a wish to the picture: links lead forward, and the whole way can be s
   await expect(panel).toContainText('PendingWishes @50');
 
   // The loop leads back to a view that is only shown before
-  await page.getByTitle('PromptAdjustedAndRegenerationRequested @266').click();
+  await choose(page, 'PromptAdjustedAndRegenerationRequested');
   await expect(panel.getByRole('button', { name: 'GenerationQueue (only earlier)' })).toBeVisible();
 
-  await page.getByTitle('ColoringPictureLibrary @420').click();
+  await choose(page, /ColoringPictureLibrary\s+@420/);
   await panel.getByRole('button', { name: /^The whole way/ }).click();
-  await expect(page.getByTitle('SubmitWish @30')).toHaveCount(1);
-  await expect(page.getByTitle('RejectWish @100')).toHaveCount(0);
-  await expect(page.getByTitle('ViewImage @440')).toHaveCount(1);
+  await expect(list(page).filter({ hasText: '@30' })).toHaveCount(1);
+  await expect(list(page).filter({ hasText: '@100' })).toHaveCount(0);
+  await expect(list(page).filter({ hasText: '@440' })).toHaveCount(1);
 });
 
 test('every one of several quick clicks zooms', async ({ page, open }) => {
   await open(files);
-  await page.getByRole('button', { name: '3D' }).click();
   await expect(page.getByText('Time runs to the right')).toBeVisible();
   await page.getByRole('button', { name: 'Fit' }).click();
   await page.waitForTimeout(900);

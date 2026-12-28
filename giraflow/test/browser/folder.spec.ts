@@ -2,12 +2,11 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Page } from '@playwright/test';
 import { folderWith, order, replaceFile, text } from '../helpers.js';
-import { editor, expect, tab, test, write } from './fixtures.js';
+import { choose, editor, expect, list, tab, test, write } from './fixtures.js';
 
 const FILE = 'order.giraflow.json';
 const shipped = { type: 'event', name: 'OrderShipped', tick: 50, producedBy: 'ShipOrder-40' };
 const more = text({ ...order, timeline: [...order.timeline, shipped] });
-const list = (page: Page) => page.locator('.tl-master-item');
 
 /** A real folder on the disk, as if somebody had dropped it on the page */
 async function drop(page: Page, folder: string) {
@@ -75,7 +74,6 @@ for (const how of ['folder', 'installed version'] as const) {
     const folder = how === 'folder' ? folderWith(files) : (await open(files)).folder;
     if (how === 'folder') await drop(page, folder);
     await expect(page.getByText(`Watching ${FILE}`)).toBeVisible();
-    await page.getByRole('button', { name: '3D', exact: true }).click();
     const inSpace = page.frameLocator('.canvas iframe').locator('body');
     await expect(inSpace).toContainText('First');
     fs.writeFileSync(path.join(folder, SCREEN), screenPage('Second'));
@@ -101,7 +99,8 @@ test('a wireframe with a style sheet and a picture of its own, which change too'
     'secret.svg': picture,
   });
   await drop(page, folder);
-  const frame = page.frameLocator('iframe').first();
+  await choose(page, 'Worker');
+  const frame = page.frameLocator('.wireframe-iframe').first();
   await expect(frame.locator('p')).toHaveCSS('color', 'rgb(255, 0, 0)');
   const widthOf = (n: number) => frame.locator('img').nth(n).evaluate(i => (i as HTMLImageElement).naturalWidth);
   await expect.poll(() => widthOf(0)).toBe(30);
@@ -124,6 +123,7 @@ test('a picture as a wireframe, and a new one in its place', async ({ page }) =>
   const timeline = order.timeline.map(e => (e.type === 'actor' ? { ...e, wireframes: ['a.svg'] } : e));
   const folder = folderWith({ [FILE]: text({ ...order, timeline }), 'order.giraflow/a.svg': picture('red') });
   await drop(page, folder);
+  await choose(page, 'Worker');
   const image = page.locator('.wireframe-image img');
   await expect.poll(() => image.evaluate(i => (i as HTMLImageElement).naturalWidth)).toBe(40);
   const before = await image.getAttribute('src');

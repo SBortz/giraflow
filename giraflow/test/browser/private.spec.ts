@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import { folderWith, order, text } from '../helpers.js';
-import { expect, tab, test } from './fixtures.js';
+import { choose, expect, tab, test } from './fixtures.js';
 
 // "Nothing leaves your computer" is a promise, so it is checked here
 
@@ -28,7 +28,6 @@ test('the web version speaks with nobody else, and is not even allowed to', asyn
   // The sketched elements and the values from the model need scripts in the wireframe
   await expect(page.frameLocator('iframe').first().locator('wired-button')).toBeVisible();
   await expect(page.frameLocator('iframe').first().locator('[data-input]').first()).not.toBeEmpty();
-  await page.getByRole('button', { name: '3D', exact: true }).click();
   await expect(page.locator('.canvas iframe')).toHaveCount(4);
   await page.getByRole('button', { name: 'Story' }).click();
   await expect(page.locator('.stage iframe').first()).toBeVisible();
@@ -52,7 +51,6 @@ test('the installed version speaks with nobody else either', async ({ page, open
   });
   await open({ 'order.giraflow.json': text(order) });
   for (const view of views) await tab(page, view);
-  await page.getByRole('button', { name: '3D', exact: true }).click();
   await expect(page.locator('.canvas canvas')).toBeVisible();
   // The fonts come along
   expect(await page.evaluate(() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replaceAll('"', '')))).toEqual(
@@ -117,12 +115,11 @@ for (const how of ['folder', 'installed version'] as const) {
       for (const type of ['dragEnter', 'dragOver', 'drop'] as const) await client.send('Input.dispatchDragEvent', { type, x: 300, y: 300, data });
     } else await open(robbed);
 
-    const frame = page.frameLocator('.wireframe-iframe').first();
     // What Giraflow brings itself still works
-    await expect(frame.locator('p')).toHaveText('top secret');
-    await page.getByRole('button', { name: '3D', exact: true }).click();
-    await expect(page.locator('.canvas iframe')).toHaveCount(1);
     await expect(page.frameLocator('.canvas iframe').locator('p')).toHaveText('top secret');
+    await expect(page.locator('.canvas iframe')).toHaveCount(1);
+    await choose(page, 'Worker');
+    await expect(page.frameLocator('.wireframe-iframe').first().locator('p')).toHaveText('top secret');
     // Later it tries to go to another address. It is stopped, and then it is empty
     await page.waitForTimeout(2000);
     expect(stolen).toEqual([]);

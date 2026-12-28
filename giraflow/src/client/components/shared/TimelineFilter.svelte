@@ -114,7 +114,7 @@
     position: relative;
   }
 
-  .filter .filter-button {
+  .filter .filter-button.ctrl-btn {
     width: auto;
     max-width: 10rem;
     padding: 0 0.6rem;

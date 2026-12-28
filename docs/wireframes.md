@@ -15,7 +15,7 @@ An actor can show what they see. For most people that is the part of a model whi
 
 The files are HTML or pictures (PNG, JPG, GIF, SVG, WebP). They lie in the folder of the model: for `shop.giraflow.json`, this one is `shop.giraflow/wireframes/grill-50.html`.
 
-![The grill in the horizontal timeline, with its wireframe](images/web-horizontal.png)
+![The grill in the timeline, with its wireframe at the side](images/web-details.png)
 
 ## What Belongs on It
 
@@ -52,7 +52,7 @@ A wireframe says itself what it is made for:
 <meta name="viewport" content="width=390">
 ```
 
-390 for a phone, 768 for a tablet, 1280 for a desktop. [In space](views.md#in-space), it stands on such a device above the timeline.
+390 for a phone, 768 for a tablet, 1280 for a desktop. It stands on such a device above [the timeline](views.md#timeline).
 
 ## The Look of a Sketch
 

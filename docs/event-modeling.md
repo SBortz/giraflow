@@ -17,7 +17,7 @@ They always follow each other in the same way:
 
 An order was placed. The board at the grill shows one patty. The person at the grill sees it and reports it as done. Now it has happened: a patty was grilled. And the next board shows that.
 
-![Events, views, commands and actors of the kitchen from top to bottom](images/web-timeline.png)
+![Events, views, commands and actors of the kitchen, in four chapters](images/web-overview.png)
 
 ## Reading a Timeline
 
