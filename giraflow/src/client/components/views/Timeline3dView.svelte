@@ -31,9 +31,11 @@
     goTo: (item: TimelineItem, show: () => void) => void;
     controls: Snippet;
     activeTick: number | null;
+    /** The browser cannot show it */
+    onFailure: () => void;
   }
 
-  let { viewModel, allItems, connections, fresh, wanted, storyStep, isInterrupted = $bindable(), markedId = $bindable(), shownConnections, isFocused, goTo, controls, activeTick = $bindable() }: Props = $props();
+  let { viewModel, allItems, connections, fresh, wanted, storyStep, isInterrupted = $bindable(), markedId = $bindable(), shownConnections, isFocused, goTo, controls, activeTick = $bindable(), onFailure }: Props = $props();
 
   let container: HTMLDivElement;
   let scene = $state.raw<TimelineScene>();
@@ -56,6 +58,7 @@
       } catch (error) {
         console.error(error);
         failure = 'This browser cannot show the timeline in space.';
+        if (!isGone) onFailure();
       }
     })();
     return () => {

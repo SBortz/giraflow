@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **The timeline opens in space.** Whoever chooses another view keeps it, and a browser that cannot show it gets the vertical one.
+- **In space, you always stay in front of the timeline.** It can still be turned and tilted, but no longer until you look along it or from behind.
+
 ## [0.6.0] - 2026-12-27
 
 ### Added

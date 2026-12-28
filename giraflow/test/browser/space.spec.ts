@@ -50,6 +50,36 @@ test('the sketched elements show values too, although they are ready later', asy
   await expect.poll(() => frame.locator('wired-checkbox').evaluate(el => (el as HTMLInputElement).checked)).toBe(true);
 });
 
+test('however far somebody turns it, they stay in front of the timeline', async ({ page, open }) => {
+  const guest = (tick: number) => ({ type: 'actor', name: `Guest${tick}`, tick, readsView: [], wireframes: ['a.html'] });
+  await open({
+    'm.giraflow.json': text({ name: 'M', timeline: [guest(1), guest(2), guest(3)] }),
+    'm.giraflow/a.html': '<!DOCTYPE html><html><head><meta name="viewport" content="width=390"></head><body>Hello</body></html>',
+  });
+  await page.getByRole('button', { name: '3D' }).click();
+  const screens = page.locator('.canvas iframe');
+  await expect(screens).toHaveCount(3);
+  // From behind, the first one would be on the right
+  const lefts = async () => Promise.all([0, 1, 2].map(async i => (await screens.nth(i).boundingBox())!.x));
+  const isInOrder = async () => {
+    const [a, b, c] = await lefts();
+    return a < b && b < c;
+  };
+  await expect.poll(isInOrder).toBe(true);
+  const cube = (await page.getByRole('button', { name: 'Turn the timeline' }).boundingBox())!;
+  const [x, y] = [cube.x + 25, cube.y + 25];
+  // Half a turn to each side would be 260 pixels
+  for (const [dx, dy] of [[-260, 0], [520, 0], [0, 300], [0, -600]]) {
+    const before = String(await lefts());
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => String(await lefts())).not.toBe(before);
+    expect(await isInOrder(), `${dx}, ${dy}`).toBe(true);
+  }
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true });
 

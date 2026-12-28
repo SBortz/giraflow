@@ -32,13 +32,20 @@
     actor: "○",
   };
 
-  // Orientation toggle: vertical (default) or horizontal
-  // Restore from localStorage if available
-  const savedOrientation = typeof localStorage !== 'undefined' 
-    ? localStorage.getItem('giraflow-timeline-orientation') as Orientation | null
-    : null;
-  let orientation = $state<Orientation>(savedOrientation || 'vertical');
-  let prevOrientation = $state<Orientation>(savedOrientation || 'vertical');
+  const VIEW_KEY = 'giraflow-timeline-view';
+  /** What somebody has chosen. Up to 0.6.0, "vertical" was stored for everybody who had only opened the page */
+  function chosenView(): Orientation | null {
+    const before = localStorage.getItem('giraflow-timeline-orientation');
+    const stored = localStorage.getItem(VIEW_KEY) ?? (before === 'vertical' ? null : before);
+    return (['vertical', 'horizontal', '3d'] as const).find((o) => o === stored) ?? null;
+  }
+  let orientation = $state<Orientation>(chosenView() ?? '3d');
+  let prevOrientation = $state<Orientation>(chosenView() ?? '3d');
+
+  function choose(next: Orientation) {
+    orientation = next;
+    localStorage.setItem(VIEW_KEY, next);
+  }
   
   // Wheel mode: 'zoom' (default) or 'scroll'
   const savedWheelMode = typeof localStorage !== 'undefined'
@@ -55,7 +62,6 @@
   // Save preferences to localStorage
   $effect(() => {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem('giraflow-timeline-orientation', orientation);
       localStorage.setItem('giraflow-wheel-mode', wheelMode);
       localStorage.setItem('giraflow-zoom', String(zoomLevel));
     }
@@ -72,6 +78,15 @@
   let detailElements = $state<Map<string, HTMLElement>>(new Map());
   // Set flag immediately if there's a hash to navigate to
   let isProgrammaticScroll = window.location.hash.includes("timeline/tick-");
+  let scrollEnd: ReturnType<typeof setTimeout> | undefined;
+
+  /** Until it is there, the marked element does not follow the scrolling. An earlier scroll must not end that */
+  function scrollThere(element: HTMLElement, behavior: ScrollBehavior) {
+    isProgrammaticScroll = true;
+    element.scrollIntoView({ behavior, block: "start" });
+    clearTimeout(scrollEnd);
+    scrollEnd = setTimeout(() => (isProgrammaticScroll = false), behavior === "smooth" ? 1000 : 100);
+  }
 
   // Mobile side panel state
   let sidePanelOpen = $state(false);
@@ -285,10 +300,7 @@
     if (element) {
       activeTick = tick;
       chosenId = id;
-      isProgrammaticScroll = true;
-      element.scrollIntoView({ behavior: "smooth", block: "start" });
-      // Re-enable scroll handler after animation completes
-      setTimeout(() => (isProgrammaticScroll = false), 1000);
+      scrollThere(element, "smooth");
       element.classList.add("highlight-flash");
       setTimeout(() => element.classList.remove("highlight-flash"), 2000);
       // Update URL
@@ -327,18 +339,14 @@
     document.querySelector<HTMLElement>(`.tl-master-item[data-id="${next.id}"]`)?.focus({ preventScroll: true });
   }
 
-  // Scroll to activeTick when switching from horizontal to vertical
+  // Scroll to activeTick when switching to vertical
   $effect(() => {
     if (prevOrientation !== 'vertical' && orientation === 'vertical' && activeTick !== null) {
       // Wait for DOM to render vertical view
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           const element = document.getElementById(`tick-${activeTick}`);
-          if (element) {
-            isProgrammaticScroll = true;
-            element.scrollIntoView({ behavior: "instant", block: "start" });
-            setTimeout(() => (isProgrammaticScroll = false), 100);
-          }
+          if (element) scrollThere(element, "instant");
         });
       });
     }
@@ -438,11 +446,7 @@
         if (orientation === 'vertical') {
           requestAnimationFrame(() => {
             const el = document.getElementById(`tick-${tick}`);
-            if (el) {
-              isProgrammaticScroll = true;
-              el.scrollIntoView({ behavior: "instant", block: "start" });
-              setTimeout(() => (isProgrammaticScroll = false), 100);
-            }
+            if (el) scrollThere(el, "instant");
           });
         }
       }
@@ -462,13 +466,16 @@
   {/if}
   <TimelineFocus items={all.items} />
   {#if !focus}<TimelineFilter {parts} items={all.items} />{/if}
-  <OrientationToggle bind:orientation />
+  <OrientationToggle {orientation} onChoose={choose} />
 {/snippet}
 
 {#if orientation === 'horizontal'}
   <TimelineHorizontalView {storyStep} bind:markedId {fresh} {wanted} {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} {goTo} {controls} bind:activeTick bind:zoomLevel bind:wheelMode />
 {:else if orientation === '3d'}
-  <Timeline3dView {storyStep} bind:isInterrupted bind:markedId {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {fresh} {wanted} {goTo} {controls} bind:activeTick />
+  <Timeline3dView {storyStep} bind:isInterrupted bind:markedId {viewModel} allItems={all.items} {connections} shownConnections={focus?.connections ?? connections} isFocused={focus !== null} {fresh} {wanted} {goTo} {controls} bind:activeTick onFailure={() => {
+    // Whoever has chosen it is told why it does not work
+    if (chosenView() !== '3d') orientation = 'vertical';
+  }} />
 {:else}
 <TimelineHeader sticky count={viewModel.count} totalCount={all.count} countLabel="elements">
   {@render controls()}

@@ -50,8 +50,10 @@ const DEVICE_COLOR = '#1f2430';
 const ANGLES = [
   new THREE.Vector3(-0.24, 0.34, 1).normalize(),
   new THREE.Vector3(0, 0.12, 1).normalize(),
-  new THREE.Vector3(-1, 0.42, 0.62).normalize(),
+  new THREE.Vector3(-0.6, 0.42, 0.8).normalize(),
 ];
+/** Somebody can turn it a little, but always stays in front: from the end, a long timeline is only a heap, and from behind nothing can be read */
+const TURN = { side: 0.7, above: 0.95, below: 1.6 };
 /** Between the cards of the highest lane and the devices */
 const ABOVE = 0.8;
 const SYMBOLS: Record<Type, string> = { event: '●', state: '◆', command: '▶', actor: '○' };
@@ -184,9 +186,10 @@ export class TimelineScene {
     this.controls.zoomToCursor = true;
     this.controls.zoomSpeed = 2.2;
     this.controls.minDistance = 4;
-    // All around, but not quite from above or below, where nothing could be read
-    this.controls.minPolarAngle = 0.25;
-    this.controls.maxPolarAngle = 1.85;
+    this.controls.minAzimuthAngle = -TURN.side;
+    this.controls.maxAzimuthAngle = TURN.side;
+    this.controls.minPolarAngle = TURN.above;
+    this.controls.maxPolarAngle = TURN.below;
     this.controls.addEventListener('change', () => {
       // The story looks above the timeline
       if (!this.flight && !this.isTelling) this.stayNear();
@@ -539,10 +542,10 @@ export class TimelineScene {
 
   /** @param x, y How far a finger or a mouse has moved, in pixels */
   turn(x: number, y: number): void {
-    const { target, minPolarAngle, maxPolarAngle } = this.controls;
+    const { target } = this.controls;
     const round = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(target));
-    round.theta -= x * 0.012;
-    round.phi = Math.max(minPolarAngle, Math.min(maxPolarAngle, round.phi - y * 0.012));
+    round.theta = THREE.MathUtils.clamp(round.theta - x * 0.012, -TURN.side, TURN.side);
+    round.phi = THREE.MathUtils.clamp(round.phi - y * 0.012, TURN.above, TURN.below);
     this.flight = null;
     this.camera.position.setFromSpherical(round).add(target);
     this.controls.update();

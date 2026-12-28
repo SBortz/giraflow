@@ -240,7 +240,7 @@ A lightweight dev server that watches `.giraflow.json` files and provides a live
 
 - **Live** – Every change of the file is shown at once, and what is new lights up
 - **Story** – Goes through the model step by step
-- **Views** – Timeline (vertical, horizontal and in space), Slices & Scenarios, Info
+- **Views** – Timeline (in space, vertical and horizontal), Slices & Scenarios, Info
 - **Editor** – With hints: names that do not exist, commands without an event or a sender, events without an origin, results before their command
 - **Wireframes** – What an actor sees, next to the timeline
 - **Scenario Display** – Given-When-Then scenarios for Commands and State Views
@@ -265,7 +265,7 @@ Consolidated overview showing model name, description, and tables for all elemen
 
 #### Timeline
 
-Everything in the order of time, with lanes for systems and roles: from top to bottom with all details, from left to right as an overview, or in space with the screens above it.
+Everything in the order of time, with lanes for systems and roles: in space with the screens above it, from top to bottom with all details, or from left to right as an overview.
 
 ![Timeline View](docs/images/web-timeline.png)
 

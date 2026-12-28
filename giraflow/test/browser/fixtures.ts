@@ -14,13 +14,25 @@ export interface Local {
 }
 
 /** Opens the built local version on a folder with these files. Page errors make the test fail */
-export const test = base.extend<{ errors: string[]; open: (files: Record<string, string>) => Promise<Local> }>({
+export const test = base.extend<{ errors: string[]; view: string | null; chosenView: void; open: (files: Record<string, string>) => Promise<Local> }>({
   errors: [
     async ({ page }, use) => {
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
       await use(errors);
       expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+  /** The timeline that somebody has chosen before. Null: opens the page for the first time */
+  view: ['vertical', { option: true }],
+  chosenView: [
+    async ({ page, view }, use) => {
+      await page.addInitScript(view => {
+        // Wireframes in their sandbox have no storage
+        if (view && window === top) localStorage['giraflow-timeline-view'] ??= view;
+      }, view);
+      await use();
     },
     { auto: true },
   ],

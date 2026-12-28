@@ -54,7 +54,7 @@ Switch between views using the navigation bar in the browser.
 
 ### Timeline
 
-Events, views, commands and actors in the order of time: from top to bottom with all details, from left to right as an overview, or in space.
+Events, views, commands and actors in the order of time: in space, from top to bottom with all details, or from left to right as an overview.
 
 ![Timeline View](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-timeline.png)
 
