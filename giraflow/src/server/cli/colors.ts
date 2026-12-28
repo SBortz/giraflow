@@ -20,6 +20,8 @@ export const colors = {
   grey: chalk.grey,
   white: chalk.white,
 
+  chapter: chalk.bgBlue.white.bold,
+
   // Combined styles
   eventBold: chalk.hex('#FF8C00').bold,
   stateBold: chalk.green.bold,

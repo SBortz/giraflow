@@ -5,6 +5,7 @@
   "version": "1.0.0",
 
   "timeline": [
+    { "type": "chapter", "name": "Making a list", "tick": 1, "note": "Two things to do." },
     {
       "type": "state",
       "name": "Todos",
@@ -73,6 +74,7 @@
         { "id": "t-2", "title": "Walk dog", "done": false }
       ]
     },
+    { "type": "chapter", "name": "Getting things done", "tick": 10, "note": "One after the other." },
     {
       "type": "actor",
       "name": "User",
@@ -139,6 +141,7 @@
       "system": "Reminders",
       "example": { "todoId": "t-2", "message": "Don't forget to walk the dog!" }
     },
+    { "type": "chapter", "name": "All at once", "tick": 17, "note": "Everything open again, and everything done." },
     {
       "type": "actor",
       "name": "Admin",
@@ -208,6 +211,7 @@
         { "id": "t-2", "title": "Walk dog", "done": true }
       ]
     },
+    { "type": "chapter", "name": "Tidying up", "tick": 26, "note": "What is done goes to the archive." },
     {
       "type": "actor",
       "name": "User",

@@ -18,7 +18,8 @@ Somebody describes their system to you, and usually watches the model in Giraflo
 6. **Do not invent what you can ask.** If something has to be assumed to go on, say so.
 7. **Ask early what somebody wants to look up later.** Numbers per day or week need a time in the events, and it is easily forgotten.
 8. **Read the feedback after every step.** Giraflow writes into `[model].giraflow/feedback.md` what does not fit, about a second after each change (see "Check the Model").
-9. **No code** until somebody wants it (Phase 5).
+9. **Give a long timeline chapters**, from about 25 elements on, or as soon as the story has clear parts (see "Chapters").
+10. **No code** until somebody wants it (Phase 5).
 
 **If there is a model already**, read it and its wireframes first. Keep its names, ticks and look, and change only what is needed. A new idea for the system belongs into the model, not only into a wireframe.
 
@@ -92,6 +93,19 @@ Use tick values spaced by 10 (10, 20, 30...) for future insertions.
 ```json
 { "type": "actor", "name": "Owner", "tick": 220, "readsView": "CoffeeStats", "wireframes": ["wireframes/owner-stats.html"] }
 ```
+
+### Chapters
+
+A chapter is a heading in the timeline. It holds until the next one begins:
+
+```json
+{ "type": "chapter", "name": "Filling the cart", "tick": 35, "note": "The customer looks around and changes their mind" }
+```
+
+- Put it where a new part of the story begins: somebody else takes over, or something else is wanted. Its `tick` is between the last element before it and the first one in it.
+- The name is short, in the words of the people who use the system. The `note` is one sentence, and the story begins the chapter with it.
+- Three to twelve elements are a good length. Do not make one for each command.
+- If the first chapter is not at the beginning, what comes before it has no name. So begin with one.
 
 ---
 
@@ -332,7 +346,7 @@ Giraflow can go through the timeline step by step, and shows each step large wit
    - Track the status of implementation of a slice (command || state) in the `status` field of the command or state in the *.giraflow.json file. Use "implemented" for completed slices.
 
 3. **No Shared Components | Isolation Over DRY**
-   - Do NOT create reusable utilities, helpers, or shared abstractions
+   - Do NOT create reusable utilities, helpers, or shared abstractions for what the business does. What puts the slices together, stores events or connects pages is there once
    - Each slice owns its own code, even if similar to other slices
    - Duplication is acceptable and preferred over premature abstraction
    - Slices should be independently understandable
@@ -350,13 +364,17 @@ Giraflow can go through the timeline step by step, and shows each step large wit
 5. **The pattern**
 
    - **Event:** a type with the fields of its example.
-   - **Command:** `query` (which events it depends on), `init` and `evolve` (what it has to know, made from them) and `decide` (returns the new events, or refuses with the text of `fails`). It stores nothing itself, and does not know where it runs.
+   - **Command:** `query` (which events it depends on), `init` and `evolve` (what it has to know, made from them) and `decide` (returns the new events, or refuses with the text of `fails`). It stores nothing itself, and does not know where it runs. Write it as a function that gets the data of the command (`when` in a scenario) and returns these four. To refuse, `decide` throws an error with that text.
    - **View:** `init` and `evolve` over the events in `sourcedFrom`.
+   - **Keys (BoundlessDB):** for each event type, which fields connect it with others: `{ eventTypes: { ItemAdded: { keys: [{ name: 'cart', path: 'data.cartId' }] } } }`. Types without a key get `keys: []`. An example is at https://boundlessdb.dev/docs/keys
    - **Actor:** a person gets a page made from the wireframe. A system gets a loop that reads its view, a list of things to do, and sends a command for each of them. What fails stays on the list.
    - **Tests:** one test reads the model file and plays the timeline and all scenarios through with the real code. Write it first. Then nobody can change only the model or only the code.
 
 6. **Frontend**
    - Use the wireframes as the template for a view
+   - A wireframe is a sketch, so do not copy its code. `wired-*` elements become the normal ones of your technology, and `/lib/wired-elements.js` exists only in Giraflow
+   - `data-show` and `data-each` become what the page shows from the view. `data-input` becomes a real field for this value, also if the wireframe only shows text there. `data-command` becomes the button that sends the command
+   - A button inside `data-each` is about this entry: what the command needs and nobody enters comes from there
    - The wireframe should contain all the information that should be included in the real view
    - For more precision please consider the state & command that are used on that particular view
    - Keep in mind that these are just quick and dirty wireframes, just to get a first picture. They are focused on the information flow. So design-wise they should be reworked to be more modern and user-friendly.
@@ -372,3 +390,4 @@ Giraflow can go through the timeline step by step, and shows each step large wit
 | State | ◆ | Noun | name, tick, sourcedFrom | example, attachments, status, note |
 | Actor | ○ | Role | name, tick, readsView | sendsCommand (leave out if the actor only looks), wireframes, role, note |
 | Command | ▶ | Imperative | name, tick | example, attachments, status, note |
+| Chapter | | A part of the story | name, tick | note |

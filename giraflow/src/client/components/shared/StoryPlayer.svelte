@@ -86,6 +86,14 @@
     <div class="progress" aria-hidden="true">
       <span style="width: {((index + 1) / steps.length) * 100}%"></span>
     </div>
+    {#if step.chapter}
+      {#key step.id}
+        <div class="chapter">
+          <h3><span>{step.chapter.number}</span> {step.chapter.name}</h3>
+          {#if step.chapter.note}<p>{step.chapter.note}</p>{/if}
+        </div>
+      {/key}
+    {/if}
     <!-- Somebody who cannot see the stage hears the name too -->
     <p aria-live="polite" class:empty={!step.text}>
       <span class="spoken">{step.element.name}.</span>
@@ -119,7 +127,7 @@
     left: 50%;
     z-index: 95;
     width: max-content;
-    max-width: min(44rem, calc(100vw - 2rem));
+    max-width: min(52rem, calc(100vw - 2rem));
     transform: translateX(-50%);
     overflow: hidden;
     padding: 0.7rem 0.9rem 0.5rem;
@@ -127,6 +135,34 @@
     background: var(--bg-card);
     box-shadow: 0 0.5rem 2rem rgba(26, 29, 38, 0.2);
     font-family: var(--font-sans);
+  }
+
+  .chapter {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0 0.8rem;
+    margin: 0.1rem 0 0.4rem;
+    padding: 0.4rem 1.1rem;
+    border-radius: 0.6rem;
+    background: var(--color-chapter);
+    color: white;
+    animation: tell 0.5s ease-out backwards;
+  }
+
+  .chapter h3 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+
+  .chapter p {
+    padding: 0;
+    font-size: 1rem;
+  }
+
+  .chapter h3 span {
+    opacity: 0.75;
   }
 
   .progress {

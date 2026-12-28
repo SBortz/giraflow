@@ -21,6 +21,30 @@
     </div>
   {/if}
 
+  {#if modelStore.model?.chapters?.length}
+    <div class="table-section">
+      <h2 class="chapters">Chapters ({modelStore.model.chapters.length})</h2>
+      <table>
+        <thead>
+          <tr>
+            <th class="col-name">Name</th>
+            <th>Begins</th>
+            <th>About</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each modelStore.model.chapters as { name, tick, note }}
+            <tr>
+              <td class="col-name"><span class="chapter">{name}</span></td>
+              <td><button class="tick-chip" onclick={() => modelStore.navigateToTick(modelStore.model!.timeline.find(e => e.tick >= tick)?.tick ?? tick)}>@{tick}</button></td>
+              <td>{note ?? ''}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {/if}
+
   {#if viewModel.events.length > 0}
     <div class="table-section">
       <h2 class="events">
@@ -174,6 +198,11 @@
 </div>
 
 <style>
+  .chapters,
+  .chapter {
+    color: var(--text-chapter);
+  }
+
   .table-view {
     padding: 2rem;
   }

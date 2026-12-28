@@ -8,6 +8,7 @@
   import { findRoutes, toSvgPath, type Way } from "../../lib/routes";
   import type { StoryStep } from "../../lib/story";
   import ElementPanel from "../shared/ElementPanel.svelte";
+  import ChapterStrip from "../shared/ChapterStrip.svelte";
   import StoryStage from "../shared/StoryStage.svelte";
   import TimelineHeader from "../shared/TimelineHeader.svelte";
 
@@ -28,6 +29,8 @@
     /** Shows an item, also if it is filtered out until then */
     goTo: (item: TimelineItem, show: () => void) => void;
     controls: Snippet;
+    /** Goes on with the story from there */
+    onTell: (id: string) => void;
     activeTick: number | null;
     zoomLevel: number;
     wheelMode: 'zoom' | 'scroll';
@@ -44,6 +47,7 @@
     shownConnections,
     goTo,
     controls,
+    onTell,
     activeTick = $bindable(),
     zoomLevel = $bindable(),
     wheelMode = $bindable(),
@@ -131,6 +135,9 @@
 
   // Layout — scaled by zoom
   const LABEL_WIDTH = 28;
+  /** The names of the chapters, which stay at the top */
+  const STRIP = 40;
+  let above = $derived(viewModel.chapters.length > 0 ? STRIP : 0);
   const LANES_TOP = 24; // Space above lanes for tick labels
   const BASE_TICK_WIDTH = 224; // With room for lines between the cards
   const BASE_LANE_HEIGHT = 104;
@@ -275,7 +282,7 @@
     if (!scrollAreaEl) return;
     const SCROLLBAR = 14;
     const lanes = laneConfig.actorRoles.length + 1 + laneConfig.eventSystems.length;
-    const height = (scrollAreaEl.clientHeight - LANES_TOP - SCROLLBAR) / (lanes * BASE_LANE_HEIGHT);
+    const height = (scrollAreaEl.clientHeight - above - LANES_TOP - SCROLLBAR) / (lanes * BASE_LANE_HEIGHT);
     const width = (scrollAreaEl.clientWidth - LABEL_WIDTH - 50) / (placeCount * BASE_TICK_WIDTH);
     zoomTo(Math.floor(Math.min(1, height, width >= 0.6 ? width : 1) * 100) / 100);
   }
@@ -310,6 +317,32 @@
 
   let container = $state<HTMLElement>();
   let scrolls = $state(0);
+  let visibleWidth = $state(0);
+
+  /** Where each chapter begins and ends, in places */
+  let chapterPlaces = $derived(
+    viewModel.chapters.map(({ items }) => {
+      const first = tickColumns.find(col => col.tick === items[0].element.tick)!;
+      const last = tickColumns.find(col => col.tick === items.at(-1)!.element.tick)!;
+      return { from: first.start, to: last.start + last.width };
+    })
+  );
+  let spans = $derived.by(() => {
+    void scrolls;
+    const left = LABEL_WIDTH - (scrollAreaEl?.scrollLeft ?? 0);
+    return chapterPlaces.map(({ from, to }) => ({ from: left + from * TICK_WIDTH, to: left + to * TICK_WIDTH }));
+  });
+  let currentChapter = $derived.by(() => {
+    const id = storyStep?.id ?? (selectedElement ? selected?.id : null);
+    return viewModel.chapters.find(part => part.items.some(item => item.id === id))?.id ?? null;
+  });
+
+  function chooseChapter(index: number) {
+    const [first] = viewModel.chapters[index].items;
+    if (storyStep) return onTell(first.id);
+    closeDetails();
+    scrollAreaEl?.scrollTo({ left: chapterPlaces[index].from * TICK_WIDTH, behavior: 'smooth' });
+  }
 
   function placeOf(id: string) {
     const card = container?.querySelector(`[data-id="${id}"]`)?.getBoundingClientRect();
@@ -383,12 +416,18 @@
 
   <div class="ht-container" class:told={storyStep !== null} bind:this={container}>
     {#if storyStep}
-      <StoryStage step={storyStep} items={timelineItems} {connections} {placeOf} version={[scrolls, zoomLevel]} />
+      <StoryStage step={storyStep} items={timelineItems} {connections} {placeOf} version={[scrolls, zoomLevel]} {above} />
+    {/if}
+    {#if above > 0}
+      <div class="ht-chapters" style="width: {visibleWidth}px">
+        <ChapterStrip chapters={viewModel.chapters} {spans} width={visibleWidth} currentId={currentChapter} onChoose={chooseChapter} />
+      </div>
     {/if}
     <!-- Scrollable timeline area -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div
       class="ht-scroll-area"
+      bind:clientWidth={visibleWidth}
       bind:this={scrollAreaEl}
       onmousedown={handleMouseDown}
       onmousemove={handleMouseMove}
@@ -400,7 +439,7 @@
         updateActiveTickFromScroll();
       }}
     >
-      <div class="ht-content">
+      <div class="ht-content" style="padding-top: {storyStep ? 0 : above}px">
         <!-- They stay at the left, but scroll up and down with the lanes -->
         <div class="ht-lane-labels" style="height: {totalHeight}px; font-size: {zoomLevel}em;">
           {#each laneConfig.actorRoles as role, i}
@@ -425,6 +464,10 @@
           <div class="ht-lane-bg center" style="top: {LANES_TOP + laneConfig.actorRoles.length * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
           {#each laneConfig.eventSystems as _, i}
             <div class="ht-lane-bg event" style="top: {LANES_TOP + (laneConfig.actorRoles.length + 1 + i) * LANE_HEIGHT}px; height: {LANE_HEIGHT}px;"></div>
+          {/each}
+
+          {#each chapterPlaces.slice(1) as { from } (from)}
+            <div class="ht-chapter-start" style="left: {from * TICK_WIDTH}px; height: {totalHeight}px"></div>
           {/each}
 
           <svg class="ht-lines" width={placeCount * TICK_WIDTH + 50} height={totalHeight} aria-hidden="true">
@@ -543,6 +586,24 @@
     min-width: 0;
     min-height: 0;
     overflow: hidden;
+  }
+
+  .ht-chapters {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 25;
+    height: 40px;
+    background: var(--bg-primary);
+  }
+
+  .ht-chapter-start {
+    position: absolute;
+    top: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--color-chapter);
+    opacity: 0.35;
+    pointer-events: none;
   }
 
   .ht-lane-labels {

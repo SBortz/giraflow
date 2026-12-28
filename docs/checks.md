@@ -48,6 +48,7 @@ The text is not JSON, or something does not fit [the format](format.md): a field
 - An event before the command that leads to it
 - A view that is only there after somebody reads it
 - The same element twice at the same place
+- A chapter in which nothing happens
 
 Hints never keep you from saving.
 
@@ -61,7 +62,7 @@ Hints never keep you from saving.
 
 ## Still Open
 
-Actors without a wireframe, elements without example values, commands and views without a [scenario](scenarios.md). There is no hurry with these. But before somebody writes code, the list should be short.
+Actors without a wireframe, elements without example values, commands and views without a [scenario](scenarios.md), and a long timeline without [chapters](format.md#chapter). There is no hurry with these. But before somebody writes code, the list should be short.
 
 ## What Giraflow Cannot See
 
