@@ -62,19 +62,7 @@ Hints never keep you from saving.
 
 ## Information Completeness Check
 
-A model is complete when everything that somebody sees comes from somewhere, and everything that somebody enters is there for somebody. Giraflow follows this through the example values. You do not have to connect any fields. It asks:
-
-- **A view** shows something that no event says: *Where does "total" come from?*
-- **An event** says something that its command does not carry, and that was not known before
-- **An actor** sends something that they neither see nor enter: *How does Customer know "repair"?* For this, the actor needs a [wireframe](wireframes.md) that is connected with the model.
-- **Somebody enters something** and no view ever shows it: *Who needs "customer"?*
-
-These are questions, not mistakes, and there are fewer of them than you may fear. Giraflow does not ask about new ids and times, about elements without example values, or twice about the same field.
-
-If the value is calculated, there are two ways to answer, and both help whoever builds it:
-
-- A [scenario](scenarios.md) that shows how it comes about
-- A `note` on the element that names the field: `"note": "The total is the price and the extra cost"`
+Does everything that somebody sees come from somewhere, and does somebody need what is entered? Giraflow follows the example values through the model and asks about the gaps, for example *How does Customer know "repair"?* These are questions, not mistakes. [A page of its own](information-completeness.md) explains them with an example, and says how to answer.
 
 ## Still Open
 

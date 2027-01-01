@@ -32,7 +32,7 @@ What is new or changed lights up, and the timeline goes there. A small list says
 
 ## What Your AI Gets to Know
 
-An AI does not see the browser. So Giraflow writes into a file next to the model what does not fit and what is still missing, after every change: a command that nobody sends, a wireframe that shows something the view does not have, a view without example values. The instructions tell the AI to read it after each step. More about this in [Checks and feedback](checks.md).
+An AI does not see the browser. So Giraflow writes into a file next to the model what does not fit and what is still missing, after every change: a command that nobody sends, a wireframe that shows something the view does not have, a view without example values. It also asks [where something comes from](information-completeness.md). The instructions tell the AI to read it after each step. More about this in [Checks and feedback](checks.md).
 
 ## The Instructions
 

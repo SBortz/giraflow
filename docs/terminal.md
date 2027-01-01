@@ -34,7 +34,7 @@ giraflow view shop.giraflow.json -v timeline -o out.txt # write to a file
 | `-v, --view <mode>` | `timeline` for an overview, `slice` for examples and connections, `table` for a list of everything |
 | `-e, --example` | Show the example values in the timeline |
 | `-o, --output <file>` | Write to a text file |
-| `--validate` | [Check it](checks.md) against the format, and give hints |
+| `--validate` | [Check it](checks.md) against the format, give hints, and ask about [information completeness](information-completeness.md) |
 | `-s, --schema <path>` | Check it against a schema of your own |
 
 This is the timeline:
