@@ -62,6 +62,14 @@ describe('the Information Completeness Check', () => {
     ]);
   });
 
+  it('takes a short text that is new as an identity, if others refer to it or the story is not told any further', () => {
+    const numbered = (m: Shop) => [2, 3, 5, 6].forEach(i => {
+      m.timeline[i] = JSON.parse(JSON.stringify(m.timeline[i]).replaceAll('repairId', 'repair'));
+    });
+    expect(ask(numbered)).toEqual([]);
+    expect(ask(m => (numbered(m), (m.timeline.length = 3)))).toEqual([]);
+  });
+
   it('asks how somebody knows what they send', () => {
     expect(ask(m => delete m.timeline[3].example.waiting[0].repairId)).toEqual([
       'FinishRepair @60: How does Mechanic know "repairId"? Nobody enters it, and no view that Mechanic reads shows it',

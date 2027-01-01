@@ -205,7 +205,9 @@ export function checkCompleteness(json: unknown, files: ReadonlyMap<string, stri
 function isNewIdentity({ name, value }: Field, { tick }: Element, elements: Element[]): boolean {
   if (typeof value !== 'string' || value.length > 40 || /\s/.test(value)) return false;
   const has = (e: Element) => e.fields.some(f => f.name === name && f.value === value);
-  return !elements.some(e => e.tick < tick && has(e)) && elements.some(e => e.tick > tick && e.type !== 'state' && has(e));
+  const after = elements.filter(e => e.tick > tick && e.type !== 'state');
+  // If the story is not told any further yet, nobody knows whether others refer to it
+  return !elements.some(e => e.tick < tick && has(e)) && (after.length === 0 || after.some(has));
 }
 
 /** "state Cart totalPrice": what the scenarios of an element show. They say how it comes about */
