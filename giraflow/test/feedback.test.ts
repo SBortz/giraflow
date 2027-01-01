@@ -118,6 +118,12 @@ describe('the feedback', () => {
     expect(open).not.toMatch(/## (Errors|Hints)/);
   });
 
+  it('asks the questions of the Information Completeness Check', () => {
+    const asked = text(shop).replace('"timeline": [', '"timeline": [{"type":"event","name":"Opened","tick":1,"system":"Door","example":{"door":"North"}},{"type":"state","name":"Doors","tick":2,"sourcedFrom":["Opened"],"example":{"guard":"Kim"}},');
+    expect(say(asked)).toMatch(/## Information Completeness Check[\s\S]*Doors @2: Where does "guard" come from/);
+    expect(say(asked.replace('"guard":"Kim"', '"door":"North"').replace('"total": 0', '"total": 0, "note": ""').replace(/\{\s*"name": "(Pen|Ink)"[^}]*\}/g, '{}'))).not.toContain('## Information Completeness Check');
+  });
+
   it('is written next to the model after every change, also of a wireframe, and is no change itself', async () => {
     const folder = folderWith({ 'shop.giraflow.json': text(shop) });
     const workspace = new Workspace(folder);

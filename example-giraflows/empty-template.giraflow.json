@@ -30,7 +30,7 @@
       "name": "SomethingHappened",
       "tick": 4,
       "producedBy": "DoSomething-3",
-      "example": { "result": "success" }
+      "example": { "data": "example" }
     }
   ],
   "specifications": []

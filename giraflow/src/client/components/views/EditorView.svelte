@@ -16,6 +16,7 @@
   let findings = $state.raw<Finding[]>([]);
   let errors = $derived(findings.filter(f => f.severity === 'error'));
   let hints = $derived(findings.filter(f => f.severity === 'hint'));
+  let questions = $derived(findings.filter(f => f.severity === 'question'));
 
   // Not with every key, because large models take a moment
   let isFirst = true;
@@ -114,9 +115,10 @@
       <p>{jsonError}</p>
     </div>
   {:else if findings.length > 0}
-    <div class="findings" class:errors={errors.length > 0} role="status">
+    <div class="findings" class:errors={errors.length > 0} class:questions={errors.length + hints.length === 0} role="status">
       {@render list(errors, 'Does not fit the format')}
       {@render list(hints, 'Hints')}
+      {@render list(questions, 'Information Completeness Check')}
     </div>
   {/if}
 </div>
@@ -241,6 +243,10 @@
 
   .findings.errors {
     background: color-mix(in srgb, var(--color-error) 14%, var(--bg-card));
+  }
+
+  .findings.questions {
+    background: color-mix(in srgb, var(--color-command) 12%, var(--bg-card));
   }
 
   .findings h3 {

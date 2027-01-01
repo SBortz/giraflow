@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { checkCompleteness } from '../../shared/check-completeness.js';
 import { checkModel, type Problem } from '../../shared/check-model.js';
 import { checkWireframes } from '../../shared/check-wireframes.js';
 import { createSchemaCheck } from '../../shared/check-schema.js';
@@ -93,10 +94,16 @@ export function validate(json: unknown, schemaPath: string, folder: string): boo
   } else {
     console.log(colors.green.bold('✓ Schema validation passed!'));
   }
-  const hints = [...checkModel(json), ...checkWireframes(json, readWireframes(folder, json))];
+  const wireframes = readWireframes(folder, json);
+  const hints = [...checkModel(json), ...checkWireframes(json, wireframes)];
   if (hints.length > 0) {
     console.log(colors.yellow(`${hints.length} hint(s):`));
     hints.forEach(hint => print(hint, colors.yellow('•')));
+  }
+  const questions = checkCompleteness(json, wireframes);
+  if (questions.length > 0) {
+    console.log(`Information Completeness Check, ${questions.length} question(s):`);
+    questions.forEach(question => print(question, '?'));
   }
   console.log();
   return errors.length === 0;

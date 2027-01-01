@@ -3,6 +3,7 @@
  * like an AI, gets to know what does not fit and what is still missing.
  */
 
+import { checkCompleteness } from './check-completeness.js';
 import { checkModel, type Problem } from './check-model.js';
 import { checkWireframes } from './check-wireframes.js';
 
@@ -73,12 +74,16 @@ export function feedbackFor(
   if (errors.length > 0) parts.push(`## Errors\n\nThis does not fit the format:\n\n${list(errors)}`);
   const hints = [...checkModel(json), ...checkWireframes(json, wireframes)];
   if (hints.length > 0) parts.push(`## Hints\n\nThis fits the format, but is probably not what is meant:\n\n${list(hints)}`);
+  const questions = checkCompleteness(json, wireframes);
+  if (questions.length > 0) {
+    parts.push(`## Information Completeness Check\n\nQuestions, not mistakes. Something is missing in the model, or it is calculated. Then a scenario that shows it is the answer, or a \`note\` that names the field:\n\n${list(questions)}`);
+  }
   const open = openPoints(json, timeline);
   if (timeline.length >= LONG && timeline.length === everything.length) {
     open.push(`${timeline.length} elements without a chapter. Some would help to find one's way: { "type": "chapter", "name": "...", "tick": 35 }`);
   }
   if (open.length > 0) parts.push(`## Still open\n\nNot wrong, only not there yet:\n\n${open.map(point => `- ${point}`).join('\n')}`);
-  if (errors.length + hints.length + open.length === 0) parts.push('Nothing to say. Everything fits together.');
+  if (errors.length + hints.length + questions.length + open.length === 0) parts.push('Nothing to say. Everything fits together.');
   return `${parts.join('\n\n')}\n`;
 }
 

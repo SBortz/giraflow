@@ -239,7 +239,7 @@ For each element, provide realistic example payloads:
 Use realistic but simple data (e.g., "ord-123", "user-456").
 ```
 
-**Views have to add up.** Work out every view from the events before it: after three `StampGiven`, the card has three stamps. Nothing may be in a view that no event explains. If something is missing, an event lacks a field. Giraflow cannot check this, so go through it again whenever an event is added or changed.
+**Views have to add up.** Work out every view from the events before it: after three `StampGiven`, the card has three stamps. Nothing may be in a view that no event explains. If something is missing, an event lacks a field. The Information Completeness Check in `feedback.md` asks about what it finds. It cannot calculate, so go through the values again whenever an event is added or changed.
 
 ### Output Format
 
@@ -313,6 +313,7 @@ While Giraflow shows the model, it writes `[model].giraflow/feedback.md` about a
 
 - **Errors**: the JSON is broken, or something does not fit the format. Fix them at once: until then, Giraflow still shows the state before.
 - **Hints**: names that do not exist, commands without an event or a sender, events without an origin, results before their command, views that come too late, wireframes that are missing or show a value that the view does not have. Fix them, or ask if it is not clear what was meant.
+- **Information Completeness Check**: questions about where something comes from or who needs it. Each one is worth a thought. Often an event, a view or an input lacks a field: then add it. Or it is a question for the user: ask it, because this is how forgotten steps are found. If the value is calculated, write a scenario that shows it, or name the field in the `note` of the element. Never invent a field only to make the question go away.
 - **Still open**: what is not there yet, like wireframes, example values and scenarios. No reason to hurry, but nothing of it should be forgotten at the end.
 
 If this file does not exist, Giraflow is not running, or may only read the folder. Then `npx giraflow view [model].giraflow.json -v table --validate` says the same, except for what is still open.

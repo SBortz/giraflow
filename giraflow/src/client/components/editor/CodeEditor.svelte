@@ -160,7 +160,7 @@
         : findings.map(({ path, message, severity }) => ({
             ...nodeAt(state, path),
             message,
-            severity: severity === 'hint' ? 'warning' : 'error',
+            severity: ({ error: 'error', hint: 'warning', question: 'info' } as const)[severity],
           }));
     view.dispatch(setDiagnostics(state, diagnostics));
   });
