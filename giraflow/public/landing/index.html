@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Giraflow: talk about your system, watch it take shape</title>
-<meta name="description" content="You describe your system, your AI writes the model, and Giraflow shows every change as a timeline that everybody understands. Event Modeling on your own computer.">
-<meta property="og:title" content="Giraflow: talk about your system, watch it take shape">
-<meta property="og:description" content="You describe your system, your AI writes the model, and Giraflow shows every change as a timeline that everybody understands. Event Modeling on your own computer.">
+<title>Giraflow: the whole spec of your software in one open file</title>
+<meta name="description" content="An open format for the spec of a system: every step with its data, its screens and its rules, as a JSON file in your Git repository. Giraflow shows it, and your AI works with it.">
+<meta property="og:title" content="Giraflow: the whole spec of your software in one open file">
+<meta property="og:description" content="An open format for the spec of a system: every step with its data, its screens and its rules, as a JSON file in your Git repository. Giraflow shows it, and your AI works with it.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://giraflow.dev/">
 <meta property="og:image" content="https://giraflow.dev/landing/images/preview.png">
@@ -19,40 +19,83 @@
 <main>
 
 <section class="hero talk-hero"><div class="wide">
-<h1>Talk about your system.<br>Watch it take shape.</h1>
-<p class="lead">You describe it, your AI writes the model, and Giraflow shows every change the moment it happens. Nothing to install, and nothing leaves your computer.</p>
-<div class="buttons"><a class="button" href="/app#start">Start in the browser</a><button type="button" class="button quiet watch"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>Watch the film <span>1:46</span></button><a class="button quiet" href="/app">Look at an example</a></div>
+<h1>The whole spec of your software. One open file in your repo.</h1>
+<p class="lead">Giraflow is an open format. It says what your system does, step by step, with the data, the screens and the rules. You check it in next to your code. Free, without an account, MIT license.</p>
+<div class="buttons"><a class="button" href="/app#start">Start in the browser</a><a class="button quiet" href="/docs/format">Read the format</a><a class="button quiet" href="/app">Look at an example</a></div>
+<div class="talk file">
+<div class="source"><p class="title">kitchen.giraflow.json</p><pre tabindex="0"><code>{ "type": "<span class="no">actor</span>", "name": "Guest", "tick": 10,
+  "sendsCommand": "<span class="cm">PlaceOrder</span>",
+  "wireframes": ["wireframes/guest-10.html"] },
+
+{ "type": "command", "name": "<span class="cm">PlaceOrder</span>",
+  "tick": 20,
+  "example": { "table": 2, "burgers": 1 } },
+
+{ "type": "event", "name": "<span class="ev">OrderPlaced</span>",
+  "tick": 30,
+  "producedBy": "PlaceOrder-20",
+  "example": { "order": "A", "table": 2,
+               "burgers": 1 } },
+
+{ "type": "state", "name": "<span class="st">GrillBoard</span>",
+  "tick": 40,
+  "sourcedFrom": ["<span class="ev">OrderPlaced</span>",
+                  "<span class="ev">PattiesGrilled</span>"],
+  "example": { "pattiesToGrill": 1 } }</code></pre></div>
+<div class="picture"><p class="title">The same file, opened with Giraflow</p><img src="/landing/images/space.webp" width="1660" height="1486" alt="The same steps as a timeline in space: the phone of the guest, the command PlaceOrder, the event OrderPlaced and the view GrillBoard, each with its data"></div>
+</div>
+</div></section>
+
+<section><div class="wide">
+<h2>Everything somebody needs to build it</h2>
+<p class="lead">Four kinds of steps in the order of time, and that is all there is to learn. The method behind it is <a href="https://eventmodeling.org">Event Modeling</a>.</p>
+<div class="two" style="margin-top:40px">
+<ul class="plain" style="margin-top:0">
+<li><b><span class="no">○</span> Actor</b><br>Who sees something and acts, with a sketch of the screen</li>
+<li><b><span class="cm">▶</span> Command</b><br>What they want to do, with its data: <code class="cm">PlaceOrder</code></li>
+<li><b><span class="ev">●</span> Event</b><br>What has happened, and stays: <code class="ev">OrderPlaced</code></li>
+<li><b><span class="st">◆</span> View</b><br>What somebody sees, and from which events: <code class="st">GrillBoard</code></li>
+</ul>
+<div><h3>And the rules, as scenarios</h3><p class="lead" style="margin-top:8px">Given these events, when this command, then this result. Also for the cases in which the answer is no. They become your tests.</p><div style="margin-top:20px"><div class="scenario">
+<p class="title">The last patty is gone, for another order</p>
+<div><span>Given</span><p><b class="ev">● PattiesGrilled</b> batch 1, one patty<br><b class="ev">● AssemblyStarted</b> burger B/1, batch 1, by Noa</p></div>
+<div><span>When</span><p><b class="cm">▶ StartAssembly</b> burger A/1, batch 1, by Kim</p></div>
+<div><span>Then</span><p class="er">✗ There is no patty left in batch 1</p></div>
+</div></div></div>
+</div></div></section>
+
+<section><div class="wide">
+<h2>It lives where your code lives</h2>
+<div class="two" style="margin-top:32px">
+<div><p class="lead" style="margin-top:0">A change to the design is a diff. Whoever reviews the code sees in the same pull request what is meant to happen, and Git knows how it came to be.</p><p class="lead">It is plain JSON with a <a href="/giraflow.schema.json">public schema</a>. Every editor, every script and every AI can read it, with or without Giraflow. The file is yours, and it stays on your computer.</p></div>
+<pre tabindex="0" class="diff"><code><span class="no">kitchen.giraflow.json</span>
+
+  { "type": "command", "name": "<span class="cm">StartAssembly</span>",
+<span class="out">-   "example": { "burger": "A/1" } }</span>
+<span class="in">+   "example": { "burger": "A/1", "batch": "batch 1" } }</span></code></pre>
+</div></div></section>
+
+<section><div class="wide">
+<h2>Talk about it with your AI, and watch</h2>
+<p class="lead">You describe your system, your AI writes the file, and Giraflow shows every change the moment it happens.</p>
+<div class="buttons"><button type="button" class="button quiet watch"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z"/></svg>Watch the film <span>1:46</span></button></div>
 <div class="talk">
 <ol class="chat" aria-label="An example of a conversation"><li class="you" data-at="0.3"><span>You</span>A guest orders burgers at the table.</li><li class="ai" data-at="1.7"><span>Your AI</span>The guest, the command and what has happened: there they are.</li><li class="you" data-at="6.2"><span>You</span>The grill has to know how many patties it needs.</li><li class="ai" data-at="7.7"><span>Your AI</span>It gets a view of its own, and a button for when they are done.</li><li class="you" data-at="12.6"><span>You</span>Then the counter hands the order over.</li><li class="ai" data-at="14.2"><span>Your AI</span>It sees what is ready, and for which table.</li><li class="you" data-at="19.2"><span>You</span>How does the guest know that the burger is ready?</li><li class="ai" data-at="20.7"><span>Your AI</span>Not at all, until now. I have put it on their phone.</li><li class="you" data-at="26.6"><span>You</span>Show me the whole story.</li></ol>
 <div class="picture"><video src="/landing/images/conversation.mp4" poster="/landing/images/conversation.jpg" width="1500" height="960" muted loop playsinline preload="metadata" aria-label="Giraflow while the model changes: new steps light up on a timeline in space, with the screens that the people see. At the end, it goes through the story step by step"></video><button type="button" class="pause" aria-label="Pause">❚❚</button></div>
 </div>
 <p class="small">The conversation is an example. The picture is Giraflow itself, recorded while the file changed.</p>
+<ol class="ways">
+<li><h3>Talk</h3><p>With the AI that you use anyway. It only has to be able to edit a file. Giraflow has instructions for it, so that it knows how to ask and what to write.</p></li>
+<li><h3>Watch</h3><p>What is new lights up, and the picture goes there. You see at once whether you were understood, and say what is wrong.</p></li>
+<li><h3>Build</h3><p>The AI builds from the same file: each step with its data, its screens and its rules. Piece by piece, with tests.</p></li>
+</ol>
 </div></section>
 
 <dialog class="film" aria-label="Film: Talk about your system"><video src="/landing/images/film.mp4" poster="/landing/images/film.jpg" width="1600" height="900" controls playsinline preload="none"><track kind="captions" srclang="en" label="English" src="/landing/images/film.vtt"></video><a href="https://youtu.be/Wvn32YlNhZ4">Watch on YouTube</a><button type="button" aria-label="Close the film">✕</button></dialog>
 
-<section class="promise"><div class="wide">
-<h2>Nothing leaves your computer.</h2>
-<ul>
-<li><b>No account, no upload.</b> Giraflow is a page that reads a file on your disk. We never get to see your model.</li>
-<li><b>It is not even allowed to.</b> Your browser refuses every connection of this page to anywhere else.</li>
-<li><b>Try it.</b> Open it, switch off the network, and go on working.</li>
-</ul>
-<p>Which AI you use is your choice, and what it sends to its maker is up to that AI. One that runs on your own computer works just as well, also where nothing at all may go out.</p>
-</div></section>
-
-<section><div class="wide">
-<h2>You talk, it writes, you decide</h2>
-<ol class="ways">
-<li><h3>Talk</h3><p>With the AI that you use anyway. It only has to be able to edit a file. Giraflow has instructions for it, so that it knows how to ask and what to write.</p></li>
-<li><h3>Watch</h3><p>What is new lights up, and the picture goes there. You see at once whether you were understood, and say what is wrong.</p></li>
-<li><h3>Build</h3><p>The same file says what has to be built: each step with its data, its screens and its rules. Piece by piece, with tests.</p></li>
-</ol>
-</div></section>
-
 <section><div class="wide two image">
 <div><h2>Everybody understands the story</h2><p class="lead">What does somebody see, which button do they press, and what comes of it? Giraflow goes through it step by step. The arrow starts at the very button.</p><p class="lead">So you can show it to people who have never read a line of code, and they can tell you what is missing.</p></div>
-<figure><div class="frame"><img src="/landing/images/story.webp" width="2220" height="1108" alt="One step of the story: on the phone of the guest, the button Order is marked. An arrow leads from it to the command PlaceOrder for table 2. Below, the whole timeline"></div></figure>
+<figure><div class="frame"><img src="/landing/images/story.webp" width="1720" height="858" alt="One step of the story: on the phone of the guest, the button Order is marked. An arrow leads from it to the command PlaceOrder for table 2. Below, the whole timeline"></div></figure>
 </div></section>
 
 <section><div class="wide two image">
@@ -65,40 +108,6 @@
     timeline. Did you mean "OrderPlaced"?
   • CancelOrder @34: No event comes from this command
   • CancelOrder @34: Nobody sends this command</code></pre>
-</div></section>
-
-<section><div class="wide">
-<h2>Four things on a timeline</h2>
-<p class="lead">That is all there is to learn. The method behind it is Event Modeling.</p>
-<div class="two image" style="margin-top:40px">
-<ul class="plain" style="margin-top:0">
-<li><b><span class="no">○</span> Actor</b><br>Who sees something and acts, a person or a system</li>
-<li><b><span class="cm">▶</span> Command</b><br>What they want to do: <code class="cm">PlaceOrder</code></li>
-<li><b><span class="ev">●</span> Event</b><br>What has happened, and stays: <code class="ev">OrderPlaced</code></li>
-<li><b><span class="st">◆</span> View</b><br>What somebody sees, made from events: <code class="st">GrillBoard</code></li>
-</ul>
-<figure><div class="frame"><img src="/landing/images/space.webp" width="2200" height="1102" alt="The timeline of a kitchen, with the names of the chapters in blue at the top, a framed lane for each role and each system, and the screens above"></div></figure>
-</div></div></section>
-
-<section><div class="wide">
-<h2>One file, and it is yours</h2>
-<div class="two" style="margin-top:32px">
-<div><p class="lead" style="margin-top:0">The model is plain JSON next to your code. You can read it, change it by hand, and take it with you.</p><p class="lead">A change to the design is a diff. Whoever reviews the code sees in the same pull request what is meant to happen.</p></div>
-<pre tabindex="0" class="diff"><code><span class="no">kitchen.giraflow.json</span>
-
-  { "type": "command", "name": "<span class="cm">StartAssembly</span>",
-<span class="out">-   "example": { "burger": "A/1" } }</span>
-<span class="in">+   "example": { "burger": "A/1", "batch": "batch 1" } }</span></code></pre>
-</div></div></section>
-
-<section><div class="wide two image">
-<div><h2>Say what should happen</h2><p class="lead">Each command and each view gets its scenarios: given these events, when this command, then this result. Also for the cases in which the answer is no.</p></div>
-<div class="scenario">
-<p class="title">The last patty is gone, for another order</p>
-<div><span>Given</span><p><b class="ev">● PattiesGrilled</b> batch 1, one patty<br><b class="ev">● AssemblyStarted</b> burger B/1, batch 1, by Noa</p></div>
-<div><span>When</span><p><b class="cm">▶ StartAssembly</b> burger A/1, batch 1, by Kim</p></div>
-<div><span>Then</span><p class="er">✗ There is no patty left in batch 1</p></div>
-</div>
 </div></section>
 
 <section id="start"><div class="wide">

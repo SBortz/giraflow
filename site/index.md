@@ -4,7 +4,7 @@ title: Documentation
 hero:
   name: Giraflow
   text: Documentation
-  tagline: Talk about your system, and watch it take shape. Everything here works on your own computer.
+  tagline: The whole spec of your software, in one open file in your repo.
   image: { src: /art-giraflow.webp, alt: '' }
   actions:
     - { theme: brand, text: Get started, link: /getting-started }

@@ -1,7 +1,7 @@
 {
   "name": "giraflow",
   "version": "0.0.0",
-  "description": "Giraflow – live preview server for .giraflow.json models with hot reload",
+  "description": "The whole spec of your software in one open file in your repo. Giraflow shows it, checks it, and your AI works with it",
   "main": "dist/server/server/index.js",
   "bin": {
     "giraflow": "dist/server/server/index.js"

@@ -5,9 +5,9 @@
 # Giraflow
 
 
-**Talk about your system. Watch it take shape.** You describe it, your AI writes the model, and Giraflow shows every change the moment it happens.
+**The whole spec of your software. One open file in your repo.** Giraflow is an open format. It says what your system does, step by step, with the data, the screens and the rules, and describes it with [Event Modeling](https://eventmodeling.org/). You check it in next to your code. Free, without an account, MIT license.
 
-The model is a human-readable JSON file that describes the system with [Event Modeling](https://eventmodeling.org/). It lives next to your code, and you can also write it by hand.
+Giraflow also shows the file, as a timeline that everybody understands. Talk about your system with your AI: it writes the file, and you see every change the moment it happens.
 
 **[giraflow.dev](https://giraflow.dev)** · **[Watch the film, 1:46](https://youtu.be/Wvn32YlNhZ4)** · **[Open it in the browser](https://giraflow.dev/app)** · **[Documentation](https://giraflow.dev/docs/)** · `npm install -g giraflow`
 
