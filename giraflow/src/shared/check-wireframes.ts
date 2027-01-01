@@ -24,6 +24,16 @@ const UNKNOWN = Symbol('of an empty list');
 
 export const isHtml = (name: string) => /\.html?$/i.test(name);
 
+/**
+ * What somebody can enter on a page: the paths of data-input.
+ * Null if the page is not connected with the model, or only in parts. Then nobody can tell
+ */
+export function inputsOf(html: string): string[] | null {
+  const fields = html.match(/<(?:input|textarea|select|wired-input|wired-textarea|wired-combo)\b[^>]*>/gi) ?? [];
+  if (!/\sdata-(?:input|command)\s*=/i.test(html) || fields.some(tag => !/\sdata-(?:input|show)\s*=/i.test(tag))) return null;
+  return [...html.replace(/<!--[\s\S]*?-->/g, '').matchAll(/\sdata-input\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)].map(([, a, b, c]) => a ?? b ?? c);
+}
+
 function elementsOf(json: unknown): Element[] {
   const { timeline } = (json ?? {}) as { timeline?: unknown };
   return Array.isArray(timeline)

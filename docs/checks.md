@@ -2,7 +2,7 @@
 
 A model may be incomplete at any time. So Giraflow makes a difference between what is broken, what probably is not meant that way, and what is not there yet.
 
-You see it in the [editor](views.md#editor), and in the terminal with `--validate`. For your AI, Giraflow writes it into a file.
+You see it in the [editor](views.md#editor), and in the terminal with `--validate`. The [Information Completeness Check](#information-completeness-check) comes along. For your AI, Giraflow writes it into a file.
 
 ## `feedback.md`
 
@@ -60,6 +60,22 @@ Hints never keep you from saving.
 - It does not say which device it is made for
 - It has scripts of its own, or loads something from another address
 
+## Information Completeness Check
+
+A model is complete when everything that somebody sees comes from somewhere, and everything that somebody enters is there for somebody. Giraflow follows this through the example values. You do not have to connect any fields. It asks:
+
+- **A view** shows something that no event says: *Where does "total" come from?*
+- **An event** says something that its command does not carry, and that was not known before
+- **An actor** sends something that they neither see nor enter: *How does Customer know "repair"?* For this, the actor needs a [wireframe](wireframes.md) that is connected with the model.
+- **Somebody enters something** and no view ever shows it: *Who needs "customer"?*
+
+These are questions, not mistakes, and there are fewer of them than you may fear. Giraflow does not ask about new ids and times, about elements without example values, or twice about the same field.
+
+If the value is calculated, there are two ways to answer, and both help whoever builds it:
+
+- A [scenario](scenarios.md) that shows how it comes about
+- A `note` on the element that names the field: `"note": "The total is the price and the extra cost"`
+
 ## Still Open
 
 Actors without a wireframe, elements without example values, commands and views without a [scenario](scenarios.md), and a long timeline without [chapters](format.md#chapter). There is no hurry with these. But before somebody writes code, the list should be short.
@@ -74,4 +90,4 @@ Whether the values are right, whether three stamps in the events are three stamp
 giraflow view shop.giraflow.json -v table --validate
 ```
 
-This gives the errors and hints without a browser.
+This gives the errors, the hints and the questions of the Information Completeness Check without a browser.

@@ -30,7 +30,7 @@ export const newModel = (name: string) => ({
       name: 'SomethingHappened',
       tick: 40,
       producedBy: 'DoSomething-30',
-      example: { result: 'success' },
+      example: { data: 'example' },
     },
   ],
   specifications: [],

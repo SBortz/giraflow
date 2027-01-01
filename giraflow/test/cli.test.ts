@@ -42,6 +42,15 @@ describe('giraflow', { timeout: 30_000 }, () => {
     });
     const hints = giraflow(cwd, 'view', '-v', 'table', '--validate', 'hints.giraflow.json');
     expect(hints).toMatchObject({ status: 0, stdout: expect.stringMatching(/No event comes from this command/) });
+    fs.writeFileSync(path.join(cwd, 'gap.giraflow.json'), text({
+      name: 'Gap',
+      timeline: [
+        { type: 'event', name: 'Opened', tick: 1, system: 'Door', example: { door: 'North' } },
+        { type: 'state', name: 'Doors', tick: 2, sourcedFrom: ['Opened'], example: { guard: 'Kim' } },
+      ],
+    }));
+    const gap = giraflow(cwd, 'view', '-v', 'table', '--validate', 'gap.giraflow.json');
+    expect(gap).toMatchObject({ status: 0, stdout: expect.stringMatching(/Information Completeness Check, 1 question[\s\S]*Where does "guard" come from/) });
     const wrong = giraflow(cwd, 'view', '-v', 'table', '--validate', 'wrong.giraflow.json');
     expect(wrong).toMatchObject({ status: 1, stdout: expect.stringMatching(/"type" has to be one of/) });
   });

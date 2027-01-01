@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **Information Completeness Check.** Does everything that somebody sees come from somewhere, and does somebody need what is entered? Giraflow follows the example values through the model and asks about the gaps, without any fields to connect. In `feedback.md` for your AI, in the editor, and with `--validate`. Questions, never errors. See [Checks and feedback](docs/checks.md#information-completeness-check).
 - **A model in any page.** `<iframe src="https://giraflow.dev/embed?model=https://…/shop.giraflow.json">` shows the timeline and the story of a file that is somewhere on the web, with its wireframes. See [In your own page](docs/embedding.md).
 
 ## [0.11.0] - 2027-01-01
