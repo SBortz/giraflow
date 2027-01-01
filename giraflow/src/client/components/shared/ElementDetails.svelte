@@ -1,9 +1,10 @@
 <!-- What an element has besides its name. Used by both timelines -->
 <script lang="ts">
-  import { modelStore } from '../../stores/model.svelte';
+  import { elementKey, modelStore } from '../../stores/model.svelte';
   import { isActor, isCommand, isEvent, isState } from '../../lib/types';
   import type { TimelineElement } from '../../lib/types';
   import type { Connection, TimelineItem } from '../../lib/models';
+  import { TITLES } from '../../lib/validation';
   import { momentOf } from '../../lib/wireframes';
   import JsonDisplay from './JsonDisplay.svelte';
   import WireframeViewer from './WireframeViewer.svelte';
@@ -37,6 +38,8 @@
     const last = new Map(earlier.map(item => [item.element.name, item]));
     return [...next, ...[...last.values()].map(item => ({ item, when: '(only earlier)' }))];
   });
+
+  let findings = $derived(modelStore.findings.filter(f => f.element && elementKey(f.element) === elementKey(element)));
 
   let moment = $derived(momentOf(id, items, connections));
 
@@ -72,6 +75,12 @@
   {/if}
 {/snippet}
 
+{#each findings as { message, severity }}
+  <div class="finding">
+    <b>{TITLES[severity]}</b>
+    {message}
+  </div>
+{/each}
 {#if isEvent(element)}
   {#if element.producedBy}
     <p>produced by {@render reference('command', element.producedBy, findProducer(element.producedBy))}</p>
@@ -120,6 +129,22 @@
     margin-bottom: 0.5rem;
     font-size: 0.85rem;
     color: var(--text-secondary);
+  }
+
+  .finding {
+    margin-bottom: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--color-look-again) 9%, var(--bg-card));
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  .finding b {
+    display: block;
+    font-weight: 600;
   }
 
   .reference {

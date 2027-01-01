@@ -14,6 +14,10 @@ Time runs to the right. Actors stand at the top with their screens above them, c
 
 ![The grill is selected, with its wireframe at the side](images/web-details.png)
 
+A red wavy line shows where you should look again: under a field, or under the name if it is about the whole card. **To check** at the top lists everything that does not fit the format, all [hints](checks.md) and the questions of the [Information Completeness Check](information-completeness.md). A click leads to the card, and its details say what it is about. In the story and in [other pages](embedding.md) there are no such lines.
+
+![The list of what is to check, and the wavy lines on the cards](images/web-to-check.png)
+
 If you use a screen reader, you get all elements as a list. A browser that cannot show 3D gets that list too.
 
 ## Chapters

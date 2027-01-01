@@ -4,6 +4,7 @@ import { examples } from '../lib/examples';
 import { forgetFolder, lastFolder, LocalFolder, rememberFolder } from '../lib/local-folder';
 import { isImage, readWireframesFrom } from '../lib/wireframes';
 import { FRESH_MS } from '../lib/fresh';
+import type { Finding } from '../lib/validation';
 import { type Change, diffModels } from '../../shared/diff-model.js';
 import { readModel } from '../../shared/read-model.js';
 import type { TimelineElement } from '../lib/types';
@@ -40,7 +41,7 @@ const PUBLIC_SESSION_KEY = 'giraflow-public-session';
 const OWN_MODELS_KEY = 'giraflow-session-giraflows';
 
 /** Stays the same when the model is read again */
-export const elementKey = ({ type, name, tick }: TimelineElement) => `${type} ${name} ${tick}`;
+export const elementKey = ({ type, name, tick }: { type: string; name: string; tick: number }) => `${type} ${name} ${tick}`;
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -126,6 +127,9 @@ class ModelStore {
   private freshTimer: ReturnType<typeof setTimeout> | undefined;
   private ownWireframes = new Set<string>();
 
+  /** What somebody has to look at again (see validation.ts). Empty inside of another page, where nobody can change it */
+  findings = $state.raw<Finding[]>([]);
+
   /** Something is wrong with the file or the connection, whatever the text says */
   notice = $state<string | null>(null);
 
@@ -186,6 +190,7 @@ class ModelStore {
     this.wanted = null;
     this.model = null;
     this.slices = null;
+    this.findings = [];
     this.error = null;
     this.saveError = null;
     this.outside = null;
@@ -292,7 +297,7 @@ class ModelStore {
   }
 
   /** From the list of changes */
-  goToElement(element: TimelineElement) {
+  goToElement(element: Pick<TimelineElement, 'type' | 'name' | 'tick'>) {
     this.setView('timeline');
     this.wanted = { keys: [elementKey(element)], isChosen: true };
   }

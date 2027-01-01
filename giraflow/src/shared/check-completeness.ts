@@ -9,6 +9,12 @@
 import type { Problem } from './check-model.js';
 import { inputsOf, isHtml } from './check-wireframes.js';
 
+/** One element, and the fields that the question is about */
+export interface Question extends Problem {
+  element: { type: string; name: string; tick: number };
+  fields: string[];
+}
+
 interface Element {
   index: number;
   type: string;
@@ -79,7 +85,7 @@ function keysOf(value: unknown): string[] {
 }
 
 /** @param files The text of the wireframes, as for checkWireframes(). Without them, nobody knows what actors enter */
-export function checkCompleteness(json: unknown, files: ReadonlyMap<string, string | null> = new Map()): Problem[] {
+export function checkCompleteness(json: unknown, files: ReadonlyMap<string, string | null> = new Map()): Question[] {
   if (!isObject(json) || !Array.isArray(json.timeline)) return [];
   const elements = json.timeline
     .flatMap((data, index): Element[] =>
@@ -176,7 +182,6 @@ export function checkCompleteness(json: unknown, files: ReadonlyMap<string, stri
     }
   }
 
-  const label = ({ name, tick }: Element) => `${name} @${tick}`;
   const hints = [...problems.values()].map(({ element, about, fields, kind }) => {
     const [what, them] = [listed(fields), fields.length > 1 ? 'them' : 'it'];
     const message =
@@ -187,19 +192,22 @@ export function checkCompleteness(json: unknown, files: ReadonlyMap<string, stri
         : kind === 'event'
           ? `Where ${fields.length > 1 ? 'do' : 'does'} ${what} come from? ${about} does not carry ${them}, and nothing before says ${them}`
           : `How does ${about} know ${what}? Nobody enters ${them}, and no view that ${about} reads shows ${them}`;
-    return { path: ['timeline', element.index, 'example'], label: label(element), message, tick: element.tick };
+    return questionAbout(element, fields, message);
   });
   for (const { element, fields } of entries.values()) {
     const names = [...fields];
-    hints.push({
-      path: ['timeline', element.index, 'example'],
-      label: label(element),
-      message: `Who needs ${listed(names)}? No view shows ${names.length > 1 ? 'them' : 'it'}`,
-      tick: element.tick,
-    });
+    hints.push(questionAbout(element, names, `Who needs ${listed(names)}? No view shows ${names.length > 1 ? 'them' : 'it'}`));
   }
-  return hints.sort((a, b) => a.tick - b.tick).map(({ tick: _, ...problem }) => problem);
+  return hints.sort((a, b) => a.element.tick - b.element.tick);
 }
+
+const questionAbout = ({ index, type, name, tick }: Element, fields: string[], message: string): Question => ({
+  path: ['timeline', index, 'example'],
+  label: `${name} @${tick}`,
+  message,
+  element: { type, name, tick },
+  fields,
+});
 
 /** A short text that is here for the first time, and that others refer to later: { "order": "A" } */
 function isNewIdentity({ name, value }: Field, { tick }: Element, elements: Element[]): boolean {

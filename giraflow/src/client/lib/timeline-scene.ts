@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { type CardLine, getCardLines, type Kind, lettersFor, wrapName } from './card-text';
+import { type CardLine, getCardLines, type Kind, lettersFor, NAME, wrapName } from './card-text';
 import {
   buildColumns,
   type Connection,
@@ -73,6 +73,8 @@ interface Card {
   /** Where it belongs. It may still be on the way there */
   place: THREE.Vector3;
   materials: THREE.MeshBasicMaterial[];
+  /** Draws what is written on it again */
+  paint: () => THREE.Texture;
 }
 /** What is written on a card */
 interface Content {
@@ -115,6 +117,7 @@ export class TimelineScene {
   private devices = new THREE.Group();
   private screens: { screen: Screen; id: string; body: THREE.Group; page: CSS3DObject; materials: THREE.MeshBasicMaterial[]; box: THREE.Box3; entrance: THREE.Vector3 }[] = [];
   private cards = new Map<string, Card>();
+  private underlined: ReadonlyMap<string, ReadonlySet<string>> = new Map();
   private lines: Line[] = [];
   private lineGroup = new THREE.Group();
   private connections: Connection[] = [];
@@ -130,7 +133,7 @@ export class TimelineScene {
   private highlighted: { id: string | null; path: Path } = { id: null, path: { before: new Set(), after: new Set() } };
   /** Of all fingers that are on the screen */
   private readonly fingers = new Set<number>();
-  private colors: Record<Type | 'text' | 'muted' | 'background', string>;
+  private colors: Record<Type | 'text' | 'muted' | 'background' | 'again', string>;
   private lineColors: Record<Type, string>;
   /** The same as in the details beside the timeline */
   private kindColors: Record<Kind, string>;
@@ -223,6 +226,7 @@ export class TimelineScene {
       text: color('--text-primary'),
       muted: color('--text-secondary'),
       background: color('--bg-primary'),
+      again: color('--color-look-again'),
     };
     this.lineColors = {
       event: color('--text-event'),
@@ -859,9 +863,40 @@ export class TimelineScene {
     return null;
   }
 
+  /** @param underlined Fields that somebody has to look at again, by item. NAME for the whole card */
+  underline(underlined: ReadonlyMap<string, ReadonlySet<string>>): void {
+    const before = this.underlined;
+    this.underlined = underlined;
+    const fieldsOf = (all: typeof underlined, id: string) => [...(all.get(id) ?? [])].sort().join('\n');
+    for (const [id, { materials, paint }] of this.cards) {
+      if (fieldsOf(before, id) === fieldsOf(underlined, id) && before.has(id) === underlined.has(id)) continue;
+      // Only this card, because the devices and the lines stay as they are
+      materials[0].map?.dispose();
+      materials[0].map = paint();
+    }
+    this.requestRender();
+  }
+
   private addCard(item: TimelineItem, content: Content, row: number, position: THREE.Vector3, resolution: number): void {
-    const { element } = item;
-    const texture = this.draw(this.cardWidth, content.height, resolution, (context, width, height) => {
+    const paint = () => this.paint(item, content, resolution);
+    const front = new THREE.MeshBasicMaterial({ map: paint(), transparent: true });
+    const side = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(this.colors[item.element.type]).multiplyScalar(0.62),
+      transparent: true,
+    });
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(this.cardWidth, content.height, CARD.depth), [
+      // Behind it the same, so that it can be read from there too
+      side, side, side, side, front, front,
+    ]);
+    mesh.position.copy(position);
+    mesh.userData.id = item.id;
+    this.world.add(mesh);
+    this.cards.set(item.id, { item, mesh, height: content.height, row, place: position, materials: [front, side], paint });
+  }
+
+  private paint({ id, element }: TimelineItem, content: Content, resolution: number): THREE.Texture {
+    const underlined = this.underlined.get(id);
+    return this.draw(this.cardWidth, content.height, resolution, (context, width, height) => {
       const { pad } = TEXT;
       const color = this.colors[element.type];
       const head = headOf(content.name);
@@ -882,7 +917,13 @@ export class TimelineScene {
       const symbol = `${SYMBOLS[element.type]} `;
       context.fillText(symbol, pad, 32);
       const indent = context.measureText(symbol).width;
-      content.name.forEach((part, i) => context.fillText(part, pad + indent, 32 + i * TEXT.nameLine));
+      content.name.forEach((part, i) => {
+        const y = 32 + i * TEXT.nameLine;
+        context.fillText(part, pad + indent, y);
+        if (!underlined?.has(NAME)) return;
+        // On the colour of the card, the red of the others could hardly be seen
+        this.wave(context, pad + indent, pad + indent + context.measureText(part).width, y + 7, element.type === 'actor' ? '#ff9aae' : '#a1002c');
+      });
       context.globalAlpha = 0.7;
       context.textAlign = 'right';
       context.font = `400 15px ${FONT}`;
@@ -896,21 +937,22 @@ export class TimelineScene {
           context.fillStyle = this.kindColors[kind];
           context.fillText(text, pad + at * TEXT.letter, head + 28 + i * TEXT.line);
         }
+        const [first] = line.filter(span => span.kind === 'key');
+        if (!first || !underlined?.has(first.text)) return;
+        const last = line.at(-1)!;
+        this.wave(context, pad + first.at * TEXT.letter, pad + (last.at + last.text.length) * TEXT.letter, head + 35 + i * TEXT.line);
       });
     });
-    const front = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
-    const side = new THREE.MeshBasicMaterial({
-      color: new THREE.Color(this.colors[element.type]).multiplyScalar(0.62),
-      transparent: true,
-    });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(this.cardWidth, content.height, CARD.depth), [
-      // Behind it the same, so that it can be read from there too
-      side, side, side, side, front, front,
-    ]);
-    mesh.position.copy(position);
-    mesh.userData.id = item.id;
-    this.world.add(mesh);
-    this.cards.set(item.id, { item, mesh, height: content.height, row, place: position, materials: [front, side] });
+  }
+
+  /** As under a word that is spelled wrong */
+  private wave(context: CanvasRenderingContext2D, from: number, to: number, y: number, color = this.colors.again): void {
+    context.beginPath();
+    context.moveTo(from, y);
+    for (let x = from; x <= to; x++) context.lineTo(x, y + 2.4 * Math.sin(((x - from) / 10) * 2 * Math.PI));
+    context.lineWidth = 2.6;
+    context.strokeStyle = color;
+    context.stroke();
   }
 
   /** The floors under a lane, one for each chapter, with its name */
