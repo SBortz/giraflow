@@ -17,7 +17,6 @@ export type Bend = [Point, Point, Point, Point];
 export interface Room {
   /** Of a card */
   width: number;
-  height: number;
   /** Between two columns */
   gap: number;
   /** How far apart two lines are that run next to each other, if there are not too many */
@@ -29,6 +28,8 @@ export interface Room {
 export interface Way {
   from: Point;
   to: Point;
+  /** Of the two cards */
+  heights: { from: number; to: number };
   /** Above the card it comes from, for example a button on the screen of an actor */
   start?: Point;
   /** Above the card it leads to: the left edge of a screen */
@@ -56,12 +57,12 @@ export function findRoutes(ways: Way[], corridor: (way: Way) => number, room: Ro
   // Many lines have to stand closer
   const spacing = Math.min(room.spacing, room.free / Math.max(1, Math.ceil(Math.max(0, ...tracks) / 2)));
   return ways.map((way, i) => {
-    const { from, to } = way;
+    const { from, to, heights } = way;
     const side = Math.sign(to.y - from.y) || 1;
     if (to.x - from.x < room.width) {
       // In the same column: up or down
-      const a = { ...from, y: from.y + (side * room.height) / 2 };
-      const b = { ...to, y: to.y - side * (room.height / 2 + tip) };
+      const a = { ...from, y: from.y + (side * heights.from) / 2 };
+      const b = { ...to, y: to.y - side * (heights.to / 2 + tip) };
       const middle = (a.y + b.y) / 2;
       return [[a, { ...a, y: middle }, { ...b, y: middle }, b]];
     }

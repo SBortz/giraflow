@@ -78,7 +78,7 @@
   $effect(() => {
     if (!scene) return;
     const arriving = untrack(() => viewModel.items.filter(i => fresh.get(i.id) === 'new').map(i => i.id));
-    scene.show(viewModel, shownConnections, isFocused, arriving);
+    scene.show(viewModel, shownConnections, arriving);
     const { focusId, isWholeWay, timelineFilter: filter } = modelStore;
     untrack(() => {
       if (storyStep) {

@@ -3,7 +3,7 @@
 <script lang="ts">
   import type { Connection, TimelineItem } from '../../lib/models';
   import type { StoryStep } from '../../lib/story';
-  import { getDetailLines } from '../../lib/card-text';
+  import { cutLines, getCardLines, wrapName } from '../../lib/card-text';
   import { type Device, DEVICES, deviceOf, isImage, latest, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
   import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
 
@@ -29,7 +29,7 @@
   let { step, items, connections, placeOf, version, above = 0 }: Props = $props();
 
   const MAX_SOURCES = 3;
-  const LINES = 9;
+  const LINES = 16;
   /** The timeline is below */
   const SHARE = 0.6;
   const symbols = { event: '●', state: '◆', command: '▶', actor: '○' };
@@ -79,11 +79,16 @@
 
   // --- Who stands where ---
 
-  const CARD = { width: 320, line: 21, head: 58 };
+  const CARD = { width: 410, line: 21, head: 40, nameLine: 23 };
+  /** How many letters fit next to each other, in the name and below it */
+  const LETTERS = { name: 34, line: 46 };
+  const nameOf = (item: TimelineItem) => wrapName(item.element.name, part => part.length <= LETTERS.name);
+  const linesOf = (item: TimelineItem) => cutLines(getCardLines(item.element, LETTERS.line), LINES);
 
   function sizeOf(item: TimelineItem, screen: Screen | null) {
     if (screen) return DEVICES[screen.device];
-    return { width: CARD.width, height: CARD.head + Math.max(1, getDetailLines(item.element, LINES).length) * CARD.line + 14 };
+    const head = CARD.head + (nameOf(item).length - 1) * CARD.nameLine;
+    return { width: CARD.width, height: head + Math.max(1, linesOf(item).length) * CARD.line + 22 };
   }
 
   let actors = $derived.by((): Actor[] => {
@@ -219,8 +224,11 @@
         </div>
         <p class="owner" style="font-size: {15 / scale}px">○ {item.element.name}</p>
       {:else}
-        <h3>{symbols[item.element.type]} {item.element.name}</h3>
-        <pre>{getDetailLines(item.element, LINES).join('\n')}</pre>
+        <h3>
+          <span>{symbols[item.element.type]}&nbsp;</span>
+          <span>{#each nameOf(item) as part, i}{#if i > 0}<br />{/if}{part}{/each}</span>
+        </h3>
+        <pre>{#each linesOf(item) as line}<div>{#each line as { at, text, kind }}<span class={kind} style="left: {at}ch">{text}</span>{/each}</div>{/each}</pre>
       {/if}
     </div>
   {/each}
@@ -251,8 +259,10 @@
     position: absolute;
     top: 0;
     left: 0;
-    padding: 0.8rem 1rem;
+    overflow: hidden;
+    border: 2px solid var(--color);
     border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--color) 16%, white);
     box-shadow: 0 1rem 3rem rgba(26, 29, 38, 0.25);
     color: var(--text-primary);
     font-family: var(--font-mono);
@@ -264,38 +274,56 @@
     opacity: 0.8;
   }
 
-  .thing.event { background: var(--color-event); }
-  .thing.state { background: var(--color-state); }
-  .thing.command { background: var(--color-command); }
-  .thing.actor:not(.device) {
-    background: var(--color-actor);
-    color: white;
-  }
+  .thing.event { --color: var(--color-event); }
+  .thing.state { --color: var(--color-state); }
+  .thing.command { --color: var(--color-command); }
+  .thing.actor { --color: var(--color-actor); }
+  .thing.actor h3 { color: white; }
 
   .thing.device {
-    padding: 0;
+    overflow: visible;
+    border: none;
     background: none;
     box-shadow: none;
   }
 
   h3 {
-    overflow: hidden;
-    margin-bottom: 0.5rem;
-    padding-bottom: 0.45rem;
-    border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    display: flex;
+    padding: 0.45rem 0.9rem;
+    background: var(--color);
     font-size: 1.05rem;
     font-weight: 600;
-    text-overflow: ellipsis;
+    line-height: 23px;
     white-space: nowrap;
   }
 
-  pre {
+  h3 span:last-child {
     overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  pre {
+    padding: 0.5rem 0.9rem;
     font: inherit;
     font-size: 0.85rem;
     line-height: 21px;
-    text-overflow: ellipsis;
   }
+
+  pre div {
+    position: relative;
+    height: 21px;
+  }
+
+  pre span { position: absolute; }
+
+  /* The same as on the cards and in the details */
+  .key { font-weight: 600; }
+  .string { color: var(--text-warning); }
+  .boolean,
+  span.state { color: var(--text-state); }
+  .muted { color: var(--text-secondary); }
+  .number,
+  span.command { color: var(--text-command); }
 
   .body {
     width: 100%;

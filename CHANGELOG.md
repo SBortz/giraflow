@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **Cards show everything.** All fields with everything inside of them, and the whole name. A card is as high as it has to be, and its lane grows with it. What carries much can be seen from far away.
+- **Names and values stand apart**, in two columns. The color and the quotes say whether a value is a text, a number, or true and false. The same in the details beside the timeline and in the story.
+
 ## [0.10.0] - 2026-12-28
 
 ### Changed

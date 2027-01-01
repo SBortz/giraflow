@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getDetailLines } from '../src/client/lib/card-text.js';
+import { type CardLine, cutLines, getCardLines, lettersFor, wrapName } from '../src/client/lib/card-text.js';
 import { buildConnections, buildPath, filterItems, findParts, focusOn, partKey } from '../src/client/lib/models/connections.js';
 import { buildTimelineViewModel } from '../src/client/lib/models/timeline-model.js';
 import { readModel } from '../src/shared/read-model.js';
@@ -80,11 +80,60 @@ describe('one place alone', () => {
   });
 });
 
-it('cards with room show everything that is in the example', () => {
-  const example = { ready: 1, next: [{ order: 'A', table: 2 }, 'B'], none: [], by: { name: 'Kim' } };
-  const state = { type: 'state' as const, name: 'S', tick: 1, sourcedFrom: [], example };
-  expect(getDetailLines(state, 20)).toEqual([
-    'ready: 1', 'next:', '  - order: A', '    table: 2', '  - B', 'none: none', 'by:', '  name: Kim',
+const written = (lines: CardLine[]) =>
+  lines.map(line => line.reduce((text, span) => text.padEnd(span.at) + span.text, ''));
+const view = (example: Record<string, unknown>) => ({ type: 'state' as const, name: 'S', tick: 1, sourcedFrom: [], example });
+
+it('cards show everything that is in the example, and what type it has', () => {
+  const state = view({ ready: 1, next: [{ order: 'A', isToGo: true }, 'B'], none: [], by: { name: 'Kim' } });
+  const lines = getCardLines(state, 30);
+  expect(written(lines)).toEqual([
+    'ready  1',
+    'next   2 entries',
+    '  – order   "A"',
+    '    isToGo  true',
+    '  – "B"',
+    'none   empty',
+    'by',
+    '  name  "Kim"',
   ]);
-  expect(getDetailLines(state, 3)).toEqual(['ready: 1', 'next:', '+6 more']);
+  expect(lines[0].map(span => span.kind)).toEqual(['key', 'number']);
+  expect(lines[2].map(span => span.kind)).toEqual(['muted', 'key', 'string']);
+  expect(lines[3].map(span => span.kind)).toEqual(['key', 'boolean']);
+  expect(written(cutLines(lines, 3))).toEqual(['ready  1', 'next   2 entries', '+6 more']);
+  expect(cutLines(lines, 8)).toEqual(lines);
+});
+
+it('long values and names go on in the next line, and nothing gets lost', () => {
+  const state = view({ note: 'The hose of the dishwasher burst', aVeryLongNameOfAField: 7, anotherVeryLongNameOfAField: 'text', key: 'x'.repeat(40) });
+  const lines = getCardLines(state, 30);
+  expect(written(lines).slice(0, 5)).toEqual([
+    'note  "The hose of the', '      dishwasher burst"', 'aVeryLongNameOfAField  7', 'anotherVeryLongNameOfAField', '  "text"',
+  ]);
+  expect(written(lines).slice(5).join('').match(/x/g)).toHaveLength(40);
+  for (const line of written(lines)) expect(line.length).toBeLessThanOrEqual(30);
+});
+
+it('cards are as wide as most of them need', () => {
+  const short = view({ id: 'A' });
+  const long = view({ policyHolderId: 'person-551-2071-1204' });
+  expect(lettersFor([])).toBe(30);
+  expect(lettersFor([long, ...Array<typeof short>(30).fill(short)])).toBe(30);
+  expect(lettersFor([long, long])).toBe(38);
+});
+
+it('a long name breaks between its words', () => {
+  const wrap = (name: string) => wrapName(name, part => part.length <= 18);
+  expect(wrap('ItemAdded')).toEqual(['ItemAdded']);
+  expect(wrap('CartPublicationFailed')).toEqual(['CartPublication', 'Failed']);
+  expect(wrap('SendPDFToAccountingDepartment')).toEqual(['SendPDFTo', 'Accounting', 'Department']);
+  expect(wrap('The automation takes over')).toEqual(['The automation', 'takes over']);
+  expect(wrap('Donaudampfschifffahrtsgesellschaft')).toEqual(['Donaudampfschifffahrtsgesellschaft']);
+});
+
+it('an actor says what it reads and sends', () => {
+  const actor = { type: 'actor' as const, name: 'A', tick: 1, readsView: ['ActivePoliciesOfPolicyHolder', 'Menu'], sendsCommand: 'AddItem' };
+  expect(written(getCardLines(actor, 30))).toEqual([
+    'reads  ActivePoliciesOfPolicy', '       Holder', '       Menu', 'sends  AddItem',
+  ]);
 });
