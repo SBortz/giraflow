@@ -75,9 +75,10 @@ body {
 }
 
 /* Utility for syntax highlighted JSON */
-.json-key { color: var(--text-command); }
+/* The same as on the cards of the timeline */
+.json-key { color: var(--text-primary); font-weight: 600; }
 .json-string { color: var(--text-warning); }
-.json-number { color: var(--text-event); }
+.json-number { color: var(--text-command); }
 .json-boolean { color: var(--text-state); }
 .json-null { color: var(--text-secondary); }
 

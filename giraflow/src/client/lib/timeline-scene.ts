@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { CSS3DObject, CSS3DRenderer } from 'three/addons/renderers/CSS3DRenderer.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { getCardLines, getDetailLines } from './card-text';
+import { type CardLine, getCardLines, type Kind, lettersFor, wrapName } from './card-text';
 import {
   buildColumns,
   type Connection,
@@ -20,17 +20,18 @@ import {
 import { type Bend, findRoutes, type Point, type Way } from './routes';
 import type { TimelineElement } from './types';
 import { type Area, frameBox } from './framing';
+import { corridorOf, type Lane, stackLanes } from './lanes';
 import { FRESH_MS } from './fresh';
 import { type Device, DEVICES } from './wireframes';
 
 type Type = TimelineElement['type'];
 
-type CardSize = { width: number; height: number; depth: number; lines: number };
-const CARD: CardSize = { width: 3.1, height: 1.5, depth: 0.1, lines: 3 };
-/** If only a few are shown, there is room for everything that is in them */
-const LARGE_CARD: CardSize = { ...CARD, height: 2.75, lines: 8 };
+/** At least as high as this. A card is as high as what is written on it, and its lane as high as the highest card */
+const CARD = { height: 1.3, depth: 0.1 };
+/** On a card, in hundredths of the units of the scene. All letters of the font are 0.6 times as wide as high */
+const TEXT = { pad: 16, name: 24, nameLine: 29, head: 16, size: 19, line: 26, letter: 19 * 0.6 };
 /** Wide enough between the cards for lines to swing up and down */
-const PLACE = 4.7;
+const BETWEEN_CARDS = 1.6;
 /** The length of the arrows */
 const TIP = 0.26;
 /** How long the dot takes to the next step of the story */
@@ -60,15 +61,24 @@ const TURN = { side: 0.7, above: 0.95, below: 1.6 };
 const ABOVE = 0.8;
 const SYMBOLS: Record<Type, string> = { event: '●', state: '◆', command: '▶', actor: '○' };
 const FONT = "'JetBrains Mono', monospace";
-/** Text gets blurry with less, but large models need too much memory with more */
-const pixelsPerUnit = (cards: number) => (cards > 400 ? 60 : cards > 150 ? 100 : 160);
+/** Text gets blurry with less than 160, but large models need too much memory for all their cards then */
+const pixelsPerUnit = (area: number) => Math.max(60, Math.min(160, Math.sqrt(24_000_000 / Math.max(1, area))));
 
 interface Card {
   item: TimelineItem;
   mesh: THREE.Mesh;
+  height: number;
+  /** Counted from the highest lane */
+  row: number;
   /** Where it belongs. It may still be on the way there */
   place: THREE.Vector3;
   materials: THREE.MeshBasicMaterial[];
+}
+/** What is written on a card */
+interface Content {
+  name: string[];
+  lines: CardLine[];
+  height: number;
 }
 interface Line {
   connection: Connection;
@@ -112,16 +122,18 @@ export class TimelineScene {
   private length = 0;
   /** Where the floors are, from the left edge to the right one. One for each chapter */
   private rooms: { from: number; to: number }[] = [];
-  /** Of the lowest lane. The highest is at 0 */
-  private bottom = 0;
+  /** From the highest to the lowest */
+  private lanes: Lane[] = [];
+  private cardWidth = 4;
   /** With the devices */
-  private card = CARD;
   private top = CARD.height / 2;
   private highlighted: { id: string | null; path: Path } = { id: null, path: { before: new Set(), after: new Set() } };
   /** Of all fingers that are on the screen */
   private readonly fingers = new Set<number>();
   private colors: Record<Type | 'text' | 'muted' | 'background', string>;
   private lineColors: Record<Type, string>;
+  /** The same as in the details beside the timeline */
+  private kindColors: Record<Kind, string>;
   private flight: {
     from: THREE.Vector3[];
     to: THREE.Vector3[];
@@ -150,8 +162,20 @@ export class TimelineScene {
   private redraw: ReturnType<typeof setTimeout> | undefined;
   private readonly isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  private get laneHeight(): number {
-    return this.card.height + BETWEEN_LANES;
+  /** From one card to the next */
+  private get place(): number {
+    return this.cardWidth + BETWEEN_CARDS;
+  }
+
+  /** The floor of the lowest lane */
+  private get bottom(): number {
+    return this.lanes.at(-1)?.floor ?? -CARD.height / 2;
+  }
+
+  /** Of the cards in the highest lane */
+  private get cardTop(): number {
+    const [highest] = this.lanes;
+    return highest ? highest.floor + highest.cards : CARD.height / 2;
   }
 
   /** @param onSelect With null if the click was next to all cards */
@@ -180,6 +204,15 @@ export class TimelineScene {
       state: color('--text-state'),
       command: color('--text-command'),
       actor: color('--text-secondary'),
+    };
+    this.kindColors = {
+      key: color('--text-primary'),
+      string: color('--text-warning'),
+      number: color('--text-command'),
+      boolean: color('--text-state'),
+      muted: color('--text-secondary'),
+      state: color('--text-state'),
+      command: color('--text-command'),
     };
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -248,39 +281,48 @@ export class TimelineScene {
   show(
     { items, chapters, laneConfig }: TimelineViewModel,
     connections: Connection[],
-    isLarge: boolean,
     arriving: string[]
   ): void {
     const before = new Map([...this.cards].map(([id, { mesh }]) => [id, mesh.position.clone()]));
     // What is marked as new may be there since the change before
     this.arriving = this.isCalm ? [] : arriving.filter(id => !before.has(id));
     this.clear();
-    this.card = isLarge ? LARGE_CARD : CARD;
     const { eventSystems, actorRoles } = laneConfig;
+    // All are equally wide, so that time has one measure
+    const letters = lettersFor(items.map(item => item.element));
+    this.cardWidth = (letters * TEXT.letter + 2 * TEXT.pad) / 100;
+    const contents = new Map(items.map(item => [item.id, contentOf(item.element, letters)]));
+    const heights = Array<number>(actorRoles.length + 1 + eventSystems.length).fill(CARD.height);
+    for (const item of items) {
+      const row = laneRow(item, laneConfig);
+      heights[row] = Math.max(heights[row], contents.get(item.id)!.height);
+    }
+    this.lanes = stackLanes(heights, BETWEEN_LANES);
+    const resolution = pixelsPerUnit([...contents.values()].reduce((sum, { height }) => sum + height * this.cardWidth, 0));
     const positions = new Map<string, THREE.Vector3>();
     const columns = buildColumns(items);
     const firstOfChapter = new Set(chapters.map(part => part.items[0].id));
-    const edge = CARD.width * 0.75;
+    const edge = this.cardWidth * 0.75;
     let gaps = -1;
     this.rooms = [];
     for (const { start, width, items: column } of columns) {
       const isNew = this.rooms.length === 0 || column.some(item => firstOfChapter.has(item.id));
       if (isNew) gaps++;
-      const left = start * PLACE + gaps * BETWEEN_CHAPTERS;
-      const right = left + (width - 1) * PLACE + edge;
+      const left = start * this.place + gaps * BETWEEN_CHAPTERS;
+      const right = left + (width - 1) * this.place + edge;
       if (isNew) this.rooms.push({ from: left - edge, to: right });
       else this.rooms.at(-1)!.to = right;
       for (const item of column) {
-        const y = -laneRow(item, laneConfig) * this.laneHeight;
-        const position = new THREE.Vector3(left + item.place * PLACE, y, 0);
+        const row = laneRow(item, laneConfig);
+        const content = contents.get(item.id)!;
+        const position = new THREE.Vector3(left + item.place * this.place, this.lanes[row].floor + content.height / 2, 0);
         positions.set(item.id, position);
-        this.addCard(item, position, pixelsPerUnit(items.length));
+        this.addCard(item, content, row, position, resolution);
       }
     }
     if (this.rooms.length === 0) this.rooms.push({ from: -edge, to: edge });
     this.length = this.rooms.at(-1)!.to - edge;
 
-    this.bottom = -(actorRoles.length + eventSystems.length) * this.laneHeight;
     actorRoles.forEach((role, i) => this.addLane(role || 'Actors', 'actor', i));
     this.addLane('Commands and views', 'command', actorRoles.length);
     eventSystems.forEach((system, i) => this.addLane(system || 'Events', 'event', actorRoles.length + 1 + i));
@@ -313,10 +355,11 @@ export class TimelineScene {
     }
     this.halos = [];
     for (const id of fresh.keys()) {
-      const card = this.cards.get(id)?.mesh;
-      if (!card) continue;
+      const found = this.cards.get(id);
+      if (!found) continue;
+      const { mesh: card, height } = found;
       const material = new THREE.MeshBasicMaterial({ color: '#ffc21a', transparent: true, depthWrite: false });
-      const outline = rounded(this.card.width + 0.36, this.card.height + 0.36, 0.2);
+      const outline = rounded(this.cardWidth + 0.36, height + 0.36, 0.2);
       const mesh = new THREE.Mesh(new THREE.ShapeGeometry(outline), material);
       this.world.add(mesh);
       // It does not start again when the model is read again
@@ -332,7 +375,7 @@ export class TimelineScene {
     const places = ids.flatMap(id => this.cards.get(id)?.place.x ?? []);
     if (places.length === 0) return;
     // With what is around them
-    this.look(Math.max(0, Math.min(...places) - PLACE), Math.min(this.length, Math.max(...places) + PLACE), true);
+    this.look(Math.max(0, Math.min(...places) - this.place), Math.min(this.length, Math.max(...places) + this.place), true);
   }
 
   /** What the actors see, on devices above their cards. If somebody sees several, they stand behind each other */
@@ -342,10 +385,10 @@ export class TimelineScene {
     this.devices = new THREE.Group();
     this.pageScene.clear();
     this.screens = [];
-    this.top = this.card.height / 2;
+    this.top = this.cardTop;
     const perActor = new Map<string, number>();
     for (const screen of screens) {
-      const card = this.cards.get(screen.id)?.place;
+      const card = this.cards.get(screen.id);
       if (!card) continue;
       const nth = perActor.get(screen.id) ?? 0;
       perActor.set(screen.id, nth + 1);
@@ -369,7 +412,7 @@ export class TimelineScene {
     }, 60);
   }
 
-  private addDevice(shown: Screen, card: THREE.Vector3, nth: number): void {
+  private addDevice(shown: Screen, { place: card, height }: Card, nth: number): void {
     const { id, device, element } = shown;
     const pixels = DEVICES[device];
     const { screen, edge, radius, foot } = BODY[device];
@@ -409,13 +452,13 @@ export class TimelineScene {
       add(new THREE.BoxGeometry(1.5, 0.06, 0.8), material, 0, -screen / 2 - edge - foot, 0);
     }
 
-    const floor = this.card.height / 2 + ABOVE;
+    const floor = this.cardTop + ABOVE;
     body.position.set(card.x + nth * 0.7, floor + foot + edge + screen / 2 + nth * 0.35, -nth * 1.2);
     this.devices.add(body);
 
     if (nth === 0) {
       // Which card it belongs to, also if that is in a lower lane
-      const from = card.y + this.card.height / 2;
+      const from = card.y + height / 2;
       const stem = new THREE.Mesh(new THREE.BoxGeometry(0.03, floor - from, 0.01), side);
       stem.position.set(card.x, (floor + from) / 2, -CARD.depth);
       this.devices.add(stem);
@@ -503,7 +546,7 @@ export class TimelineScene {
     const card = this.cards.get(id);
     if (!card) return;
     // As many places as can still be told apart
-    const window = Math.max(6, Math.round(this.camera.aspect * 13)) * PLACE;
+    const window = Math.max(6, Math.round(this.camera.aspect * 13)) * this.place;
     const from = Math.max(0, Math.min(this.length - window, card.place.x - window / 2));
     const to = Math.min(this.length, from + window);
     const { target, position } = this.frameOf(from, to, { x: [-0.95, 0.95], y: [-0.66, -0.26] });
@@ -518,7 +561,7 @@ export class TimelineScene {
     const card = this.cards.get(id);
     if (!card) return null;
     const box = this.screens.find(s => s.id === id)?.box.clone();
-    const size = new THREE.Vector3(this.card.width, this.card.height, 0);
+    const size = new THREE.Vector3(this.cardWidth, card.height, 0);
     const seen = box ?? new THREE.Box3().setFromCenterAndSize(card.place, size);
     // Where the camera will be, if it is on the way
     const eye = this.camera.clone();
@@ -550,7 +593,7 @@ export class TimelineScene {
 
   flyToChapter(index: number): void {
     const { from, to } = this.rooms[index];
-    this.look(from + CARD.width * 0.75, to - CARD.width * 0.75, true);
+    this.look(from + this.cardWidth * 0.75, to - this.cardWidth * 0.75, true);
   }
 
   /** Brings a card to the middle. Turns nobody around who has turned the view */
@@ -558,7 +601,7 @@ export class TimelineScene {
     const card = this.cards.get(id);
     if (!card) return;
     this.isTelling = false;
-    const box = new THREE.Box3().setFromCenterAndSize(card.place, new THREE.Vector3(this.card.width, this.card.height, 0));
+    const box = new THREE.Box3().setFromCenterAndSize(card.place, new THREE.Vector3(this.cardWidth, card.height, 0));
     for (const screen of this.screens) if (screen.id === id) box.union(screen.box);
     const target = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3()).multiplyScalar(1.25);
@@ -573,7 +616,9 @@ export class TimelineScene {
   start(): void {
     // On a phone fewer, so that they can be read
     const places = Math.max(1, Math.min(5, Math.round(this.camera.aspect * 3)));
-    this.look(0, Math.min(this.length, places * PLACE), false);
+    // More if the lanes are high, because then there is room beside them
+    const beside = (this.top - this.bottom) * this.camera.aspect * 0.8;
+    this.look(0, Math.min(this.length, Math.max(places * this.place, beside)), false);
   }
 
   /** Everything */
@@ -632,8 +677,8 @@ export class TimelineScene {
   /** Where to look from to see a part of the timeline, as near as possible, from the side that somebody has chosen */
   private frameOf(from: number, to: number, area?: Area) {
     const box = new THREE.Box3(
-      new THREE.Vector3(from - this.card.width / 2, this.bottom - this.card.height / 2, -LANE_DEPTH / 2),
-      new THREE.Vector3(to + this.card.width / 2, this.top, LANE_DEPTH / 2)
+      new THREE.Vector3(from - this.cardWidth / 2, this.bottom, -LANE_DEPTH / 2),
+      new THREE.Vector3(to + this.cardWidth / 2, this.top, LANE_DEPTH / 2)
     );
     return frameBox(box, this.angle, this.camera.fov, this.camera.aspect, area);
   }
@@ -671,8 +716,8 @@ export class TimelineScene {
   private stayNear(): void {
     const { target } = this.controls;
     const inside = target.clone().clamp(
-      new THREE.Vector3(-CARD.width, this.bottom - this.card.height, -LANE_DEPTH),
-      new THREE.Vector3(this.length + CARD.width, this.top, LANE_DEPTH)
+      new THREE.Vector3(-this.cardWidth, this.bottom - CARD.height / 2, -LANE_DEPTH),
+      new THREE.Vector3(this.length + this.cardWidth, this.top, LANE_DEPTH)
     );
     this.camera.position.add(inside).sub(target);
     target.copy(inside);
@@ -735,7 +780,7 @@ export class TimelineScene {
     const { x, z } = this.angle.normalize();
     // Whoever looks along the timeline sees its beginning anyway
     const left = Math.abs(z) > Math.abs(x) ? this.controls.target.x - this.visibleWidth() * 0.42 : -Infinity;
-    for (const label of this.labels) label.position.x = Math.max(-CARD.width * 0.75, left);
+    for (const label of this.labels) label.position.x = Math.max(-this.cardWidth * 0.75, left);
     // Depth is more exact if the range is not larger than necessary
     const distance = Math.max(1, this.camera.position.distanceTo(this.controls.target)); // 0 at the very first
     // What is much farther away than what somebody looks at fades
@@ -788,48 +833,65 @@ export class TimelineScene {
     return null;
   }
 
-  private addCard(item: TimelineItem, position: THREE.Vector3, resolution: number): void {
+  private addCard(item: TimelineItem, content: Content, row: number, position: THREE.Vector3, resolution: number): void {
     const { element } = item;
-    const texture = this.draw(CARD.width, this.card.height, resolution, (context, width, height) => {
-      const isDark = element.type === 'actor';
-      context.fillStyle = this.colors[element.type];
+    const texture = this.draw(this.cardWidth, content.height, resolution, (context, width, height) => {
+      const { pad } = TEXT;
+      const color = this.colors[element.type];
+      const head = headOf(content.name);
+      // The name on the colour that says what it is, and below it a light one on which everything can be read
+      context.fillStyle = 'white';
       context.fillRect(0, 0, width, height);
-      context.fillStyle = isDark ? 'white' : this.colors.text;
-      const pad = 14;
-      context.font = `600 23.5px ${FONT}`;
-      context.fillText(fit(context, `${SYMBOLS[element.type]} ${element.name}`, width - 2 * pad), pad, 33);
-      context.globalAlpha = 0.25;
-      context.fillRect(pad, 45, width - 2 * pad, 1.5);
-      context.globalAlpha = 0.9;
-      context.font = `400 19px ${FONT}`;
-      const lines = this.card === CARD ? getCardLines(element) : getDetailLines(element, this.card.lines);
-      lines.forEach((line, i) =>
-        context.fillText(fit(context, line, width - 2 * pad), pad, 70 + i * 25)
-      );
-      context.globalAlpha = 0.6;
+      context.globalAlpha = 0.16;
+      context.fillStyle = color;
+      context.fillRect(0, 0, width, height);
+      context.globalAlpha = 1;
+      context.fillRect(0, 0, width, head);
+      context.lineWidth = 6;
+      context.strokeStyle = color;
+      context.strokeRect(0, 0, width, height);
+
+      context.fillStyle = element.type === 'actor' ? 'white' : this.colors.text;
+      context.font = `600 ${TEXT.name}px ${FONT}`;
+      const symbol = `${SYMBOLS[element.type]} `;
+      context.fillText(symbol, pad, 32);
+      const indent = context.measureText(symbol).width;
+      content.name.forEach((part, i) => context.fillText(part, pad + indent, 32 + i * TEXT.nameLine));
+      context.globalAlpha = 0.7;
       context.textAlign = 'right';
       context.font = `400 15px ${FONT}`;
-      context.fillText(`@${element.tick}`, width - pad, height - 9);
+      context.fillText(`@${element.tick}`, width - pad, 31);
+      context.globalAlpha = 1;
+      context.textAlign = 'left';
+
+      content.lines.forEach((line, i) => {
+        for (const { at, text, kind } of line) {
+          context.font = `${kind === 'key' ? 600 : 400} ${TEXT.size}px ${FONT}`;
+          context.fillStyle = this.kindColors[kind];
+          context.fillText(text, pad + at * TEXT.letter, head + 28 + i * TEXT.line);
+        }
+      });
     });
     const front = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
     const side = new THREE.MeshBasicMaterial({
       color: new THREE.Color(this.colors[element.type]).multiplyScalar(0.62),
       transparent: true,
     });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(CARD.width, this.card.height, CARD.depth), [
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(this.cardWidth, content.height, CARD.depth), [
       // Behind it the same, so that it can be read from there too
       side, side, side, side, front, front,
     ]);
     mesh.position.copy(position);
     mesh.userData.id = item.id;
     this.world.add(mesh);
-    this.cards.set(item.id, { item, mesh, place: position, materials: [front, side] });
+    this.cards.set(item.id, { item, mesh, height: content.height, row, place: position, materials: [front, side] });
   }
 
   /** The floors under a lane, one for each chapter, with its name */
   private addLane(name: string, type: Type, row: number): void {
-    const floorY = -row * this.laneHeight - this.card.height / 2;
-    const middle = floorY - 0.02 + this.laneHeight / 2;
+    const { floor: floorY, cards } = this.lanes[row];
+    const laneHeight = cards + BETWEEN_LANES;
+    const middle = floorY - 0.02 + laneHeight / 2;
     const surface = (opacity: number) =>
       new THREE.MeshBasicMaterial({
         color: this.colors[type],
@@ -845,14 +907,14 @@ export class TimelineScene {
       floor.position.set((from + to) / 2, floorY - 0.02, 0);
 
       // A frame of soft lines around the room that the lane has, and a wall behind it
-      const room = new THREE.BoxGeometry(width, this.laneHeight, LANE_DEPTH);
+      const room = new THREE.BoxGeometry(width, laneHeight, LANE_DEPTH);
       const frame = new THREE.LineSegments(
         new THREE.EdgesGeometry(room),
         new THREE.LineBasicMaterial({ color: this.lineColors[type], transparent: true, opacity: 0.32, depthWrite: false })
       );
       room.dispose();
       frame.position.set((from + to) / 2, middle, 0);
-      const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, this.laneHeight), surface(0.05));
+      const wall = new THREE.Mesh(new THREE.PlaneGeometry(width, laneHeight), surface(0.05));
       wall.position.set((from + to) / 2, middle, -LANE_DEPTH / 2);
       this.world.add(floor, wall, frame);
     }
@@ -889,22 +951,25 @@ export class TimelineScene {
     this.lineGroup = new THREE.Group();
     this.lines = [];
     const known = this.connections.filter(c => this.cards.has(c.from) && this.cards.has(c.to));
-    const placeOf = (id: string) => this.cards.get(id)!.place;
+    const cardOf = (id: string) => this.cards.get(id)!;
     const screenOf = (id: string) => this.screens.find(s => s.id === id);
     const ways = known.map(({ from, to }): Way => {
       // What somebody sees leads to the screen, and what they do starts at the button
       const button = this.screens.find(s => s.id === from && s.screen.button);
       return {
-        from: placeOf(from),
-        to: placeOf(to),
+        from: cardOf(from).place,
+        to: cardOf(to).place,
+        heights: { from: cardOf(from).height, to: cardOf(to).height },
         start: button && pointOn(button.body.position, button.screen),
         end: screenOf(to)?.entrance,
       };
     });
-    const clearance = (this.laneHeight - this.card.height) / 2 - 0.1;
-    // Along the border of the lane that a line leads to, on the side where it comes from
-    const border = ({ from, to }: Way) => to.y + (Math.sign(from.y - to.y) * this.laneHeight) / 2;
-    const room = { ...this.card, gap: PLACE - CARD.width, spacing: 0.13, free: clearance };
+    const corridors = new Map(ways.map((way, i) => {
+      const { from, to } = known[i];
+      return [way, corridorOf(this.lanes, cardOf(from).row, cardOf(to).row, BETWEEN_LANES)];
+    }));
+    const border = (way: Way) => corridors.get(way)!;
+    const room = { width: this.cardWidth, gap: BETWEEN_CARDS, spacing: 0.13, free: BETWEEN_LANES / 2 - 0.1 };
     const routes = findRoutes(ways, border, room, TIP);
     // From a button in the colour that marks it
     known.forEach((connection, i) => this.addLine(connection, routes[i], ways[i].start ? 'command' : connection.type));
@@ -997,6 +1062,17 @@ function setOpacity(materials: THREE.MeshBasicMaterial[], opacity: number): void
     // Otherwise something invisible would hide what is behind it
     material.depthWrite = opacity === 1;
   }
+}
+
+const headOf = (name: string[]) => name.length * TEXT.nameLine + TEXT.head;
+
+function contentOf(element: TimelineElement, room: number): Content {
+  // Beside it are the symbol and the tick
+  const letters = Math.floor((room * TEXT.size) / TEXT.name) - 6;
+  const name = wrapName(element.name, part => part.length <= letters);
+  const lines = getCardLines(element, room);
+  const height = headOf(name) + (lines.length > 0 ? lines.length * TEXT.line + 18 : 0);
+  return { name, lines, height: Math.max(CARD.height, height / 100) };
 }
 
 function fit(context: CanvasRenderingContext2D, text: string, width: number): string {

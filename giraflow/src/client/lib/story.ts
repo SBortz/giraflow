@@ -1,6 +1,6 @@
 /** Tells a timeline step by step */
 
-import { getDetailLines } from './card-text';
+import { getCardLines } from './card-text';
 import type { ChapterPart, Connection, TimelineItem } from './models';
 import type { Chapter, TimelineElement } from './types';
 
@@ -34,7 +34,7 @@ export function tellStory(items: TimelineItem[], connections: Connection[], chap
       shownBefore.set(element.name, element.example);
     }
     const hasScreen = element.type === 'actor' && !!element.wireframes?.length;
-    const lines = getDetailLines(element, 8).length;
+    const lines = Math.min(8, getCardLines(element, 46).length);
     const chapter = beginning.get(id);
     const toRead = text.length + (chapter ? chapter.name.length + (chapter.note?.length ?? 0) : 0);
     return { id, element, sources, text, chapter, duration: 2400 + lines * 350 + toRead * 45 + (hasScreen ? 1500 : 0) };
