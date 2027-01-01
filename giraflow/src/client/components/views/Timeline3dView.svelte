@@ -59,7 +59,7 @@
           document.fonts.load("600 16px 'JetBrains Mono'"),
           document.fonts.load("400 16px 'JetBrains Mono'"),
         ]);
-        if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten, hover, () => moves++);
+        if (!isGone) scene = new TimelineScene(container, id => choose(id), brighten, hover, () => moves++, modelStore.embedded !== null);
       } catch (error) {
         console.error(error);
         isFlat = true;
@@ -319,6 +319,7 @@
     <div class="scene" class:told={storyStep !== null} bind:clientWidth={width}>
       <div
         class="canvas"
+        class:embedded={modelStore.embedded}
         onpointerdown={() => {
           hasMoved = true;
           following = [];
@@ -380,9 +381,11 @@
         Play the story
       </button>
       <p class="help">
-        {matchMedia('(pointer: coarse)').matches
-          ? 'Time runs to the right. Drag to move, two fingers to zoom, the cube to turn. Tap a card to follow its path'
-          : 'Time runs to the right. Drag to move, right button or the cube to turn, wheel to zoom. Click a card to follow its path'}
+        {modelStore.embedded
+          ? `Drag to move, ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} a card to follow its path`
+          : matchMedia('(pointer: coarse)').matches
+            ? 'Time runs to the right. Drag to move, two fingers to zoom, the cube to turn. Tap a card to follow its path'
+            : 'Time runs to the right. Drag to move, right button or the cube to turn, wheel to zoom. Click a card to follow its path'}
       </p>
     {/if}
     {#if selected}
@@ -424,6 +427,11 @@
   .canvas :global(canvas) {
     display: block;
     touch-action: none;
+  }
+
+  /* Inside of another page, a finger that moves up or down moves that page */
+  .canvas.embedded :global(canvas) {
+    touch-action: pan-y !important;
   }
 
   /* Below the canvas, so that the path can still be seen */

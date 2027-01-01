@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **A model in any page.** `<iframe src="https://giraflow.dev/embed?model=https://…/shop.giraflow.json">` shows the timeline and the story of a file that is somewhere on the web, with its wireframes. See [In your own page](docs/embedding.md).
+
 ## [0.11.0] - 2027-01-01
 
 ### Changed

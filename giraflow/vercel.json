@@ -7,11 +7,15 @@
     { "source": "/", "destination": "/landing/index.html" },
     { "source": "/app", "destination": "/index-public.html" },
     { "source": "/app/(.*)", "destination": "/index-public.html" },
+    { "source": "/embed", "destination": "/embed.html" },
     { "source": "/docs/:page", "destination": "/docs/:page.html" }
   ],
   "headers": [
     { "source": "/app", "headers": [{ "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'" }] },
     { "source": "/app/(.*)", "headers": [{ "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none'" }] },
+    { "source": "/embed", "headers": [{ "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: blob: data:; font-src 'self' https: data:; media-src 'self' https: blob: data:; connect-src 'self' https:; frame-src 'none'; object-src 'none'; base-uri 'self' https:; form-action 'none'" }] },
+    { "source": "/embed.html", "headers": [{ "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https:; img-src 'self' https: blob: data:; font-src 'self' https: data:; media-src 'self' https: blob: data:; connect-src 'self' https:; frame-src 'none'; object-src 'none'; base-uri 'self' https:; form-action 'none'" }] },
+    { "source": "/examples/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] },
     { "source": "/lib/(.*)", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }] }
   ]
 }

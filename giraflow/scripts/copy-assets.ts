@@ -86,6 +86,9 @@ if (fs.existsSync(examplesSourceDir)) {
 
     // Copy all files from the .giraflow folder (wireframes, images, etc.)
     copyDirRecursive(srcDir, destDir);
+    // And once as they are on a disk, for pages that embed them
+    copyDirRecursive(srcDir, path.join(examplesDestDir, dir.name));
+    copyFileSync(`${srcDir}.json`, path.join(examplesDestDir, `${dir.name}.json`));
 
     // Count copied files
     const countFiles = (dir: string): number => {

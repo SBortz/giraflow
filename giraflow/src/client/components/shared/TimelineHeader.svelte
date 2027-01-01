@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { modelStore } from '../../stores/model.svelte';
   import Legend from './Legend.svelte';
 
   interface Props {
@@ -12,14 +13,23 @@
   let { count, totalCount, countLabel, children }: Props = $props();
 </script>
 
-<header class="timeline-header">
-  <h2>Timeline</h2>
-  <span class="header-count">{count}{totalCount !== undefined && totalCount !== count ? ` of ${totalCount}` : ''} {countLabel}</span>
+<header class="timeline-header" class:embedded={modelStore.embedded}>
+  {#if modelStore.embedded}
+    <h2 class="name">{modelStore.model?.name}</h2>
+  {:else}
+    <h2>Timeline</h2>
+    <span class="header-count">{count}{totalCount !== undefined && totalCount !== count ? ` of ${totalCount}` : ''} {countLabel}</span>
+  {/if}
   <!-- On a phone it is in the How-To -->
   <div class="legend"><Legend /></div>
   {#if children}
     <div class="header-controls">
       {@render children()}
+      {#if modelStore.embedded}
+        <a class="ctrl-btn" href={location.href} target="_blank" title="Open it large" aria-label="Open it large">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-8 8M10 4H4v16h16v-6" /></svg>
+        </a>
+      {/if}
     </div>
   {/if}
 </header>
@@ -40,6 +50,15 @@
     font-weight: 600;
     line-height: 1;
     margin: 0;
+  }
+
+  .timeline-header .name {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 1rem;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .header-count {
@@ -153,7 +172,7 @@
     }
 
     /* The tab says it already */
-    .timeline-header h2,
+    .timeline-header h2:not(.name),
     .header-count {
       display: none;
     }
@@ -162,6 +181,16 @@
   @media (max-width: 600px) {
     .legend {
       display: none;
+    }
+
+    /* Two fingers do the same, and there is little room */
+    .embedded :global(.toggle-group) {
+      display: none;
+    }
+
+    .embedded .header-controls {
+      flex-wrap: nowrap;
+      flex-shrink: 0;
     }
   }
 </style>

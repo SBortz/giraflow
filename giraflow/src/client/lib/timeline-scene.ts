@@ -167,6 +167,29 @@ export class TimelineScene {
     return this.cardWidth + BETWEEN_CARDS;
   }
 
+  /** Whoever scrolls through the page around it must not get stuck here. To the side, the wheel moves along the timeline */
+  private leaveWheelToPage(): void {
+    this.container.addEventListener(
+      'wheel',
+      event => {
+        // That is also how the browser tells that two fingers on a touchpad zoom
+        if (event.ctrlKey || event.metaKey) return;
+        event.stopPropagation();
+        const along = event.deltaX || (event.shiftKey ? event.deltaY : 0);
+        if (Math.abs(along) <= Math.abs(event.shiftKey ? 0 : event.deltaY)) return;
+        event.preventDefault();
+        this.flight = null;
+        const { target } = this.controls;
+        const visible = 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.position.distanceTo(target);
+        const step = (along / this.container.clientHeight) * visible;
+        target.x += step;
+        this.camera.position.x += step;
+        this.controls.update();
+      },
+      { capture: true, passive: false }
+    );
+  }
+
   /** The floor of the lowest lane */
   private get bottom(): number {
     return this.lanes.at(-1)?.floor ?? -CARD.height / 2;
@@ -186,7 +209,9 @@ export class TimelineScene {
     private readonly onRedraw: () => void,
     /** From far away, only this says what a card is */
     private readonly onHover: (id: string | null, x: number, y: number) => void,
-    private readonly onMove: () => void
+    private readonly onMove: () => void,
+    /** Inside of another page */
+    isEmbedded = false
   ) {
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => style.getPropertyValue(name).trim();
@@ -242,6 +267,7 @@ export class TimelineScene {
       this.requestRender();
     });
     this.controls.addEventListener('start', () => (this.flight = null));
+    if (isEmbedded) this.leaveWheelToPage();
 
     const canvas = this.renderer.domElement;
     let down = { x: 0, y: 0, time: 0 };

@@ -19,6 +19,7 @@ These pages are also at [giraflow.dev/docs](https://giraflow.dev/docs/), with a 
 - [Views](views.md): timeline, story, slices, info, editor
 - [Checks and feedback](checks.md): what does not fit, for you and for your AI
 - [In the terminal](terminal.md): every command
+- [In your own page](embedding.md): a model to walk through, in your documentation or your blog
 - [From model to code](to-code.md): slices, status, BoundlessDB
 - [Stacks](stacks.md): what to build it with, and how each kind of card becomes code
 

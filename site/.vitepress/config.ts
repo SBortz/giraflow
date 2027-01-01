@@ -48,6 +48,7 @@ export default defineConfig({
           { text: 'Views', link: '/views' },
           { text: 'Checks and feedback', link: '/checks' },
           { text: 'In the terminal', link: '/terminal' },
+          { text: 'In your own page', link: '/embedding' },
           { text: 'From model to code', link: '/to-code' },
           { text: 'Stacks', link: '/stacks' },
         ],
