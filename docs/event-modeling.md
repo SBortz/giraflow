@@ -35,7 +35,7 @@ Three questions lead from there to the rest:
 2. **What did they have to see before?** That is the view.
 3. **Where does that come from?** From earlier events. If none explains it, something is missing in the model.
 
-The third one is the most useful. A field in a view that no event explains is a gap which otherwise shows up while programming.
+The third one is the most useful. A field in a view that no event explains is a gap which otherwise shows up while programming. The [Information Completeness Check](information-completeness.md) asks this question for you.
 
 ## Who Sees What
 

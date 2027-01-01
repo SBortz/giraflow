@@ -128,6 +128,7 @@ The browser opens at `http://localhost:4321`. Without installing anything: [gira
 | **[Wireframes](https://giraflow.dev/docs/wireframes)** | What somebody sees, filled from the model |
 | **[Views](https://giraflow.dev/docs/views)** | Timeline, story, slices, info, editor |
 | **[Checks and feedback](https://giraflow.dev/docs/checks)** | What does not fit, for you and for your AI |
+| **[Information Completeness Check](https://giraflow.dev/docs/information-completeness)** | Where everything comes from, and who needs it |
 | **[In the terminal](https://giraflow.dev/docs/terminal)** | Every command |
 | **[From model to code](https://giraflow.dev/docs/to-code)** | Slices, status, BoundlessDB |
 | **[Stacks](https://giraflow.dev/docs/stacks)** | What to build it with, and how each kind of card becomes code |

@@ -72,7 +72,7 @@ Tables of all events, views, commands and actors, with where they are and what t
 
 ## Editor
 
-The model as text. Mistakes and [hints](checks.md) are underlined and listed below, and a click on one goes there. Ctrl+S (Cmd+S on a Mac) saves.
+The model as text. Mistakes, [hints](checks.md) and questions about [information completeness](information-completeness.md) are underlined and listed below, and a click on one goes there. Ctrl+S (Cmd+S on a Mac) saves.
 
 ![The editor, with a hint about a name that is spelled wrong](images/web-editor.png)
 

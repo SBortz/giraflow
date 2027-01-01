@@ -14,6 +14,7 @@ features:
   - { title: The format, details: 'One JSON file next to your code. Every field, with an example.', link: /format }
   - { title: Wireframes, details: 'What somebody sees at this moment, filled with the values of the model.', link: /wireframes }
   - { title: Checks and feedback, details: 'What does not fit and what is still missing, for you and for your AI.', link: /checks }
+  - { title: Information Completeness Check, details: 'Where does it come from, and who needs it? Giraflow finds the gaps before anybody builds them.', link: /information-completeness }
   - { title: From model to code, details: 'Cut into parts that can be built one after the other, with tests that keep both the same.', link: /to-code }
   - { title: Your data stays with you, details: 'Nothing leaves your computer, and you can check that yourself.', link: /privacy }
 ---

@@ -47,6 +47,7 @@ export default defineConfig({
         items: [
           { text: 'Views', link: '/views' },
           { text: 'Checks and feedback', link: '/checks' },
+          { text: 'Information Completeness Check', link: '/information-completeness' },
           { text: 'In the terminal', link: '/terminal' },
           { text: 'In your own page', link: '/embedding' },
           { text: 'From model to code', link: '/to-code' },
