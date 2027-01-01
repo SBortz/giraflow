@@ -1,6 +1,8 @@
 # Giraflow
 
-**Talk about your system. Watch it take shape.** You describe it, your AI writes the model, and Giraflow shows every change the moment it happens. The model is a readable JSON file next to your code, and you can also write it by hand.
+**The whole spec of your software. One open file in your repo.** Giraflow is an open format: a readable JSON file that says what your system does, step by step, with the data, the screens and the rules. You check it in next to your code.
+
+This package shows the file as a timeline that everybody understands, and checks it. Talk about your system with your AI: it writes the file, and you see every change the moment it happens.
 
 ![The timeline in space](https://raw.githubusercontent.com/SBortz/giraflow/main/docs/images/web-space.png)
 

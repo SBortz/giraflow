@@ -219,14 +219,15 @@ footer .family a { color: var(--text); }
   .ways { grid-template-columns: 1fr; gap: 32px; }
 }
 
-/* Giraflow: das Versprechen */
-.promise { margin-top: 96px; padding: 88px 0; background: var(--accent); color: #0f172a; }
-.promise h2 { max-width: none; font-size: clamp(46px, 9.2vw, 128px); line-height: .95; letter-spacing: -.035em; color: #0f172a; }
-.promise ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin: 56px 0 0; padding: 0; list-style: none; font-size: 18px; line-height: 1.5; }
-.promise li b { display: block; margin-bottom: 4px; font: 700 23px/1.25 var(--title); }
-.promise p { max-width: 46em; margin-top: 40px; font-size: 18px; line-height: 1.5; }
+/* Giraflow: the file, and what it looks like when it is opened */
+.talk.file { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.talk.file .title { padding: 12px 20px; font: 500 14px/1.4 var(--mono, monospace); color: var(--muted); border-bottom: 1px solid var(--line); background: var(--surface); }
+.talk.file .source { border-right: 1px solid var(--line); }
+.talk.file pre { margin: 0; border: 0; border-radius: 0; background: none; padding: 20px; font-size: 13.5px; line-height: 1.55; }
+.talk.file .picture { display: flex; flex-direction: column; }
+.talk.file img { display: block; width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: left top; }
 .start-ways { margin-top: 32px; align-items: start; } .start-ways h3 { font-size: 24px; } .start-ways .lead { margin-top: 8px; } .start-ways pre { margin-top: 24px; }
-@media (max-width: 800px) { .promise { margin-top: 64px; padding: 56px 0; } .promise ul { grid-template-columns: 1fr; gap: 24px; margin-top: 32px; } }
+@media (max-width: 860px) { .talk.file { grid-template-columns: minmax(0, 1fr); } .talk.file .picture { order: 0; } .talk.file .source { border-right: 0; } .talk.file pre { font-size: 12px; } }
 
 /* Fallstudie Scalable Kitchen */
 .sk-hero { padding-top: 72px; } .sk-hero h1 { font-size: clamp(48px, 9vw, 120px); line-height: .95; }

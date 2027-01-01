@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress';
 export default defineConfig({
   title: 'Giraflow',
   titleTemplate: ':title · Giraflow',
-  description: 'Talk about your system, and watch it take shape: Event Modeling in a file next to your code',
+  description: 'The whole spec of your software in one open file in your repo, with Event Modeling',
   srcDir: 'pages',
   outDir: '../giraflow/dist/client/docs',
   base: '/docs/',

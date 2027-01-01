@@ -8,6 +8,7 @@ Time runs to the right. Actors stand at the top with their screens above them, c
 
 ![The timeline of the kitchen, with the screens of the guest and the grill](images/web-space.png)
 
+- A card shows everything that is in the example. The names of the fields stand on the left, the values on the right: texts in quotes, numbers in blue, true and false in green.
 - Drag to move, use the wheel to zoom, the right button or the cube at the bottom to turn. A click on the cube goes to the next angle, also straight from the front. **Fit** shows everything.
 - Click a card to follow its path. Its details open at the side: values, connections, and the wireframe. The arrow keys go to the next one, and Esc lets go.
 
