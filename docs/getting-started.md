@@ -20,7 +20,7 @@ This needs Chrome or Edge on a computer, because only they let a page watch a fo
 
 Giraflow reads and writes the files itself, in the browser. [Nothing leaves your computer](privacy.md).
 
-You can also begin by hand: **+ New** creates a model, and the editor changes it.
+You can also begin by hand: **+ New** creates a model, and you change it in the **JSON** view.
 
 ## Installed
 

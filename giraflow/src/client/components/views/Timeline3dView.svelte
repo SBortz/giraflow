@@ -389,7 +389,7 @@
     {#if !scene && !isFlat}
       <p class="message">Loading...</p>
     {:else if viewModel.count === 0}
-      <p class="message">Nothing has happened here yet.<br />Tell your AI about your system, or write in the editor.</p>
+      <p class="message">Nothing has happened here yet.<br />Tell your AI about your system, or write it as JSON.</p>
     {:else if !hasMoved && !selected && !storyStep}
       <button class="big-story" onclick={onStory}>
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z" /></svg>

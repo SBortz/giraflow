@@ -35,7 +35,7 @@ describe('the Information Completeness Check', () => {
     expect(checkCompleteness(newModel('New'))).toEqual([]);
   });
 
-  it.each(['kitchen', 'shopping', 'simple-todo-app', 'empty-template'])('has no question about %s', name => {
+  it.each(fs.readdirSync('../example-giraflows').filter(f => f.endsWith('.json')).map(f => f.replace('.giraflow.json', '')))('has no question about %s', name => {
     const folder = `../example-giraflows/${name}.giraflow`;
     const model = JSON.parse(fs.readFileSync(`${folder}.json`, 'utf-8'));
     expect(checkCompleteness(model, readWireframes(folder, model))).toEqual([]);

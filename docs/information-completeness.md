@@ -55,7 +55,7 @@ It is a fixed set of rules without an AI, so the same model always gets the same
 
 In [the timeline](views.md#timeline), a red wavy line is under the field, as under a word that is spelled wrong. Click the card, and the question stands in its details. **To check** above the timeline lists all of them, and a click leads to the card.
 
-The same questions are in `feedback.md` [for your AI](checks.md#feedbackmd), in the [editor](views.md#editor), and in the terminal:
+The same questions are in `feedback.md` [for your AI](checks.md#feedbackmd), in the [JSON](views.md#json) view, and in the terminal:
 
 ```bash
 giraflow view shop.giraflow.json -v table --validate

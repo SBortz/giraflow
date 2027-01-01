@@ -36,7 +36,8 @@
 {#if count > 0}
   <div class="findings" bind:this={root}>
     <button class="ctrl-btn to-check" aria-expanded={isOpen} onclick={() => (isOpen = !isOpen)} title="What does not fit, and what may be missing">
-      <span>{count} to check</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sign" d="M12 3.2 22 20.5H2Z" /><path class="mark" d="M12 9.5v5M12 17.4v.1" /></svg>
+      {count} to check
     </button>
     {#if isOpen}
       <div class="panel">
@@ -64,16 +65,30 @@
   }
 
   .findings .to-check.ctrl-btn {
+    gap: 0.35rem;
     width: auto;
-    padding: 0 0.6rem;
+    padding: 0 0.6rem 0 0.5rem;
     color: var(--text-primary);
     white-space: nowrap;
   }
 
-  /* The same line as on the cards */
-  .to-check span {
-    text-decoration: underline wavy var(--color-look-again) 1px;
-    text-underline-offset: 0.25em;
+  .findings .to-check.ctrl-btn svg {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .sign {
+    fill: #f5b301;
+    stroke: #f5b301;
+    stroke-width: 2.5;
+  }
+
+  .mark {
+    stroke: var(--text-primary);
+    stroke-width: 2.4;
   }
 
   .panel {

@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.13.0] - 2027-01-01
 
 ### Added
 
@@ -10,7 +10,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 
-- **The editor knows the wireframes**, too. So it gives hints about them, and asks how somebody knows what they send.
+- **The tab "Editor" is called "JSON" now**, because that is what it shows.
+- **It knows the wireframes**, too. So it gives hints about them, and asks how somebody knows what they send.
 
 ## [0.12.0] - 2027-01-01
 

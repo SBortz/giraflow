@@ -161,7 +161,7 @@
     <div class="panel">
       <h2>This model cannot be shown yet</h2>
       <pre>{modelStore.error ?? modelStore.notice}</pre>
-      <button onclick={() => modelStore.setView('editor')}>Open it in the editor</button>
+      <button onclick={() => modelStore.setView('editor')}>Open it as JSON</button>
     </div>
   {:else}
     <!-- A model can be wrong in ways that nobody has thought of. Then only this view fails -->
@@ -180,7 +180,7 @@
         <div class="panel">
           <h2>This view cannot show the model</h2>
           <pre>{error instanceof Error ? error.message : String(error)}</pre>
-          <button onclick={() => modelStore.setView('editor')}>Open it in the editor</button>
+          <button onclick={() => modelStore.setView('editor')}>Open it as JSON</button>
         </div>
       {/snippet}
     </svelte:boundary>

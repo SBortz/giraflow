@@ -44,4 +44,4 @@ With the installed version, `giraflow copy-ai-instructions` puts it into the cur
 
 Open its folder and say what should change. The instructions ask the AI to keep names, order and look, and to change only what is needed.
 
-If you have changed something in the editor that is not saved yet, and your AI changes the file too, Giraflow asks which of the two counts.
+If you have changed something in the JSON view that is not saved yet, and your AI changes the file too, Giraflow asks which of the two counts.

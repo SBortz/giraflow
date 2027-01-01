@@ -5,7 +5,7 @@ import { choose, expect, tab, test } from './fixtures.js';
 
 // "Nothing leaves your computer" is a promise, so it is checked here
 
-const views = ['Slices & Scenarios', 'Info', 'Editor', 'How-To', 'Timeline'];
+const views = ['Slices & Scenarios', 'Info', 'JSON', 'How-To', 'Timeline'];
 
 /** The rules that the web server sends with the page */
 const rules: { source: string; headers: { key: string; value: string }[] }[] = JSON.parse(fs.readFileSync('vercel.json', 'utf-8')).headers;

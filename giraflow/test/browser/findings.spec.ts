@@ -52,6 +52,6 @@ test('the story and the examples are not disturbed by it', async ({ page, open }
   await expect(page.getByRole('combobox')).toHaveValue('kitchen');
   await page.waitForTimeout(1500);
   await expect(page.getByRole('button', { name: /to check/ })).toHaveCount(0);
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
   await expect(page.getByRole('status')).toHaveCount(0);
 });

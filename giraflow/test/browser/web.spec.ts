@@ -3,7 +3,7 @@ import { choose, editor, expect, tab, test, write } from './fixtures.js';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('http://localhost:4329/app');
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
 });
 
 test('begins with the smallest example, and says what the symbols mean', async ({ page }) => {
@@ -32,7 +32,7 @@ test('text with an error is kept, and the page still works after a reload', asyn
     await expect(editor(page)).toContainText(broken);
     await tab(page, 'Timeline');
     await expect(page.getByText('This model cannot be shown yet')).toBeVisible();
-    await page.getByRole('button', { name: 'Open it in the editor' }).click();
+    await page.getByRole('button', { name: 'Open it as JSON' }).click();
   }
   await write(page, text(order));
   await tab(page, 'Timeline');
@@ -47,7 +47,7 @@ test('a model that a view cannot show only stops this view, until it is right ag
   await expect(page.getByText('This view cannot show the model')).toBeVisible();
   await tab(page, 'Info');
   await expect(page.getByRole('heading', { name: 'Order', exact: true })).toBeVisible();
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
   await write(page, text(order));
   await tab(page, 'Slices & Scenarios');
   await page.locator('.slice-list').getByRole('button', { name: 'ShipOrder' }).click();
@@ -79,7 +79,7 @@ test('whoever changes an example gets a copy, which can be deleted', async ({ pa
 test('two tabs do not delete the models of each other', async ({ page, context }) => {
   const second = await context.newPage();
   await second.goto('http://localhost:4329/app');
-  await tab(second, 'Editor');
+  await tab(second, 'JSON');
   await write(page, text({ ...order, name: 'From the first' }));
   await write(second, text({ ...order, name: 'From the second' }));
   for (const tabPage of [page, second]) {

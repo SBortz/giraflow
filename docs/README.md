@@ -16,7 +16,7 @@ These pages are also at [giraflow.dev/docs](https://giraflow.dev/docs/), with a 
 
 **Using it**
 
-- [Views](views.md): timeline, story, slices, info, editor
+- [Views](views.md): timeline, story, slices, info, JSON
 - [Checks and feedback](checks.md): what does not fit, for you and for your AI
 - [Information Completeness Check](information-completeness.md): where everything comes from, and who needs it
 - [In the terminal](terminal.md): every command

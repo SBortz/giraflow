@@ -1,6 +1,6 @@
 # Views
 
-The same model, looked at in different ways. The tabs are at the top: **Timeline**, **Slices & Scenarios**, **Info**, **Editor** and **How-To**.
+The same model, looked at in different ways. The tabs are at the top: **Timeline**, **Slices & Scenarios**, **Info**, **JSON** and **How-To**.
 
 ## Timeline
 
@@ -74,11 +74,11 @@ Tables of all events, views, commands and actors, with where they are and what t
 
 ![Tables of the events and views of the kitchen](images/web-consolidated.png)
 
-## Editor
+## JSON
 
-The model as text. Mistakes, [hints](checks.md) and questions about [information completeness](information-completeness.md) are underlined and listed below, and a click on one goes there. Ctrl+S (Cmd+S on a Mac) saves.
+The model as text, to read and to change. Mistakes, [hints](checks.md) and questions about [information completeness](information-completeness.md) are underlined and listed below, and a click on one goes there. Ctrl+S (Cmd+S on a Mac) saves.
 
-![The editor, with a hint about a name that is spelled wrong](images/web-editor.png)
+![The JSON view, with a hint about a name that is spelled wrong](images/web-editor.png)
 
 If the file has been changed elsewhere meanwhile, Giraflow asks which version counts. Nothing is replaced that you have not seen.
 

@@ -7,7 +7,7 @@ const right = { ...order, timeline: [placed, ...order.timeline.slice(1), shipped
 
 test('the editor lists and underlines what cannot be right, and goes there', async ({ page, open }) => {
   await open({ 'order.giraflow.json': text(right) });
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
   await expect(editor(page)).toContainText('OrderShipped');
   await expect(page.getByRole('status')).toHaveCount(0);
 
@@ -33,7 +33,7 @@ test('the editor asks where something comes from, and a note answers', async ({ 
   const door = { type: 'event', name: 'Opened', tick: 1, system: 'Door', example: { door: 'North' } };
   const doors = { type: 'state', name: 'Doors', tick: 2, sourcedFrom: ['Opened'], example: { guard: 'Kim' } };
   await open({ 'door.giraflow.json': text({ name: 'Door', timeline: [door, doors] }) });
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
   await expect(page.getByRole('status')).toContainText('Information Completeness Check (1)');
   await expect(page.getByRole('status')).toContainText('Where does "guard" come from?');
   await expect(page.locator('.cm-lintRange-info')).not.toHaveCount(0);

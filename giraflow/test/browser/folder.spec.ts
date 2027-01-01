@@ -162,7 +162,7 @@ test.describe('with the private folder of the browser, which needs no permission
   });
 
   test('saves, keeps line ends, and asks if both have changed something', async ({ page }) => {
-    await tab(page, 'Editor');
+    await tab(page, 'JSON');
     await write(page, more);
     await page.getByRole('button', { name: 'Save' }).click();
     await expect.poll(() => get(page, FILE)).toBe(more.replace(/\n/g, '\r\n'));

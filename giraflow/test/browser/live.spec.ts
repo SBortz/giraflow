@@ -59,7 +59,7 @@ test('own changes and another model are nothing new, a wireframe is', async ({ p
     'order.giraflow/wireframes/a.html': '<p>One</p>',
   });
   const feed = page.getByRole('complementary', { name: 'Changes in the file' });
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
   await write(page, text({ ...order, timeline: [...timeline, shipped] }));
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Saved!')).toBeVisible();
