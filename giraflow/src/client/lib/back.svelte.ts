@@ -26,6 +26,8 @@ window.addEventListener(
 );
 
 export function closeWithBack(isOpen: () => boolean, close: () => void): void {
+  // Inside of another page, "Back" belongs to that page
+  if (window.parent !== window) return;
   let own: (() => void) | null = null;
   $effect(() => {
     const open = isOpen();

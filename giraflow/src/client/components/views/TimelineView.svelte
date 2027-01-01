@@ -108,7 +108,7 @@
     </button>
   {/if}
   <TimelineFocus items={all.items} />
-  {#if !focus}<TimelineFilter {parts} items={all.items} />{/if}
+  {#if !focus && !modelStore.embedded}<TimelineFilter {parts} items={all.items} />{/if}
 {/snippet}
 
 <Timeline3dView

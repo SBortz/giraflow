@@ -68,15 +68,15 @@ export function momentOf(actorId: string, items: TimelineItem[], connections: Co
  * Giraflow brings itself run, and nothing is loaded from or sent to elsewhere. Without scripts of its own, a wireframe
  * cannot do anything with what it shows. That it cannot go to another address is up to the page around it (frame-src).
  */
-const policy = (nonce: string) =>
+const policy = (nonce: string, origin: string) =>
   [
     "default-src 'none'",
     `script-src 'nonce-${nonce}' ${location.origin}/lib/wired-elements.js`,
-    `style-src 'unsafe-inline' ${location.origin}`,
-    `img-src ${location.origin} data: blob:`,
-    `font-src ${location.origin} data:`,
-    `media-src ${location.origin} data: blob:`,
-    `base-uri ${location.origin}`,
+    `style-src 'unsafe-inline' ${origin}`,
+    `img-src ${origin} data: blob:`,
+    `font-src ${origin} data:`,
+    `media-src ${origin} data: blob:`,
+    `base-uri ${origin}`,
     "form-action 'none'",
   ].join('; ');
 
@@ -84,13 +84,17 @@ const policy = (nonce: string) =>
 export function pageAt(html: string, src: string, moment: Moment): string {
   // Nobody can know it before. randomUUID() is only there with https
   const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');
+  // Its own pictures and styles are where it is itself. Only inside of another page, this is not the address of Giraflow
+  const { origin } = new URL(src, location.origin);
   // Before everything else, so that nothing in the page comes before the rules. A second doctype or head is ignored.
   // Text has no address, so what it refers to needs one
-  const start = `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="${policy(nonce)}"><base href="${src}">`;
+  const start = `<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="${policy(nonce, origin)}"><base href="${src}">`;
   const context = JSON.stringify(moment).replace(/</g, '\\u003c');
   const script = `<script nonce="${nonce}">${pageScript.replace('__CONTEXT__', () => context)}</script>`;
-  const end = html.toLowerCase().lastIndexOf('</body>');
-  return start + (end < 0 ? html + script : html.slice(0, end) + script + html.slice(end));
+  // What Giraflow brings itself is only at its own address
+  const text = origin === location.origin ? html : html.replace(/(\b(?:src|href)=["'])\/lib\//gi, `$1${location.origin}/lib/`);
+  const end = text.toLowerCase().lastIndexOf('</body>');
+  return start + (end < 0 ? text + script : text.slice(0, end) + script + text.slice(end));
 }
 
 export const SANDBOX = 'allow-scripts';

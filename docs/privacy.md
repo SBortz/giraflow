@@ -13,6 +13,8 @@ The page at giraflow.dev/app is loaded once, like every web page. After that, it
 
 You can check this yourself: open the developer tools of your browser and look at the network while you work.
 
+A model that is [embedded in another page](embedding.md) is a different case: it is on the web already, and the page for it may read it from there. It sends nothing either, and it cannot see what you have open at giraflow.dev/app.
+
 ## Installed
 
 The installed version runs on your computer and answers only this computer. It loads nothing from elsewhere, the fonts come with it. Only with `--host` can others in your network reach it, and then they can change the models in this folder too.

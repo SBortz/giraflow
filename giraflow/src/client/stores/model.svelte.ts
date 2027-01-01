@@ -79,6 +79,8 @@ class ModelStore {
   isPublicMode = $state(false);
   /** Runs as a web page, without a server of its own */
   isWebVersion = $state(false);
+  /** The address of a model that is shown inside of another page */
+  embedded = $state<string | null>(null);
   /** A folder on this computer, open in the web version */
   folder = $state.raw<LocalFolder | null>(null);
   /** It was open the last time. The browser wants a click before it may be read again */
@@ -353,6 +355,25 @@ class ModelStore {
     this.wireframeDrafts = new Map();
   }
 
+  // --- Inside of another page ---
+
+  async openEmbedded(address: string) {
+    try {
+      const url = new URL(address, location.href);
+      if (!address || !/^https?:$/.test(url.protocol)) throw new Error('The address needs ?model= with where the .giraflow.json is.');
+      this.embedded = url.href;
+      // fetch() does not say why, and nearly always it is this
+      const answer = await fetch(url).catch(() => {
+        throw new Error(`No answer from ${url.href}. The server has to allow other pages to read the file (Access-Control-Allow-Origin).`);
+      });
+      if (!answer.ok) throw new Error(`${url.href} answers with ${answer.status}.`);
+      this.show(await answer.text());
+    } catch (error) {
+      this.notice = message(error);
+    }
+    this.loaded = true;
+  }
+
   // --- Web version ---
 
   openPublic() {
@@ -530,6 +551,8 @@ class ModelStore {
     }
     const folder = this.isPublicMode && this.currentExampleFolder;
     const name = wireframe.split('/').map(encodeURIComponent).join('/');
+    // The same places as on a disk: shop.giraflow.json, and beside it the folder shop.giraflow
+    if (this.embedded) return new URL(name, this.embedded.replace(/(\.json)?([?#].*)?$/, '/')).href;
     return folder ? `/examples/${folder}/${name}` : `/wireframes/${name}`;
   }
 

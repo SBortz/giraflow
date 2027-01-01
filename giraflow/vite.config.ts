@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
       rollupOptions: isPublic
         ? {
-            input: 'index-public.html',
+            input: ['index-public.html', 'embed.html'],
           }
         : undefined,
     },
