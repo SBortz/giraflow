@@ -1,7 +1,7 @@
 <script lang="ts">
   import { modelStore } from '../../stores/model.svelte';
   import CodeEditor from '../editor/CodeEditor.svelte';
-  import { findProblems, type Finding } from '../../lib/validation';
+  import { type Finding, TITLES } from '../../lib/validation';
 
   let editor = $state<CodeEditor>();
   let jsonError = $derived.by(() => {
@@ -13,20 +13,10 @@
     }
   });
 
-  let findings = $state.raw<Finding[]>([]);
+  let { findings } = $derived(modelStore);
   let errors = $derived(findings.filter(f => f.severity === 'error'));
   let hints = $derived(findings.filter(f => f.severity === 'hint'));
   let questions = $derived(findings.filter(f => f.severity === 'question'));
-
-  // Not with every key, because large models take a moment
-  let isFirst = true;
-  $effect(() => {
-    const raw = modelStore.rawJson;
-    if (jsonError) return;
-    const timer = setTimeout(() => (findings = findProblems(JSON.parse(raw))), isFirst ? 0 : 300);
-    isFirst = false;
-    return () => clearTimeout(timer);
-  });
   let copyFeedback = $state('');
   let justSaved = $state(false);
 
@@ -116,9 +106,9 @@
     </div>
   {:else if findings.length > 0}
     <div class="findings" class:errors={errors.length > 0} class:questions={errors.length + hints.length === 0} role="status">
-      {@render list(errors, 'Does not fit the format')}
-      {@render list(hints, 'Hints')}
-      {@render list(questions, 'Information Completeness Check')}
+      {@render list(errors, TITLES.error)}
+      {@render list(hints, TITLES.hint)}
+      {@render list(questions, TITLES.question)}
     </div>
   {/if}
 </div>

@@ -15,6 +15,7 @@
   } from '../../lib/models';
   import { closeWithBack } from '../../lib/back.svelte';
   import { tellStory } from '../../lib/story';
+  import Findings from '../shared/Findings.svelte';
   import StoryPlayer from '../shared/StoryPlayer.svelte';
   import TimelineFilter from '../shared/TimelineFilter.svelte';
   import TimelineFocus from '../shared/TimelineFocus.svelte';
@@ -101,6 +102,7 @@
 </script>
 
 {#snippet controls()}
+  {#if storyId === null}<Findings items={all.items} />{/if}
   {#if storyId === null}
     <button class="ctrl-btn story" onclick={startStory} title="Tells the timeline step by step, from what is marked">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l12 7-12 7z" /></svg>

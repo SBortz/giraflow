@@ -2,7 +2,7 @@
 
 A model may be incomplete at any time. So Giraflow makes a difference between what is broken, what probably is not meant that way, and what is not there yet.
 
-You see it in the [editor](views.md#editor), and in the terminal with `--validate`. The [Information Completeness Check](#information-completeness-check) comes along. For your AI, Giraflow writes it into a file.
+You see it in [the timeline](views.md#timeline), in the [JSON](views.md#json) view, and in the terminal with `--validate`. The [Information Completeness Check](#information-completeness-check) comes along. For your AI, Giraflow writes it into a file.
 
 ## `feedback.md`
 

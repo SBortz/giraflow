@@ -8,14 +8,14 @@ const named = (name: string) => text({ ...order, name });
 
 test('unsaved text survives another tab and can still be saved', async ({ page, open }) => {
   const { read } = await open({ [FILE]: text(order) });
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
   const save = page.getByRole('button', { name: 'Save' });
   await expect(save).toBeDisabled();
 
   await write(page, '{ "name":"Mine",  "timeline": [] }');
   await tab(page, 'Info');
   await expect(page.getByRole('heading', { name: 'Mine' })).toBeVisible();
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
   await expect(editor(page)).toContainText('Mine');
   await expect(page.getByText('Unsaved changes')).toBeVisible();
 
@@ -28,7 +28,7 @@ test('unsaved text survives another tab and can still be saved', async ({ page, 
 
 test('asks before unsaved text is lost', async ({ page, open }) => {
   await open({ [FILE]: text(order), 'second.giraflow.json': named('Second') });
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
   await write(page, named('Mine'));
 
   const asked: string[] = [];
@@ -56,7 +56,7 @@ test('asks before unsaved text is lost', async ({ page, open }) => {
 
 test('a change from outside is shown, and never replaces unsaved text', async ({ page, open }) => {
   const { folder, read } = await open({ [FILE]: text(order) });
-  await tab(page, 'Editor');
+  await tab(page, 'JSON');
   replaceFile(path.join(folder, FILE), named('Outside 1'));
   await expect(editor(page)).toContainText('Outside 1');
 
@@ -82,7 +82,7 @@ test('a change from outside is shown, and never replaces unsaved text', async ({
 test('a broken file can be repaired in the editor', async ({ page, open }) => {
   const { read } = await open({ [FILE]: '{ "name": "Order", ' });
   await expect(page.getByText('This model cannot be shown yet')).toBeVisible();
-  await page.getByRole('button', { name: 'Open it in the editor' }).click();
+  await page.getByRole('button', { name: 'Open it as JSON' }).click();
   await expect(editor(page)).toContainText('"Order"');
   await write(page, text(order));
   await page.getByRole('button', { name: 'Save' }).click();

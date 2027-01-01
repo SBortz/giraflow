@@ -104,7 +104,7 @@ test('nothing is cut off on a phone', async ({ page, open }) => {
   await expect(page.locator('.canvas canvas')).toBeVisible();
   const last = (await page.locator('.header-controls').getByRole('button').last().boundingBox())!;
   expect(last.x + last.width).toBeLessThanOrEqual(390);
-  for (const name of ['Timeline', 'Slices & Scenarios', 'Info', 'Editor', 'How-To']) {
+  for (const name of ['Timeline', 'Slices & Scenarios', 'Info', 'JSON', 'How-To']) {
     await tab(page, name);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), name).toBe(390);
   }

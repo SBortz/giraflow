@@ -105,9 +105,9 @@
     <div class="step">
       <div class="step-number">3</div>
       <div class="step-content">
-        <h2>Paste JSON in Editor</h2>
+        <h2>Paste Your JSON</h2>
         <p>
-          Switch to the <button class="inline-link" onclick={() => modelStore.setView('editor')}>Editor tab</button> and paste your JSON.
+          Switch to the <button class="inline-link" onclick={() => modelStore.setView('editor')}>JSON tab</button> and paste your JSON.
           The model will be validated and visualized automatically.
         </p>
         <div class="tip">
@@ -206,7 +206,7 @@
           <li><strong>Info:</strong> Get an overview of all elements in your model</li>
         </ul>
         <p>
-          The <button class="inline-link" onclick={() => modelStore.setView('editor')}>Editor</button> gives hints
+          The timeline marks, and the <button class="inline-link" onclick={() => modelStore.setView('editor')}>JSON</button> view lists, hints
           about names that do not exist, commands without an event or a sender, events without an origin, and results before
           their command. The <a href="https://giraflow.dev/docs/information-completeness" target="_blank" rel="noopener">Information
           Completeness Check</a> asks where something comes from and who needs it. In the terminal: <code>giraflow view model.giraflow.json --validate</code>

@@ -23,6 +23,7 @@
       "type": "state",
       "name": "ColoringPictureLibrary",
       "tick": 15,
+      "note": "For thumbnailUrl, the server makes a small copy of each picture.",
       "sourcedFrom": [
         "ImageApproved",
         "ImageCategorized",
@@ -346,6 +347,7 @@
       "type": "event",
       "name": "ImageGenerated",
       "tick": 190,
+      "note": "The image service says where the picture is for now: temporaryUrl.",
       "producedBy": "GenerateImage-172",
       "example": {
         "imageId": "img-047",
@@ -397,6 +399,7 @@
       "type": "event",
       "name": "ImageStoredLocally",
       "tick": 196,
+      "note": "From now on, the picture is at localPath.",
       "producedBy": "StoreImageLocally-194",
       "example": {
         "imageId": "img-047",
@@ -672,7 +675,9 @@
       "name": "PendingSuccessNotifications",
       "tick": 380,
       "sourcedFrom": [
-        "ImageCategorized"
+        "ImageCategorized",
+        "WishSubmitted",
+        "ImageStoredLocally"
       ],
       "example": {
         "notifications": [
@@ -823,9 +828,12 @@
       "type": "state",
       "name": "ImageDetail",
       "tick": 460,
+      "note": "viewCount and downloadCount are counted from the events. printUrl is a large copy of the picture, thumbnailUrl a small one.",
       "sourcedFrom": [
         "ImageApproved",
-        "ImageCategorized"
+        "ImageCategorized",
+        "ImageViewed",
+        "ImageDownloaded"
       ],
       "example": {
         "imageId": "img-047",

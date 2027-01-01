@@ -62,7 +62,7 @@ test('opened alone, it is the same', async ({ page }) => {
   await expect(list(page)).toHaveCount(3);
   await choose(page, 'Knocked');
   await expect(panel(page)).toContainText('Knocked');
-  await expect(page.getByRole('button', { name: 'Editor' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'JSON' })).toHaveCount(0);
   close();
 });
 

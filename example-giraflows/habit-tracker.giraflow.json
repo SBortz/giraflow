@@ -29,7 +29,9 @@
       "type": "command",
       "name": "CreateHabit",
       "tick": 30,
+      "note": "The userId is whoever is signed in.",
       "example": {
+        "userId": "user-001",
         "name": "Morning Meditation",
         "frequency": "daily",
         "category": "Wellness",
@@ -50,6 +52,7 @@
       "tick": 40,
       "producedBy": "CreateHabit-30",
       "example": {
+        "userId": "user-001",
         "habitId": "habit-001",
         "name": "Morning Meditation",
         "frequency": "daily",
@@ -183,6 +186,7 @@
       "name": "CreateHabit",
       "tick": 130,
       "example": {
+        "userId": "user-001",
         "name": "Read 30 Minutes",
         "frequency": "daily",
         "category": "Learning",
@@ -196,6 +200,7 @@
       "tick": 140,
       "producedBy": "CreateHabit-130",
       "example": {
+        "userId": "user-001",
         "habitId": "habit-002",
         "name": "Read 30 Minutes",
         "frequency": "daily",
@@ -461,7 +466,7 @@
       "type": "state",
       "name": "PendingStreakCalculations",
       "tick": 330,
-      "sourcedFrom": ["HabitCompleted", "StreakUpdated"],
+      "sourcedFrom": ["HabitCompleted", "StreakUpdated", "HabitCreated"],
       "example": {
         "calculations": [
           {
@@ -616,6 +621,7 @@
       "type": "state",
       "name": "HabitDetail",
       "tick": 430,
+      "note": "A day is completed if there is a HabitCompleted for it.",
       "sourcedFrom": ["HabitCreated", "HabitUpdated", "HabitCompleted", "StreakUpdated", "GoalAchieved"],
       "example": {
         "habitId": "habit-001",
@@ -686,6 +692,7 @@
       "name": "CreateHabit",
       "tick": 480,
       "example": {
+        "userId": "user-001",
         "name": "Weekly Review",
         "frequency": "weekly",
         "category": "Productivity",
@@ -699,6 +706,7 @@
       "tick": 490,
       "producedBy": "CreateHabit-480",
       "example": {
+        "userId": "user-001",
         "habitId": "habit-003",
         "name": "Weekly Review",
         "frequency": "weekly",
@@ -805,7 +813,8 @@
       "type": "state",
       "name": "ArchivedHabits",
       "tick": 550,
-      "sourcedFrom": ["HabitArchived", "HabitRestored", "HabitDeleted"],
+      "note": "totalCompletions counts how often the habit was completed.",
+      "sourcedFrom": ["HabitArchived", "HabitRestored", "HabitDeleted", "HabitCreated", "HabitUpdated", "HabitCompleted", "StreakUpdated"],
       "example": {
         "habits": [
           {
@@ -890,7 +899,7 @@
       "type": "state",
       "name": "ArchivedHabits",
       "tick": 600,
-      "sourcedFrom": ["HabitArchived", "HabitRestored", "HabitDeleted"],
+      "sourcedFrom": ["HabitArchived", "HabitRestored", "HabitDeleted", "HabitCreated", "HabitUpdated", "HabitCompleted", "StreakUpdated"],
       "example": {
         "habits": [],
         "totalCount": 0
@@ -927,7 +936,7 @@
       "type": "state",
       "name": "PendingStreakCalculations",
       "tick": 640,
-      "sourcedFrom": ["HabitCompleted", "StreakUpdated"],
+      "sourcedFrom": ["HabitCompleted", "StreakUpdated", "HabitCreated"],
       "example": {
         "calculations": [
           {
@@ -1018,7 +1027,7 @@
       "type": "state",
       "name": "PendingStreakCalculations",
       "tick": 690,
-      "sourcedFrom": ["HabitCompleted", "StreakUpdated"],
+      "sourcedFrom": ["HabitCompleted", "StreakUpdated", "HabitCreated"],
       "example": {
         "calculations": [
           {

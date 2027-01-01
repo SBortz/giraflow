@@ -1,6 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import { modelStore } from "./stores/model.svelte";
+  import { findEverything } from "./lib/validation";
+  import { modelStore, wireframeReloadSignal } from "./stores/model.svelte";
   import ChangeFeed from "./components/ChangeFeed.svelte";
   import Header from "./components/Header.svelte";
   import FolderDialog from "./components/FolderDialog.svelte";
@@ -46,6 +47,29 @@
     const reset = tryAgain;
     tryAgain = null;
     if (reset) untrack(reset);
+  });
+
+  // What the cards, the list above them and the editor say. Not with every key, because large models take a moment
+  $effect(() => {
+    const raw = modelStore.rawJson;
+    const reloads = wireframeReloadSignal.value;
+    const { wireframeDrafts: drafts, editedWireframes: edited, editorId } = modelStore;
+    if (raw === '') return;
+    let isStale = false;
+    const timer = setTimeout(async () => {
+      const findings = await findEverything(raw, {
+        version: `${editorId} ${reloads}`,
+        reloads,
+        addressOf: name => modelStore.getWireframePath(name),
+        changedOf: address => drafts.get(address)?.text ?? edited[address],
+      });
+      // The timeline is drawn again only if something has changed
+      if (!isStale && JSON.stringify(findings) !== JSON.stringify(modelStore.findings)) modelStore.findings = findings;
+    }, 300);
+    return () => {
+      isStale = true;
+      clearTimeout(timer);
+    };
   });
 
   // Another view begins at its top, unless the address names a place in it
@@ -137,7 +161,7 @@
     <div class="panel">
       <h2>This model cannot be shown yet</h2>
       <pre>{modelStore.error ?? modelStore.notice}</pre>
-      <button onclick={() => modelStore.setView('editor')}>Open it in the editor</button>
+      <button onclick={() => modelStore.setView('editor')}>Open it as JSON</button>
     </div>
   {:else}
     <!-- A model can be wrong in ways that nobody has thought of. Then only this view fails -->
@@ -156,7 +180,7 @@
         <div class="panel">
           <h2>This view cannot show the model</h2>
           <pre>{error instanceof Error ? error.message : String(error)}</pre>
-          <button onclick={() => modelStore.setView('editor')}>Open it in the editor</button>
+          <button onclick={() => modelStore.setView('editor')}>Open it as JSON</button>
         </div>
       {/snippet}
     </svelte:boundary>

@@ -3,9 +3,10 @@
   import { buildPath, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from '../../lib/models';
   import { closeWithBack } from '../../lib/back.svelte';
   import type { StoryStep } from '../../lib/story';
+  import { NAME } from '../../lib/card-text';
   import type { Screen, TimelineScene } from '../../lib/timeline-scene';
   import { DEVICES, type Device, deviceOf, isImage, latest, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
-  import { modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
+  import { elementKey, modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
   import ElementPanel from '../shared/ElementPanel.svelte';
   import ChapterStrip from '../shared/ChapterStrip.svelte';
   import StoryStage from '../shared/StoryStage.svelte';
@@ -71,6 +72,17 @@
     };
   });
 
+  /** What is underlined on the cards. So nobody takes the story for finished that is not */
+  let underlined = $derived.by(() => {
+    const byKey = new Map<string, Set<string>>();
+    for (const { element, fields = [NAME] } of modelStore.findings) {
+      if (!element) continue;
+      const key = elementKey(element);
+      byKey.set(key, new Set([...(byKey.get(key) ?? []), ...fields]));
+    }
+    return new Map(viewModel.items.flatMap(({ id, element }) => (byKey.has(elementKey(element)) ? [[id, byKey.get(elementKey(element))!] as const] : [])));
+  });
+
   let isPlaced = false;
   let lastFocusId: string | null = null;
   let lastFilter = modelStore.timelineFilter;
@@ -78,6 +90,7 @@
   $effect(() => {
     if (!scene) return;
     const arriving = untrack(() => viewModel.items.filter(i => fresh.get(i.id) === 'new').map(i => i.id));
+    untrack(() => scene!.underline(underlined));
     scene.show(viewModel, shownConnections, arriving);
     const { focusId, isWholeWay, timelineFilter: filter } = modelStore;
     untrack(() => {
@@ -110,6 +123,8 @@
       }
     });
   });
+
+  $effect(() => scene?.underline(underlined));
 
   $effect(() => {
     // Also after the model was shown again, because then the marks are gone
@@ -374,7 +389,7 @@
     {#if !scene && !isFlat}
       <p class="message">Loading...</p>
     {:else if viewModel.count === 0}
-      <p class="message">Nothing has happened here yet.<br />Tell your AI about your system, or write in the editor.</p>
+      <p class="message">Nothing has happened here yet.<br />Tell your AI about your system, or write it as JSON.</p>
     {:else if !hasMoved && !selected && !storyStep}
       <button class="big-story" onclick={onStory}>
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l12 7-12 7z" /></svg>

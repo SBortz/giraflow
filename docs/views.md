@@ -1,6 +1,6 @@
 # Views
 
-The same model, looked at in different ways. The tabs are at the top: **Timeline**, **Slices & Scenarios**, **Info**, **Editor** and **How-To**.
+The same model, looked at in different ways. The tabs are at the top: **Timeline**, **Slices & Scenarios**, **Info**, **JSON** and **How-To**.
 
 ## Timeline
 
@@ -13,6 +13,10 @@ Time runs to the right. Actors stand at the top with their screens above them, c
 - Click a card to follow its path. Its details open at the side: values, connections, and the wireframe. The arrow keys go to the next one, and Esc lets go.
 
 ![The grill is selected, with its wireframe at the side](images/web-details.png)
+
+A red wavy line shows where you should look again: under a field, or under the name if it is about the whole card. **To check** at the top lists everything that does not fit the format, all [hints](checks.md) and the questions of the [Information Completeness Check](information-completeness.md). A click leads to the card, and its details say what it is about. In the story and in [other pages](embedding.md) there are no such lines.
+
+![The list of what is to check, and the wavy lines on the cards](images/web-to-check.png)
 
 If you use a screen reader, you get all elements as a list. A browser that cannot show 3D gets that list too.
 
@@ -70,11 +74,11 @@ Tables of all events, views, commands and actors, with where they are and what t
 
 ![Tables of the events and views of the kitchen](images/web-consolidated.png)
 
-## Editor
+## JSON
 
-The model as text. Mistakes, [hints](checks.md) and questions about [information completeness](information-completeness.md) are underlined and listed below, and a click on one goes there. Ctrl+S (Cmd+S on a Mac) saves.
+The model as text, to read and to change. Mistakes, [hints](checks.md) and questions about [information completeness](information-completeness.md) are underlined and listed below, and a click on one goes there. Ctrl+S (Cmd+S on a Mac) saves.
 
-![The editor, with a hint about a name that is spelled wrong](images/web-editor.png)
+![The JSON view, with a hint about a name that is spelled wrong](images/web-editor.png)
 
 If the file has been changed elsewhere meanwhile, Giraflow asks which version counts. Nothing is replaced that you have not seen.
 

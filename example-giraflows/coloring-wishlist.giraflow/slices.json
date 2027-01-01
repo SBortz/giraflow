@@ -430,6 +430,7 @@
           "type": "state",
           "name": "ColoringPictureLibrary",
           "tick": 15,
+          "note": "For thumbnailUrl, the server makes a small copy of each picture.",
           "sourcedFrom": [
             "ImageApproved",
             "ImageCategorized",
@@ -1879,6 +1880,7 @@
             "type": "event",
             "name": "ImageGenerated",
             "tick": 190,
+            "note": "The image service says where the picture is for now: temporaryUrl.",
             "producedBy": "GenerateImage-172",
             "example": {
               "imageId": "img-047",
@@ -2356,6 +2358,7 @@
             "type": "event",
             "name": "ImageStoredLocally",
             "tick": 196,
+            "note": "From now on, the picture is at localPath.",
             "producedBy": "StoreImageLocally-194",
             "example": {
               "imageId": "img-047",
@@ -4431,6 +4434,18 @@
         "ticks": [
           370
         ]
+      },
+      {
+        "name": "WishSubmitted",
+        "ticks": [
+          40
+        ]
+      },
+      {
+        "name": "ImageStoredLocally",
+        "ticks": [
+          196
+        ]
       }
     ],
     "produces": [],
@@ -4440,20 +4455,40 @@
         "name": "Timeline Scenario",
         "steps": [
           {
-            "given": {
-              "event": "ImageCategorized",
-              "data": {
-                "imageId": "img-047",
-                "title": "Friendly Dinosaur Party",
-                "tags": [
-                  "Animals",
-                  "Dinosaurs",
-                  "Party",
-                  "Birthday"
-                ],
-                "categorizedAt": "2026-01-29T10:26:00Z"
+            "given": [
+              {
+                "event": "WishSubmitted",
+                "data": {
+                  "wishId": "wish-001",
+                  "prompt": "A big friendly dinosaur wearing a birthday hat, surrounded by balloons and cake",
+                  "email": "timmy@example.com",
+                  "submittedAt": "2026-01-29T10:15:00Z"
+                }
+              },
+              {
+                "event": "ImageStoredLocally",
+                "data": {
+                  "imageId": "img-047",
+                  "wishId": "wish-001",
+                  "localPath": "/images/img-047.png",
+                  "storedAt": "2026-01-29T10:21:05Z"
+                }
+              },
+              {
+                "event": "ImageCategorized",
+                "data": {
+                  "imageId": "img-047",
+                  "title": "Friendly Dinosaur Party",
+                  "tags": [
+                    "Animals",
+                    "Dinosaurs",
+                    "Party",
+                    "Birthday"
+                  ],
+                  "categorizedAt": "2026-01-29T10:26:00Z"
+                }
               }
-            },
+            ],
             "then": {
               "notifications": [
                 {
@@ -4478,7 +4513,9 @@
           "name": "PendingSuccessNotifications",
           "tick": 380,
           "sourcedFrom": [
-            "ImageCategorized"
+            "ImageCategorized",
+            "WishSubmitted",
+            "ImageStoredLocally"
           ],
           "example": {
             "notifications": [
@@ -5172,6 +5209,18 @@
         "ticks": [
           370
         ]
+      },
+      {
+        "name": "ImageViewed",
+        "ticks": [
+          450
+        ]
+      },
+      {
+        "name": "ImageDownloaded",
+        "ticks": [
+          490
+        ]
       }
     ],
     "produces": [],
@@ -5206,6 +5255,13 @@
                     "Birthday"
                   ],
                   "categorizedAt": "2026-01-29T10:26:00Z"
+                }
+              },
+              {
+                "event": "ImageViewed",
+                "data": {
+                  "imageId": "img-047",
+                  "viewedAt": "2026-01-29T11:00:00Z"
                 }
               }
             ],
@@ -5254,9 +5310,12 @@
           "type": "state",
           "name": "ImageDetail",
           "tick": 460,
+          "note": "viewCount and downloadCount are counted from the events. printUrl is a large copy of the picture, thumbnailUrl a small one.",
           "sourcedFrom": [
             "ImageApproved",
-            "ImageCategorized"
+            "ImageCategorized",
+            "ImageViewed",
+            "ImageDownloaded"
           ],
           "example": {
             "imageId": "img-047",

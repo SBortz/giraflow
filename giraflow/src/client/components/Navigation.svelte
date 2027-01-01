@@ -6,7 +6,7 @@
     { id: 'timeline', label: 'Timeline' },
     { id: 'slice', label: 'Slices & Scenarios' },
     { id: 'table', label: 'Info' },
-    { id: 'editor', label: 'Editor' },
+    { id: 'editor', label: 'JSON' },
     { id: 'howto', label: 'How-To' },
   ];
 </script>

@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.13.0] - 2027-01-01
+
+### Added
+
+- **See in the timeline what is to check.** A red wavy line is under what does not fit or may be missing, and the details of the card say why. **To check** above the timeline lists all of it: what does not fit the format, hints, and the Information Completeness Check. A click leads to the card.
+
+### Changed
+
+- **The tab "Editor" is called "JSON" now**, because that is what it shows.
+- **It knows the wireframes**, too. So it gives hints about them, and asks how somebody knows what they send.
+
 ## [0.12.0] - 2027-01-01
 
 ### Added

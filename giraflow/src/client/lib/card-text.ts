@@ -12,6 +12,8 @@ export interface Span {
 }
 export type CardLine = Span[];
 
+/** To underline the name of a card, and not one of its fields */
+export const NAME = '';
 /** How many letters can stand next to each other on a card */
 const WIDTHS = [30, 38, 46];
 /** With less room beside its name, a value goes below */

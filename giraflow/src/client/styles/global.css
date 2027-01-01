@@ -17,6 +17,8 @@
   --color-actor: #6b7280;
   --color-success: #9ece6a;
   --color-error: #f7768e;
+  /* The wavy line under what somebody has to look at again */
+  --color-look-again: #e11d48;
   --color-warning: #e0af68;
   --color-link: #7aa2f7;
 
