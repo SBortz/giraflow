@@ -132,10 +132,10 @@ export class TimelineScene {
   private highlighted: { id: string | null; path: Path } = { id: null, path: { before: new Set(), after: new Set() } };
   /** Of all fingers that are on the screen */
   private readonly fingers = new Set<number>();
-  private colors: Record<Type | 'card' | 'name' | 'device' | 'text' | 'muted' | 'background' | 'again', string>;
-  private lineColors: Record<Type, string>;
+  private colors!: Record<Type | 'card' | 'name' | 'device' | 'text' | 'muted' | 'background' | 'again', string>;
+  private lineColors!: Record<Type, string>;
   /** The same as in the details beside the timeline */
-  private kindColors: Record<Kind, string>;
+  private kindColors!: Record<Kind, string>;
   private flight: {
     from: THREE.Vector3[];
     to: THREE.Vector3[];
@@ -215,36 +215,7 @@ export class TimelineScene {
     /** Inside of another page */
     isEmbedded = false
   ) {
-    const style = getComputedStyle(document.documentElement);
-    const color = (name: string) => style.getPropertyValue(name).trim();
-    this.colors = {
-      event: color('--color-event'),
-      state: color('--color-state'),
-      command: color('--color-command'),
-      actor: color('--color-actor'),
-      card: color('--bg-card'),
-      name: color('--text-on-color'),
-      device: color('--device'),
-      text: color('--text-primary'),
-      muted: color('--text-secondary'),
-      background: color('--bg-primary'),
-      again: color('--color-look-again'),
-    };
-    this.lineColors = {
-      event: color('--text-event'),
-      state: color('--text-state'),
-      command: color('--text-command'),
-      actor: color('--text-secondary'),
-    };
-    this.kindColors = {
-      key: color('--text-primary'),
-      string: color('--text-warning'),
-      number: color('--text-command'),
-      boolean: color('--text-state'),
-      muted: color('--text-secondary'),
-      state: color('--text-state'),
-      command: color('--text-command'),
-    };
+    this.readColors();
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     // Nothing in the pages can be clicked, and the keyboard does not go there
@@ -306,8 +277,42 @@ export class TimelineScene {
     this.resize();
   }
 
+  /** They are in the style of the page, which can become dark or light */
+  private readColors(): void {
+    const style = getComputedStyle(document.documentElement);
+    const color = (name: string) => style.getPropertyValue(name).trim();
+    this.colors = {
+      event: color('--color-event'),
+      state: color('--color-state'),
+      command: color('--color-command'),
+      actor: color('--color-actor'),
+      card: color('--bg-card'),
+      name: color('--text-on-color'),
+      device: color('--device'),
+      text: color('--text-primary'),
+      muted: color('--text-secondary'),
+      background: color('--bg-primary'),
+      again: color('--color-look-again'),
+    };
+    this.lineColors = {
+      event: color('--text-event'),
+      state: color('--text-state'),
+      command: color('--text-command'),
+      actor: color('--text-secondary'),
+    };
+    this.kindColors = {
+      key: color('--text-primary'),
+      string: color('--text-warning'),
+      number: color('--text-command'),
+      boolean: color('--text-state'),
+      muted: color('--text-secondary'),
+      state: color('--text-state'),
+      command: color('--text-command'),
+    };
+  }
+
   /**
-   * Call again when the model has changed. The camera stays where it is, and cards that were there before glide to their
+   * Call again when the model or the colours of the page have changed. The camera stays where it is, and cards that were there before glide to their
    * new places.
    */
   show(
@@ -315,6 +320,8 @@ export class TimelineScene {
     connections: Connection[],
     arriving: string[]
   ): void {
+    this.readColors();
+    this.scene.fog?.color.set(this.colors.background);
     const before = new Map([...this.cards].map(([id, { mesh }]) => [id, mesh.position.clone()]));
     // What is marked as new may be there since the change before
     this.arriving = this.isCalm ? [] : arriving.filter(id => !before.has(id));

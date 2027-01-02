@@ -5,7 +5,6 @@
 import { mount } from 'svelte';
 import Embed from './Embed.svelte';
 import { modelStore } from './stores/model.svelte';
-import './lib/theme';
 import './styles/fonts.css';
 import './styles/global.css';
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, onDestroy } from 'svelte';
-  import { EditorState } from '@codemirror/state';
+  import { Compartment, EditorState } from '@codemirror/state';
   import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine } from '@codemirror/view';
   import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
   import { HighlightStyle, syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter, foldKeymap } from '@codemirror/language';
@@ -9,7 +9,7 @@
   import { html } from '@codemirror/lang-html';
   import { json, jsonParseLinter } from '@codemirror/lang-json';
   import { tags } from '@lezer/highlight';
-  import { isDark } from '../../lib/theme';
+  import { theme } from '../../lib/theme.svelte';
   import { nodeAt } from '../../lib/json-position';
   import type { Finding } from '../../lib/validation';
 
@@ -38,6 +38,17 @@
     { tag: [tags.null, tags.comment, tags.meta, tags.angleBracket], color: 'var(--text-secondary)' },
   ]);
 
+  const colors = new Compartment();
+  const colorsOf = (isDark: boolean) => [
+    syntaxHighlighting(isDark ? darkStyle : defaultHighlightStyle, { fallback: true }),
+    EditorView.darkTheme.of(isDark),
+  ];
+  $effect(() => {
+    // Read before the editor is there, or nobody would tell about the next change
+    const style = colorsOf(theme.isDark);
+    view?.dispatch({ effects: colors.reconfigure(style) });
+  });
+
   function createEditor() {
     const extensions = [
       lineNumbers(),
@@ -47,7 +58,7 @@
       foldGutter(),
       drawSelection(),
       EditorState.allowMultipleSelections.of(true),
-      syntaxHighlighting(isDark ? darkStyle : defaultHighlightStyle, { fallback: true }),
+      colors.of(colorsOf(theme.isDark)),
       bracketMatching(),
       highlightActiveLine(),
       keymap.of([
@@ -106,7 +117,7 @@
         '.cm-cursor': {
           borderLeftColor: 'var(--text-primary)',
         },
-      }, { dark: isDark }),
+      }),
     ];
 
     const state = EditorState.create({

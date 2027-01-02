@@ -37,17 +37,23 @@ test('slices: scenarios without steps, several events, and many events before a 
   await expect(command.getByText('● Added')).toHaveCount(6);
 });
 
-test('text can be read: at least 4.5 to 1 on white', async ({ page, open }) => {
+for (const name of ['light', 'dark']) test(`text can be read on a ${name} page: at least 4.5 to 1`, async ({ page, open }) => {
   await open({ [FILE]: text(board) });
+  await page.goto(`${new URL(page.url()).origin}/?theme=${name}`);
   const contrasts = await page.evaluate(() => {
     const style = getComputedStyle(document.documentElement);
-    return ['event', 'state', 'command', 'success', 'error', 'warning', 'link', 'secondary'].map(name => {
-      const hex = style.getPropertyValue(`--text-${name}`).trim();
+    const brightness = (color: string) => {
+      const hex = style.getPropertyValue(color).trim();
       const [r, g, b] = [1, 3, 5].map(i => {
         const c = parseInt(hex.slice(i, i + 2), 16) / 255;
         return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
       });
-      return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+    };
+    const card = brightness('--bg-card');
+    return ['event', 'state', 'command', 'success', 'error', 'warning', 'link', 'secondary'].map(name => {
+      const text = brightness(`--text-${name}`);
+      return Math.max(text, card) / Math.min(text, card);
     });
   });
   expect(Math.min(...contrasts)).toBeGreaterThan(4.5);

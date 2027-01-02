@@ -4,6 +4,7 @@
   import { closeWithBack } from '../../lib/back.svelte';
   import type { StoryStep } from '../../lib/story';
   import { NAME } from '../../lib/card-text';
+  import { theme } from '../../lib/theme.svelte';
   import type { Screen, TimelineScene } from '../../lib/timeline-scene';
   import { DEVICES, type Device, deviceOf, isImage, latest, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
   import { elementKey, modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
@@ -89,6 +90,7 @@
   let wasWholeWay = false;
   $effect(() => {
     if (!scene) return;
+    void theme.isDark;
     const arriving = untrack(() => viewModel.items.filter(i => fresh.get(i.id) === 'new').map(i => i.id));
     untrack(() => scene!.underline(underlined));
     scene.show(viewModel, shownConnections, arriving);
@@ -129,6 +131,7 @@
   $effect(() => {
     // Also after the model was shown again, because then the marks are gone
     void viewModel;
+    void theme.isDark;
     scene?.mark(fresh);
   });
 
@@ -153,6 +156,8 @@
   // What the actors see, also if it is not saved yet
   $effect(() => {
     if (!scene) return;
+    // They go away when the cards are painted again
+    void theme.isDark;
     const version = wireframeReloadSignal.value;
     const drafts = modelStore.wireframeDrafts;
     const edited = modelStore.editedWireframes;

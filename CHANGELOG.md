@@ -2,11 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.14.0] - 2027-01-02
 
 ### Added
 
-- **A dark page.** With `?theme=dark` in the address, for example on a stage or in a recording. All views are dark then, also the timeline in space and a model in your own page. Blue, orange and green stay what they are. Without it, everything looks as before, whatever the system prefers.
+- **Day and night.** The small moon at the top right makes the whole page dark, also the timeline in space and the story, and the sun makes it light again. Blue, orange and green stay what they are. Giraflow remembers it in your browser. It begins light, whatever the system prefers.
+- **`?theme=dark` in the address** does the same, for a recording, a stage, or a model in your own dark page. See [On a dark page](docs/embedding.md#on-a-dark-page).
 
 ## [0.13.0] - 2027-01-01
 
