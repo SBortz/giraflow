@@ -379,6 +379,18 @@ class ModelStore {
     this.loaded = true;
   }
 
+  private sentWireframes = $state.raw<Record<string, string>>({});
+
+  /** The page around it has brought the model itself. It goes nowhere else */
+  showSent(model: unknown, wireframes: unknown) {
+    this.embedded = new URL('/sent.giraflow.json', location.origin).href;
+    this.notice = null;
+    const texts = Object.entries(typeof wireframes === 'object' && wireframes !== null ? wireframes : {});
+    this.sentWireframes = Object.fromEntries(texts.flatMap(([name, text]) => (typeof text === 'string' ? [[this.getWireframePath(name), text]] : [])));
+    this.show(typeof model === 'string' ? model : JSON.stringify(model));
+    this.loaded = true;
+  }
+
   // --- Web version ---
 
   openPublic() {
@@ -562,7 +574,7 @@ class ModelStore {
   }
 
   get editedWireframes(): Record<string, string> {
-    return this.ownModel?.editedWireframes ?? {};
+    return this.ownModel?.editedWireframes ?? this.sentWireframes;
   }
 
   setWireframeDraft(src: string, draft: { text: string; from: string } | null) {

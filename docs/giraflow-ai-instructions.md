@@ -392,36 +392,45 @@ Recommend beginning in the browser also if it shall run elsewhere later. It show
 
 ### The First Version: Watch the Software at Work
 
-Somebody who would never read a model or code sees here whether the software fits into their day. So recommend it for every application, and begin it as soon as the first slices can be used. It is one page in the browser with the place where the software is used, in 3D, and with the real screens.
+Somebody who would never read a model or code sees here whether the software fits into their day. So recommend it for every application, and begin it as soon as the first slices can be used.
 
-**The place**
+It is like a film of the software in use, and the model is its control. On one page there are three things, and nothing else:
 
-- Every actor is a person at their place, with head, body, arms and legs, who walks, turns and does things with their hands. What they work on is there as a thing that goes from one to the next: an order, a parcel, a patient’s file
-- **Every screen can be seen in the scene.** The device of the wireframe stands or hangs where the actor works, large enough, and turned so that it can be read from where somebody looks at it. On it is the real page with what it shows now, not a picture of a screen and not a symbol
+1. **The place** where the software is used, in 3D, with the people at work. It takes the most room
+2. **One screen**, large: the real page of whoever is followed, with their name and a few words about what they are doing or waiting for
+3. **The timeline of the model**, as Giraflow shows it, with all chapters and steps
 
-**The screens beside it**
+On a phone, they stand below each other in this order.
 
-- The same page is there once more, large and next to the scene. In it, somebody can press the buttons themselves
-- A row with the names of all actors switches between them. Also one place where all screens are next to each other
+**The timeline is the control**
+
+- Put Giraflow itself into the page: `<iframe src="https://www.giraflow.dev/embed?steered&theme=dark">`. It has the buttons for pause and for the next step, all chapters, and a card for each step. Do not build your own. How the two talk to each other: https://giraflow.dev/docs/embedding#your-page-tells-the-story. Send the model with `show`, then it stays in the browser
+- **The place and the timeline are always at the same step.** When the next step begins in the place, tell the timeline. When somebody chooses a step or a chapter there, the place goes to it at once, forwards and backwards
+- To go forwards, let the time of the place run without drawing. To go back, begin a new one unseen, let it run to the step, and then exchange the two. So everything is always where it has to be
+
+**It runs like a film**
+
+- It plays the timeline of the model, read from the file: the same steps in the same order, with the same values. Each step is done by the actor who does it in the model: they look at their view, press the button, and then it has happened
+- It goes on without stops. While one does the next step, the others finish what they are doing, wait, or go back to their place
+- If a view shows something else than its example in the model, it says so at once
 
 **Follow somebody**
 
-- Whoever is chosen, in the row or with a click in the scene, is followed: the camera goes there and stays with them, and their screen is the large one. So you watch one role at work, and then the next one. "Everybody" shows the whole place again
-- It says in a few words what this person is doing now, or for what they are waiting, and for how long
+- A row of names above the screen: the story, everybody, and each actor. "The story" follows whoever does the next step, and is what it begins with. An actor is followed all the time, also while they wait. "Everybody" shows the whole place
+- A click on somebody in the place follows them too
 
-**The story of the model**
+**The people and their screens**
 
-- It begins with the timeline of the model, read from the file: the same steps in the same order, with the same values, until the end. Each step is done by the actor who does it in the model: they look at their view, press the button, and then it has happened
-- The chapter and the name of the step stand there, in the words of the model. Somebody can stop, go on step by step, make it faster, and begin again
-- If a view shows something else than its example in the model, it says so at once
-- After the story, it may go on by itself: everybody looks at their view and does what is to be done there
+- Every actor is a person at their place, with head, body, arms and legs, who walks, turns and does things with their hands. What they work on is there as a thing that goes from one to the next: an order, a parcel, a patient’s file
+- **What hangs on a wall or stands on a desk can be read in the place itself:** large, turned to whoever looks, with the real page on it, not a picture of it
+- **A phone or a small tablet is in somebody’s hand or in front of them, as small as it is.** Nobody can read it there. So it is the large screen next to the place that counts, in the shape of the device
 
 **What holds for all of it**
 
-- They use the real application: the real views, the real commands, the real pages. The scene shows what has happened and decides nothing. Without it, the application works just the same
-- three.js is enough, with simple shapes, warm light and soft shadows. It has to work on a phone too: the scene above, the screen below
-- Look at it yourself, with screenshots at several moments and for every actor: can each screen be read, does nobody stand inside of a table, is nothing in front of the person who is followed?
-- An example: https://boundlessdb.dev/kitchen
+- They use the real application: the real views, the real commands, the real pages. Somebody can press the buttons on the large screen themselves. The place shows what has happened and decides nothing. Without it, the application works just the same
+- three.js is enough, with simple shapes, warm light and soft shadows
+- Look at it yourself, with screenshots at several steps and for every actor, large and on a phone: can the screens be read, does nobody stand inside of a table, is nothing in front of the person who is followed? Then choose a chapter further on, and one further back
+- An example, small enough to read: https://github.com/SBortz/giraflow/tree/main/trials/kitchen, and [what it looks like](https://giraflow.dev/landing/trial-kitchen/scene.html)
 
 ### The Last Check
 
