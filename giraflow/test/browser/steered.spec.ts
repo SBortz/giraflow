@@ -57,6 +57,8 @@ test('a page around it tells the story, and hears what somebody chooses in the t
     { giraflow: 'go', tick: 2, name: 'Knock' },
     { giraflow: 'go', tick: 4, name: 'Bell' },
     { giraflow: 'pause' },
+    // It was the last step, so it begins again
+    { giraflow: 'go', tick: 1, name: 'Guest' },
     { giraflow: 'play' },
   ]);
   await say(page, { giraflow: 'at', tick: 4, isPlaying: false });
