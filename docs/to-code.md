@@ -18,13 +18,7 @@ Slices are not in the model, because they follow from it. Giraflow writes them i
 
 The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. It asks which [stack](stacks.md) you want, and suggests one if you do not know.
 
-What is done, the AI notes in the model, so it is known in the next conversation too:
-
-```json
-{ "type": "command", "name": "ShipOrder", "tick": 40, "status": "implemented" }
-```
-
-`status` is a text of your choice, or an object if you need more.
+How far the work is does not stand in the model, on purpose. The model says what the system does, and that stays true, whoever builds it and however far they are. What is done, [the tests](#tests-from-the-model) say, and everything else belongs wherever you keep your tasks.
 
 ## Tests From the Model
 

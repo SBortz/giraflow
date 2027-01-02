@@ -99,7 +99,6 @@ In the file it is called `state`.
 |---|---|---|
 | `sourcedFrom` | required | The names of the events that it is made of, also those which come later |
 | `example` | | What the view shows at this place |
-| `status` | | How far the [implementation](to-code.md) is |
 | `attachments` | | [More about it](#attachments) |
 
 ## Actor
@@ -132,7 +131,6 @@ In the file it is called `state`.
 | Field | | |
 |---|---|---|
 | `example` | | What the command carries |
-| `status` | | How far the [implementation](to-code.md) is |
 | `attachments` | | [More about it](#attachments) |
 
 ## Chapter

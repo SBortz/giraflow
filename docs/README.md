@@ -21,7 +21,7 @@ These pages are also at [giraflow.dev/docs](https://giraflow.dev/docs/), with a 
 - [Information Completeness Check](information-completeness.md): where everything comes from, and who needs it
 - [In the terminal](terminal.md): every command
 - [In your own page](embedding.md): a model to walk through, in your documentation or your blog
-- [From model to code](to-code.md): slices, status, BoundlessDB
+- [From model to code](to-code.md): slices, tests, BoundlessDB
 - [Stacks](stacks.md): what to build it with, and how each kind of card becomes code
 
 **Good to know**
