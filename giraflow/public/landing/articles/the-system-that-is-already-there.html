@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- Written by a script from a recording of the experiment. It is not linked anywhere yet -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The system that is already there · Giraflow</title>
+<meta name="description" content="Event Modeling usually begins with an empty page. Most work on software does not. Can you draw an event model of a system that only has tables? We tried it with a small one.">
+<meta property="og:title" content="The system that is already there">
+<meta property="og:description" content="Event Modeling usually begins with an empty page. Most work on software does not. Can you draw an event model of a system that only has tables? We tried it with a small one.">
+<meta property="og:type" content="article">
+<meta property="og:image" content="https://giraflow.dev/landing/articles/the-system-that-is-already-there.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/landing/family.css">
+<style>
+.article { max-width: 776px; margin: 0 auto; padding: 0 32px; } .article h1 { margin-top: 12px; } .article h2 { margin-top: 72px; font-size: 32px; } .article > p { margin-top: 20px; font-size: 18px; color: #d5deeb; } .article > p.lead { font-size: 21px; line-height: 1.5; color: var(--muted); }
+.article > p.kind { margin-top: 0; padding-top: 72px; color: var(--accent); font-weight: 600; } .article > p.small { margin-top: 14px; font-size: 15px; color: var(--muted); }
+.article figure { margin: 40px auto 0; width: min(1080px, 100vw - 64px); position: relative; left: 50%; transform: translateX(-50%); } .article figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.card { margin-top: 32px; border: 1px solid var(--event); border-radius: 10px; overflow: hidden; background: #241f2c; } .card > p { margin: 14px 20px 0; } .card > .name { margin: 0; padding: 9px 20px; background: var(--event); color: #1a1d26; font: 600 15px/1.5 'JetBrains Mono', monospace; }
+.tables { display: flex; flex-wrap: wrap; gap: 18px 36px; padding: 16px 20px 20px; } .table { max-width: 100%; overflow-x: auto; } .table p { font-size: 15px; } .table i { margin-left: 4px; font-style: normal; font-weight: 600; } .table table { border-spacing: 0 3px; border-collapse: separate; font: 13px/1.4 'JetBrains Mono', monospace; margin-left: -2px; } .table th { padding: 2px 10px; text-align: left; font-weight: 400; font-size: 12px; color: var(--muted); } .table td { padding: 4px 10px; white-space: nowrap; background: #353b4e; } .table td.op { background: none; padding: 4px 4px 4px 2px; font-weight: 700; }
+.table .insert td:not(.op) { background: #1d4a33; } .table .update .new { background: #6a4a14; } .table .delete td:not(.op) { background: #5b2432; } i.insert, .insert .op { color: #7fd69b; } i.update, .update .op { color: #ffc266; } i.delete, .delete .op { color: #ff9aae; } .table s { color: #c3b491; }
+.gone { margin: 0 20px 20px; padding: 12px 16px; border-radius: 8px; background: #39435a; font-size: 16px; } .gone ul { margin: 4px 0 0 18px; }
+.frame2 { margin-top: 32px; padding: 16px; border: 2px dashed var(--event); border-radius: 14px; background: #35231c; } .frame2 > p { color: var(--event); font-weight: 600; } .frame2 .card { margin-top: 14px; }
+.ask { width: 100%; margin-top: 32px; border-collapse: collapse; font-size: 16px; } .ask th, .ask td { padding: 14px 16px 14px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); font-weight: 400; } .ask thead th { color: var(--muted); font-size: 14px; } .ask tbody th { width: 44%; } .ask .no { color: #ff9aae; }
+.article ul.points { margin: 20px 0 0; list-style: none; display: grid; gap: 20px; font-size: 18px; color: #d5deeb; } .points b { display: block; color: var(--text); }
+@media (max-width: 640px) { .article { padding: 0 20px; } .article > p.kind { padding-top: 48px; } .article h2 { margin-top: 56px; font-size: 27px; } .article > p, .article ul.points { font-size: 17px; } .article > p.lead { font-size: 19px; } .article figure { width: 100vw; } .article figure img { border-radius: 0; border-width: 1px 0; } .article figcaption { padding: 0 20px; } .tables { padding: 14px; } .card > p { margin: 12px 14px 0; } .gone { margin: 0 14px 14px; } .frame2 { padding: 10px; } .table th, .table td { padding-left: 6px; padding-right: 6px; } .table table { font-size: 12px; } .ask { font-size: 15px; } .ask th, .ask td { padding-right: 10px; } }
+</style>
+</head>
+<body class="giraflow">
+<header><div class="wide"><div class="family-switch" role="navigation" aria-label="Projects"><a class="brand" href="/" aria-current="true"><img class="giraffe" src="/landing/images/giraffe.png" alt=""><img class="name" src="/landing/images/giraflow.svg" alt="Giraflow"></a><a class="brand" href="https://boundlessdb.dev" title="Build it with BoundlessDB"><svg class="sign" viewBox="0 0 32 32" aria-hidden="true"><path d="M17.05 4.05A12 12 0 1 0 27.95 14.95" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/><g fill="#22d3ee"><circle cx="11.5" cy="20.5" r="2.25"/><circle cx="18" cy="14" r="2.25"/><circle cx="24.5" cy="7.5" r="2.25"/></g></svg><span>Boundless<i>DB</i></span></a></div><nav><a href="/docs/">Docs</a><a href="https://github.com/SBortz/giraflow">GitHub</a><a href="https://www.npmjs.com/package/giraflow">npm</a></nav><a class="button" href="/app">Open Giraflow</a></div></header>
+<main><article class="article">
+<p class="kind">Research, January 2027</p>
+<h1>The system that is already there</h1>
+<p class="lead">Event Modeling usually begins with an empty page. Most work on software does not. Can you draw an event model of a system that only has tables? We tried it with a small one.</p>
+<figure><img src="/landing/articles/the-system-that-is-already-there.jpg" width="1800" height="1029" alt="A timeline on black. On the left the command PlaceOrder, below it the event OrderPlaced with four small tables and what changed in them, on the right the screens that show it"><figcaption>A guest places an order. Below it is what the database writes down, on the right what the kitchen sees.</figcaption></figure>
+
+<h2>An empty page is the easy case</h2>
+<p>On an empty page, you decide what shall happen. In a system that has been running for years, all of that has been decided already, by many people, one change at a time. The business depends on it. Before anybody can change it, somebody has to understand it.</p>
+<p>That is where a picture of the whole story would help the most. And it is where <a href="https://eventmodeling.org">Event Modeling</a> does not seem to fit, because many of these systems have no events. They have tables, and the tables only say how things are now.</p>
+<p>We think this is the greater challenge, and we want Giraflow to help with it one day. So we have begun to find out how.</p>
+
+<h2>One transaction is one event</h2>
+<p>There are events in such a system after all. Whenever it commits a transaction, something has happened. It just does not say what.</p>
+<p>So we draw every transaction as an event, with what it has changed in the tables. Which rows those are, the database can tell. What it means, only people can. They give it a name and a short sentence.</p>
+<div class=card><p class=name>● OrderPlaced</p><p>Number 7 orders two burgers and pays</p><div class=tables><div class=table tabindex=0><p><b>Orders</b> <i class=insert>+1</i></p><table><tr><th></th><th>OrderNo</th><th>StandNo</th><th>Status</th><th>CreatedAt</th></tr><tr class=insert><td class=op>+</td><td class=same>O-001</td><td class=same>7</td><td class=same>Placed</td><td class=same>12:05:00</td></tr></table></div><div class=table tabindex=0><p><b>OrderItems</b> <i class=insert>+2</i></p><table><tr><th></th><th>ItemNo</th><th>OrderNo</th><th>Status</th></tr><tr class=insert><td class=op>+</td><td class=same>O-001-1</td><td class=same>O-001</td><td class=same>Open</td></tr><tr class=insert><td class=op>+</td><td class=same>O-001-2</td><td class=same>O-001</td><td class=same>Open</td></tr></table></div><div class=table tabindex=0><p><b>Payments</b> <i class=insert>+1</i></p><table><tr><th></th><th>OrderNo</th><th>Kind</th><th>Amount</th></tr><tr class=insert><td class=op>+</td><td class=same>O-001</td><td class=same>Card</td><td class=same>24</td></tr></table></div><div class=table tabindex=0><p><b>Stock</b> <i class=update>~2</i></p><table><tr><th></th><th>Ingredient</th><th>Sellable</th></tr><tr class=update><td class=op>~</td><td class=same>Bun</td><td class=new><s>30</s> 28</td></tr><tr class=update><td class=op>~</td><td class=same>Patty</td><td class=new><s>16</s> 14</td></tr></table></div></div><div class=gone><b>After this, nowhere any more</b><ul><li>At which terminal</li></ul></div></div>
+<p class="small">Green rows are new. Yellow cells have changed, with the old value crossed out. Columns that only matter to the technology are left out.</p>
+
+<h2>The same kitchen, twice</h2>
+<p>We already had a complete model of a burger kitchen that stores its events, the <a href="https://boundlessdb.dev/kitchen">Scalable Kitchen</a>. Guests order, patties go on the grill, somebody complains, and in the evening the day is closed.</p>
+<p>For this experiment, we built the kitchen again on an ordinary SQL database with 10 tables. Then all 85 commands of the story ran on it, in the same order, while we recorded what every transaction changed. The cards on this page come from that recording.</p>
+<table class="ask"><thead><tr><th></th><th>With events</th><th>With tables</th></tr></thead><tbody>
+<tr><th scope=row>Events in the model</th><td>106</td><td>86</td></tr>
+<tr><th scope=row>What gets written</th><td>106 events added</td><td>53 rows added, 143 changed, 10 deleted</td></tr>
+<tr><th scope=row>Old values that are overwritten</th><td>none</td><td>162</td></tr>
+<tr><th scope=row>Screens that show exactly what they should</th><td>150</td><td>126 of 150</td></tr>
+</tbody></table>
+<p>On the other 24 screens, only points in time are missing, for example since when a station has been behind. For the daily work, the tables are nearly always enough. And the two models can be read in the same way: almost every event has the same name.</p>
+
+<h2>One transaction, two things</h2>
+<p>Ali cancels an order. For the database, that is one transaction. For the restaurant, two things have happened: the order is cancelled, and the guest has their money back. So there are two events, with a frame around them that says they are written together today.</p>
+<div class=frame2><p>One transaction, two things have happened</p><div class=card><p class=name>● OrderCancelled</p><p>The guest does not want to wait any longer</p><div class=tables><div class=table tabindex=0><p><b>Orders</b> <i class=update>~1</i></p><table><tr><th></th><th>OrderNo</th><th>Status</th><th>CancelledAt</th></tr><tr class=update><td class=op>~</td><td class=same>O-009</td><td class=new><s>Placed</s> Cancelled</td><td class=new>12:53:12</td></tr></table></div><div class=table tabindex=0><p><b>OrderItems</b> <i class=update>~4</i></p><table><tr><th></th><th>ItemNo</th><th>Status</th></tr><tr class=update><td class=op>~</td><td class=same>O-009-1</td><td class=new><s>Open</s> Cancelled</td></tr><tr class=update><td class=op>~</td><td class=same>O-009-2</td><td class=new><s>Open</s> Cancelled</td></tr><tr class=update><td class=op>~</td><td class=same>O-009-3</td><td class=new><s>Open</s> Cancelled</td></tr><tr class=update><td class=op>~</td><td class=same>O-009-4</td><td class=new><s>Open</s> Cancelled</td></tr></table></div><div class=table tabindex=0><p><b>Stock</b> <i class=update>~2</i></p><table><tr><th></th><th>Ingredient</th><th>Sellable</th></tr><tr class=update><td class=op>~</td><td class=same>Bun</td><td class=new><s>97</s> 101</td></tr><tr class=update><td class=op>~</td><td class=same>Patty</td><td class=new><s>96</s> 100</td></tr></table></div></div><div class=gone><b>After this, nowhere any more</b><ul><li>Why it was cancelled</li></ul></div></div><div class=card><p class=name>● MoneyRefunded</p><p>48 francs go back to the card</p><div class=tables><div class=table tabindex=0><p><b>Payments</b> <i class=insert>+1</i></p><table><tr><th></th><th>OrderNo</th><th>Kind</th><th>Amount</th></tr><tr class=insert><td class=op>+</td><td class=same>O-009</td><td class=same>Refund</td><td class=same>-48</td></tr></table></div></div></div></div>
+<p>In the model with events, the refund was only part of the cancellation. Here the tables were clearer than our events.</p>
+
+<h2>What is not there any more</h2>
+<p>A table forgets what it overwrites. The gray box on a card says what nobody can find out after this transaction. Here the automation calls Noa for help, because too much work is waiting. The table knows that Noa is coming. It does not know why.</p>
+<div class=card><p class=name>● HelpCalled</p><p>The automation calls Noa</p><div class=tables><div class=table tabindex=0><p><b>Employees</b> <i class=update>~1</i></p><table><tr><th></th><th>Name</th><th>Status</th><th>Station</th><th>ExpectedAt</th></tr><tr class=update><td class=op>~</td><td class=same>Noa</td><td class=new><s>Off</s> Coming</td><td class=new>Assembly</td><td class=new>12:32:48</td></tr></table></div></div><div class=gone><b>After this, nowhere any more</b><ul><li>Why Noa was called, by whom and when</li></ul></div></div>
+<p>You only notice it when somebody asks. At the end of the story, we asked both kitchens the same questions:</p>
+<table class="ask"><thead><tr><th>Question</th><th>With events</th><th>With tables</th></tr></thead><tbody><tr><th scope=row>How many burgers can we still sell?</th><td>99</td><td>99, with one short query</td></tr><tr><th scope=row>How long did number 6 wait before they complained?</th><td>12 minutes</td><td>12 minutes</td></tr><tr><th scope=row>Why was Noa called for help at 12:31?</th><td>Assembly was 102 seconds behind</td><td class=no>Nobody knows any more</td></tr><tr><th scope=row>From which batch is the patty in burger O-003-2?</th><td>P-003</td><td class=no>Nobody knows any more</td></tr><tr><th scope=row>What was on the grill at 12:32?</th><td>3 patties, batch P-005</td><td class=no>Nobody knows any more</td></tr><tr><th scope=row>When did the delivery really arrive?</th><td>12:50</td><td>Only the planned time is there</td></tr></tbody></table>
+<p>To be fair: our tables have only what the screens need. Every one of these gaps can be closed with another column or a log. But somebody has to know beforehand that the question will come.</p>
+
+<h2>What we take from it</h2>
+<ul class="points">
+<li><b>The story can be told either way.</b>The steps are the same, and so are nearly all of the names. You can follow what happens without knowing how the data is stored.</li>
+<li><b>The gray boxes may be the most useful part.</b>They show where a system forgets something. Where that hurts, it might be worth storing events first: in one place, without rebuilding everything.</li>
+<li><b>The names are the real work.</b>A recording finds the changes. What they mean has to come from people who know the business.</li>
+</ul>
+
+<h2>What we do not know yet</h2>
+<ul class="points">
+<li><b>Does it work with a real system?</b>Our kitchen is small, and we built it ourselves. A system that has grown for years can have hundreds of tables.</li>
+<li><b>Where do the transactions come from?</b>Many databases can report which rows have changed. We have not tried yet whether a readable model can come out of that.</li>
+<li><b>What if a transaction is not one event?</b>A job at night may change thousands of rows. And something that is one thing for the business may need several transactions.</li>
+<li><b>What will it become?</b>A part of Giraflow, a tool of its own, or only a way to draw. It is an experiment so far, and you cannot download it.</li>
+</ul>
+<p>Do you look after a system like that? <a href="https://github.com/SBortz/giraflow/issues">Tell us</a> what such a picture would have to show you.</p>
+</article></main>
+<footer><div class="wide"><span class="family">Design with <a href="/">Giraflow</a>, build with <a href="https://boundlessdb.dev">BoundlessDB</a>. An open-source hobby project.</span><a href="/docs/">Docs</a><a href="https://github.com/SBortz/giraflow">GitHub</a><a href="https://www.npmjs.com/package/giraflow">npm</a><a href="https://www.youtube.com/@giraflowdev">YouTube</a><span>MIT license</span></div></footer>
+</body>
+</html>
