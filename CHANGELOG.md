@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- **Your page tells the story.** With `steered`, the embedded timeline becomes the control of a film, a 3D scene or a demo that you show yourself: all chapters and steps as a bar, and the timeline below it, always at the same step. And a page can bring the model itself, without an address. See [In your own page](docs/embedding.md#your-page-tells-the-story).
 - **The instructions for your AI say how to build with several agents.** Each slice goes to a new one that sees only its own part. In the end, one that has written none of the code compares everything with the model.
 
 ### Changed

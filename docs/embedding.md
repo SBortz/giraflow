@@ -45,6 +45,32 @@ With `&theme=dark` before the `#`, the timeline is dark:
 https://giraflow.dev/embed?model=https://example.com/shop.giraflow.json&theme=dark
 ```
 
+## Your Page Tells the Story
+
+With `steered` in the address, the timeline becomes the control of something that you show yourself: a film, a 3D scene, a demo of the real software. It shows the chapters and all steps as a bar, and below it the timeline. Your page says which step it is now. Whoever clicks a step, a chapter or a card wants to go there, and your page hears about it.
+
+```html
+<iframe id="timeline" src="https://giraflow.dev/embed?steered&model=https://example.com/shop.giraflow.json" height="280"></iframe>
+<script>
+  const timeline = document.querySelector('#timeline').contentWindow;
+  const say = message => timeline.postMessage(message, '*');
+
+  addEventListener('message', ({ data, source }) => {
+    if (source !== timeline) return;
+    if (data.giraflow === 'ready') say({ giraflow: 'at', tick: 10, isPlaying: true });
+    if (data.giraflow === 'go') showStep(data.tick, data.name);
+    if (data.giraflow === 'play' || data.giraflow === 'pause') setPlaying(data.giraflow === 'play');
+  });
+</script>
+```
+
+| From your page | |
+|---|---|
+| `{ giraflow: 'at', tick, name, isPlaying }` | Where the story is. `name` is only needed if several elements have the same tick |
+| `{ giraflow: 'show', model, wireframes }` | The model itself, if it has no address. Leave out `model=` then. It stays in the browser of your reader |
+
+Say where you are whenever your page comes to the next step, also after somebody has chosen one.
+
 ## What Others Can See
 
 Everything that is in the file. It is public as soon as it is on the web, also without the embedding. The page reads it in the browser of your reader and sends nothing anywhere.
