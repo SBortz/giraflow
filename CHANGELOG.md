@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- **A model does not say how far the work on it is.** `status` of commands and views is gone from the documentation and the instructions for your AI. A model says what the system does, and a slice is done when its scenarios pass. Older models with a `status` still open.
+
 ## [0.14.0] - 2027-01-02
 
 ### Added

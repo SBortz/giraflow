@@ -281,7 +281,8 @@
           "items": { "$ref": "#/$defs/Attachment" }
         },
         "status": {
-          "description": "Implementation status of this slice. Can be a simple string (e.g. 'implemented', 'planned') or a complex status object.",
+          "deprecated": true,
+          "description": "Not used any more: a model says what the system does, not how far the work on it is. Only accepted so that older models still open.",
           "oneOf": [
             { "type": "string" },
             { "type": "object", "additionalProperties": true }
@@ -364,7 +365,8 @@
           "items": { "$ref": "#/$defs/Attachment" }
         },
         "status": {
-          "description": "Implementation status of this slice. Can be a simple string (e.g. 'implemented', 'planned') or a complex status object.",
+          "deprecated": true,
+          "description": "Not used any more: a model says what the system does, not how far the work on it is. Only accepted so that older models still open.",
           "oneOf": [
             { "type": "string" },
             { "type": "object", "additionalProperties": true }

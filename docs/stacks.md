@@ -85,6 +85,6 @@ And the timeline is one, too. A test reads the model and plays it through with t
 ## In Which Order
 
 1. The events as types, and the test that reads the model. It fails everywhere.
-2. One slice after the other, along the timeline, until its scenarios pass. Set its [`status`](to-code.md#with-an-ai) to `implemented`.
+2. One slice after the other, along the timeline, until its scenarios pass.
 3. The page or the loop that belongs to it. After a few slices, there is something to click.
 4. Where it runs comes last. Until then, the store can be in memory.

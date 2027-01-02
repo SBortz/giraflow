@@ -344,7 +344,7 @@ Giraflow can go through the timeline step by step, and shows each step large wit
    - Implement one complete vertical slice at a time
    - Finish and verify one slice before starting the next
    - Respect the exact models from the giraflow model
-   - Track the status of implementation of a slice (command || state) in the `status` field of the command or state in the *.giraflow.json file. Use "implemented" for completed slices.
+   - A slice is done when its scenarios pass with the real code. Do not write into the model how far you are: it says what the system does, not who is working on it. Keep that wherever you keep your tasks
 
 3. **No Shared Components | Isolation Over DRY**
    - Do NOT create reusable utilities, helpers, or shared abstractions for what the business does. What puts the slices together, stores events or connects pages is there once
