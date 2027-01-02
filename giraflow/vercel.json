@@ -8,6 +8,7 @@
     { "source": "/app", "destination": "/index-public.html" },
     { "source": "/app/(.*)", "destination": "/index-public.html" },
     { "source": "/embed", "destination": "/embed.html" },
+    { "source": "/articles/:page", "destination": "/landing/articles/:page.html" },
     { "source": "/docs/:page", "destination": "/docs/:page.html" }
   ],
   "headers": [
