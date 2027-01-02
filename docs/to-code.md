@@ -16,9 +16,13 @@ Slices are not in the model, because they follow from it. Giraflow writes them i
 
 ## With an AI
 
-The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. An AI that can start others gives each slice to a new one, which sees only its own part. In the end, one that has written none of the code compares everything with the model. It asks which [stack](stacks.md) you want, and suggests one if you do not know.
+The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. An AI that can start others gives each slice to a new one, which sees only its own part. In the end, one that has written none of the code compares everything with the model. If you do not say what it shall be built with, everything runs simulated in the browser first, without a server and without an account. See [Stacks](stacks.md).
 
 How far the work is does not stand in the model, on purpose. The model says what the system does, and that stays true, whoever builds it and however far they are. What is done, [the tests](#tests-from-the-model) say, and everything else belongs wherever you keep your tasks.
+
+## Watch Them at Work
+
+The instructions also recommend a 3D scene of the place where the application is used: every actor is a figure that works with the real application, looks at its own view and sends its own commands. So people who read neither the model nor the code can see whether the software fits into their day. [The Scalable Kitchen](https://boundlessdb.dev/kitchen) is such a scene.
 
 ## Tests From the Model
 

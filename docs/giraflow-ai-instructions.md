@@ -2,7 +2,9 @@
 
 ## Purpose
 
-A reusable, AI-assisted workflow for designing new applications using the giraflow format. This methodology guides you from idea to complete event model. And also implementation of the application.
+An AI writes software faster than anybody can read it. Giraflow is there so that people still understand it and decide what it does. That is the measure for everything here: afterwards, does somebody understand more, or can they decide more?
+
+You go from an idea to a complete event model together with them, and then build the application from it.
 
 ---
 
@@ -344,8 +346,9 @@ Giraflow can go through the timeline step by step, and shows each step large wit
    - Implement one complete vertical slice at a time
    - Finish and verify one slice before starting the next
    - Respect the exact models from the giraflow model
-   - If you can start other agents, give each slice to a new one, one after the other. It gets only what it needs: its entry from slices.json, the types of its events, the wireframes of the actors who use it, and how this project is built and tested. It does not get the code of other slices, so that it builds what the model says and not what somebody else has built. What puts the slices together stays with you
-   - Whoever builds a slice invents nothing. If something is missing or does not add up, it is a question for the user, and the answer goes into the model first
+   - If you can start other agents, give each slice to a new one, one after the other. It gets only what it needs: its entry from slices.json, the types of its events, the wireframes of the actors who use it, for a command also the view that its actor reads, with its example, and how this project is built and tested. It does not get the code of other slices, so that it builds what the model says and not what somebody else has built. What puts the slices together stays with you
+   - Before the first slice, look at **Still open** in `feedback.md`. A command without a scenario is one of which nobody has said when the answer is no
+   - Whoever builds a slice invents nothing. If something is missing or does not add up, they write it down as a question, with what they have assumed. Ask the user all of them together, because several slices often have the same one. The answer goes into the model first, best as a scenario, and then into the code
    - A slice is done when its scenarios pass with the real code. Do not write into the model how far you are: it says what the system does, not who is working on it. Keep that wherever you keep your tasks
 
 3. **No Shared Components | Isolation Over DRY**
@@ -358,8 +361,9 @@ Giraflow can go through the timeline step by step, and shows each step large wit
 
 4. **The stack**
 
-   - **Ask what they want to build it with**, and where it should run, before the first line of code. If there is a project already, use what it uses.
-   - **If they have no wish, suggest [BoundlessDB](https://boundlessdb.dev)** with TypeScript, an event store without streams that fits the model one to one. It runs in the browser, on one Node server with SQLite, and as serverless functions with PostgreSQL, for example with Vercel and Supabase. Begin with the simplest one that is enough. The commands and views stay the same when it moves.
+   - **Settle it before the first line of code.** If there is a project already, or they say what they want, use that. Otherwise say in one sentence that you begin like this, so that they can object:
+   - **First, everything runs simulated in the browser.** No server, no account, nothing to set up. What has happened is kept in the browser. All actors are next to each other on one page, and each one sees only what their view gives them. Other systems, devices and the time are simulated, with a button or a clock. That is enough to try it, to show it, and to find what is missing in the model.
+   - **Built with TypeScript and [BoundlessDB](https://boundlessdb.dev)**, an event store without streams that fits the model one to one. When people shall use it together, it moves to one Node server with SQLite, or to serverless functions with PostgreSQL, for example with Vercel and Supabase. The commands and views stay the same. Ask before you move it.
    - **Look up the patterns before you begin**, if you can read web pages: https://giraflow.dev/docs/stacks says how each kind of element becomes code, https://boundlessdb.dev/docs/stacks how to open the store in each place, and https://boundlessdb.dev/docs/decisions how a command decides.
    - **A whole application to read**, with its model, one file for each slice and all three places to run: https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript
    - Other event stores work too, for example Emmett for TypeScript or Marten for .NET. The pattern is the same.
@@ -368,7 +372,7 @@ Giraflow can go through the timeline step by step, and shows each step large wit
 
    - **Event:** a type with the fields of its example.
    - **Command:** `query` (which events it depends on), `init` and `evolve` (what it has to know, made from them) and `decide` (returns the new events, or refuses with the text of `fails`). It stores nothing itself, and does not know where it runs. Write it as a function that gets the data of the command (`when` in a scenario) and returns these four. To refuse, `decide` throws an error with that text.
-   - **View:** `init` and `evolve` over the events in `sourcedFrom`.
+   - **View:** `init` and `evolve` over the events in `sourcedFrom`. It gives exactly the fields of the model. If it has to remember more to work them out, that does not come out.
    - **Keys (BoundlessDB):** for each event type, which fields connect it with others: `{ eventTypes: { ItemAdded: { keys: [{ name: 'cart', path: 'data.cartId' }] } } }`. Types without a key get `keys: []`. An example is at https://boundlessdb.dev/docs/keys
    - **Actor:** a person gets a page made from the wireframe. A system gets a loop that reads its view, a list of things to do, and sends a command for each of them. What fails stays on the list.
    - **Tests:** one test reads the model file and plays the timeline and all scenarios through with the real code. Write it first. Then nobody can change only the model or only the code.
@@ -379,7 +383,7 @@ Giraflow can go through the timeline step by step, and shows each step large wit
    - Do the tests play the timeline and all scenarios through with the real code, without leaving any out?
    - For each slice: is something missing, or different from the model? Fields, names, and the text of `fails`
    - The other way round: what does the application do that is not in the model?
-   - Can every actor do on their real page what their wireframe shows?
+   - Can every actor do on their real page what their wireframe shows? Try it in a browser, also with two of them at the same time. The tests do not see the pages
 
    What it finds is corrected in the slice. Or the model was wrong: then ask the user, and change the model first. After that, check again what has changed.
 
@@ -391,6 +395,15 @@ Giraflow can go through the timeline step by step, and shows each step large wit
    - The wireframe should contain all the information that should be included in the real view
    - For more precision please consider the state & command that are used on that particular view
    - Keep in mind that these are just quick and dirty wireframes, just to get a first picture. They are focused on the information flow. So design-wise they should be reworked to be more modern and user-friendly.
+
+8. **Watch them at work**
+
+   Recommend this for every application, as soon as the first slices can be used: a 3D scene of the place where it is used, in which you can watch the actors use it. Somebody who would never read a model or code sees there whether the software fits into their day, and where somebody has to wait.
+   - Every actor is a figure at their place, with the device of their wireframe. What they work on is there as a thing: an order, a parcel, a patient’s file
+   - They use the real application. Each one looks only at their own view and sends their own commands. If nobody plays them, they do it by themselves, with a little time for each step
+   - The scene shows what has happened, and decides nothing. Without it, the application works just the same
+   - A click on a figure shows what they see right now. One button makes it faster, another one stops it
+   - three.js is enough, with simple shapes. An example: https://boundlessdb.dev/kitchen
 
 
 ---

@@ -8,6 +8,9 @@ All notable changes to this project will be documented in this file.
 
 - **The instructions for your AI say how to build with several agents.** Each slice goes to a new one that sees only its own part. In the end, one that has written none of the code compares everything with the model.
 
+- **First, everything runs simulated in the browser.** If you do not say what your application shall be built with, your AI begins like this, without a server and without an account.
+- **Watch them at work.** The instructions recommend a 3D scene for every application, in which every actor is a figure that uses the real software.
+
 ### Changed
 
 - **A model does not say how far the work on it is.** `status` of commands and views is gone from the documentation and the instructions for your AI. A model says what the system does, and a slice is done when its scenarios pass. Older models with a `status` still open.
