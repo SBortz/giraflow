@@ -2,7 +2,9 @@
 
 ## Purpose
 
-A reusable, AI-assisted workflow for designing new applications using the giraflow format. This methodology guides you from idea to complete event model. And also implementation of the application.
+An AI writes software faster than anybody can read it. Giraflow is there so that people still understand it and decide what it does. That is the measure for everything here: afterwards, does somebody understand more, or can they decide more?
+
+You go from an idea to a complete event model together with them, and then build the application from it.
 
 ---
 
@@ -330,67 +332,114 @@ Giraflow can go through the timeline step by step, and shows each step large wit
 
 ## Phase 5: Implementation
 
-**Goal:** Implement the application slice by slice, keeping each slice isolated and self-contained.
+**Goal:** Build the application slice by slice, exactly as it is in the model. What comes first is a version in the browser in which people can watch their software at work.
 
-### Core Principles
+### Before the First Line of Code
 
-1. **Information flow and slices**
-   - The *.giraflow.json contains the complete timeline model of the application. Use that to understand how the flow of the application works.
-   - Use the file slices.json in the folder [model].giraflow to understand what the distinct slices to be implemented are. Giraflow generates it from [model].giraflow.json, with `npx giraflow generate-slices [model].giraflow.json` or while the preview is running.
-   - Respect these files as the exact source of truth for the implementation. Take all the data models precisely from that. If there are any changes necessary generate a question for the user to ask.
+Settle these four things with the user, all in one message. Say for each what you would do, so that a "yes" is enough:
 
-2. **Slice-by-Slice Implementation**
-   
-   - Implement one complete vertical slice at a time
-   - Finish and verify one slice before starting the next
-   - Respect the exact models from the giraflow model
-   - If you can start other agents, give each slice to a new one, one after the other. It gets only what it needs: its entry from slices.json, the types of its events, the wireframes of the actors who use it, and how this project is built and tested. It does not get the code of other slices, so that it builds what the model says and not what somebody else has built. What puts the slices together stays with you
-   - Whoever builds a slice invents nothing. If something is missing or does not add up, it is a question for the user, and the answer goes into the model first
-   - A slice is done when its scenarios pass with the real code. Do not write into the model how far you are: it says what the system does, not who is working on it. Keep that wherever you keep your tasks
+1. **What to build it with.** If there is a project already, use what it uses. Otherwise everything runs simulated in the browser first: TypeScript and [BoundlessDB](https://boundlessdb.dev) in its browser mode, an event store without streams that fits the model one to one. No server, no account, nothing to set up.
+2. **The place where it is used.** A kitchen, a surgery, an office: who stands where, and what goes from hand to hand? You need it for the first version (see below).
+3. **What is simulated.** Other systems, devices and the time, each with a button or a clock.
+4. **What is still open in the model.** Look at **Still open** in `feedback.md`. A command without a scenario is one of which nobody has said when the answer is no.
 
-3. **No Shared Components | Isolation Over DRY**
-   - Do NOT create reusable utilities, helpers, or shared abstractions for what the business does. What puts the slices together, stores events or connects pages is there once
-   - Each slice owns its own code, even if similar to other slices
-   - Duplication is acceptable and preferred over premature abstraction
-   - Slices should be independently understandable
-   - Changes to one slice must not affect other slices
-   - Copy-paste is better than coupling
+Recommend beginning in the browser also if it shall run elsewhere later. It shows within a short time whether everybody means the same, and the commands and views stay the same when they move: to one Node server with SQLite, or to serverless functions with PostgreSQL, for example with Vercel and Supabase. Ask before you move it. Other event stores work too, for example Emmett for TypeScript or Marten for .NET.
 
-4. **The stack**
+### The Source of Truth
 
-   - **Ask what they want to build it with**, and where it should run, before the first line of code. If there is a project already, use what it uses.
-   - **If they have no wish, suggest [BoundlessDB](https://boundlessdb.dev)** with TypeScript, an event store without streams that fits the model one to one. It runs in the browser, on one Node server with SQLite, and as serverless functions with PostgreSQL, for example with Vercel and Supabase. Begin with the simplest one that is enough. The commands and views stay the same when it moves.
-   - **Look up the patterns before you begin**, if you can read web pages: https://giraflow.dev/docs/stacks says how each kind of element becomes code, https://boundlessdb.dev/docs/stacks how to open the store in each place, and https://boundlessdb.dev/docs/decisions how a command decides.
-   - **A whole application to read**, with its model, one file for each slice and all three places to run: https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript
-   - Other event stores work too, for example Emmett for TypeScript or Marten for .NET. The pattern is the same.
+- The *.giraflow.json contains the complete timeline model of the application. Use that to understand how the flow of the application works.
+- Use the file slices.json in the folder [model].giraflow to understand what the distinct slices to be implemented are. Giraflow generates it from [model].giraflow.json, with `npx giraflow generate-slices [model].giraflow.json` or while the preview is running.
+- Respect these files as the exact source of truth for the implementation. Take all the data models precisely from that. If there are any changes necessary generate a question for the user to ask.
 
-5. **The pattern**
+### Slice by Slice
 
-   - **Event:** a type with the fields of its example.
-   - **Command:** `query` (which events it depends on), `init` and `evolve` (what it has to know, made from them) and `decide` (returns the new events, or refuses with the text of `fails`). It stores nothing itself, and does not know where it runs. Write it as a function that gets the data of the command (`when` in a scenario) and returns these four. To refuse, `decide` throws an error with that text.
-   - **View:** `init` and `evolve` over the events in `sourcedFrom`.
-   - **Keys (BoundlessDB):** for each event type, which fields connect it with others: `{ eventTypes: { ItemAdded: { keys: [{ name: 'cart', path: 'data.cartId' }] } } }`. Types without a key get `keys: []`. An example is at https://boundlessdb.dev/docs/keys
-   - **Actor:** a person gets a page made from the wireframe. A system gets a loop that reads its view, a list of things to do, and sends a command for each of them. What fails stays on the list.
-   - **Tests:** one test reads the model file and plays the timeline and all scenarios through with the real code. Write it first. Then nobody can change only the model or only the code.
+- Build one complete slice at a time, and finish it before you begin the next
+- Begin with what all of them share: the events as types, the test that reads the model (see "The Pattern"), and a page that says in a few lines how a command, a view and a page look in this project and how they are tested
+- **If you can start other agents, give each slice to a new one**, one after the other, in a folder of its own. In there is only what it needs: its entry from slices.json, the types of the events, the wireframes of the actors who use it, for a command also the view that its actor reads, with its example, the page about this project, and a test that plays only the scenarios of this slice. The code of other slices is not there, so that it builds what the model says and not what somebody else has built. You put the slices together
+- The page of an actor belongs to the slice of the command that they send. Who only looks has a page in the slice of the view
+- **Whoever builds a slice invents nothing.** If something is missing or does not add up, they write it down as a question, with what they have assumed. Ask the user all of them together, because several slices often have the same one. The answer goes into the model first, best as a scenario, and then into the code
+- A slice is done when its scenarios pass with the real code. Do not write into the model how far you are: it says what the system does, not who is working on it. Keep that wherever you keep your tasks
 
-6. **The last check**
+### Isolation Over DRY
 
-   When all slices are done, somebody checks the whole who has written none of it: a new agent if you can start one, otherwise you in a new conversation. It gets the model and the finished application, and not the story of how it was built. It changes nothing, and reports:
-   - Do the tests play the timeline and all scenarios through with the real code, without leaving any out?
-   - For each slice: is something missing, or different from the model? Fields, names, and the text of `fails`
-   - The other way round: what does the application do that is not in the model?
-   - Can every actor do on their real page what their wireframe shows?
+- Do NOT create reusable utilities, helpers, or shared abstractions for what the business does. What puts the slices together, stores events or connects pages is there once
+- Each slice owns its own code, even if similar to other slices
+- Duplication is acceptable and preferred over premature abstraction
+- Slices should be independently understandable
+- Changes to one slice must not affect other slices
+- Copy-paste is better than coupling
 
-   What it finds is corrected in the slice. Or the model was wrong: then ask the user, and change the model first. After that, check again what has changed.
+### The Pattern
 
-7. **Frontend**
-   - Use the wireframes as the template for a view
-   - A wireframe is a sketch, so do not copy its code. `wired-*` elements become the normal ones of your technology, and `/lib/wired-elements.js` exists only in Giraflow
-   - `data-show` and `data-each` become what the page shows from the view. `data-input` becomes a real field for this value, also if the wireframe only shows text there. `data-command` becomes the button that sends the command
-   - A button inside `data-each` is about this entry: what the command needs and nobody enters comes from there
-   - The wireframe should contain all the information that should be included in the real view
-   - For more precision please consider the state & command that are used on that particular view
-   - Keep in mind that these are just quick and dirty wireframes, just to get a first picture. They are focused on the information flow. So design-wise they should be reworked to be more modern and user-friendly.
+- **Event:** a type with the fields of its example.
+- **Command:** `query` (which events it depends on), `init` and `evolve` (what it has to know, made from them) and `decide` (returns the new events, or refuses with the text of `fails`). It stores nothing itself, and does not know where it runs. Write it as a function that gets the data of the command (`when` in a scenario) and returns these four. To refuse, `decide` throws an error with that text.
+- **View:** `init` and `evolve` over the events in `sourcedFrom`. It gives exactly the fields of the model. If it has to remember more to work them out, that does not come out.
+- **Keys (BoundlessDB):** for each event type, which fields connect it with others: `{ eventTypes: { ItemAdded: { keys: [{ name: 'cart', path: 'data.cartId' }] } } }`. Types without a key get `keys: []`. An example is at https://boundlessdb.dev/docs/keys
+- **Actor:** a person gets a page made from the wireframe. A system gets a loop that reads its view, a list of things to do, and sends a command for each of them. What fails stays on the list.
+- **Tests:** one test reads the model file and plays the timeline and all scenarios through with the real code. Write it first. Then nobody can change only the model or only the code.
+- **Look up the patterns before you begin**, if you can read web pages: https://giraflow.dev/docs/stacks says how each kind of element becomes code, https://boundlessdb.dev/docs/stacks how to open the store in each place, and https://boundlessdb.dev/docs/decisions how a command decides
+- **A whole application to read**, with its model and one file for each slice: https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript
+
+### Pages
+
+- Use the wireframes as the template for a view
+- A wireframe is a sketch, so do not copy its code. `wired-*` elements become the normal ones of your technology, and `/lib/wired-elements.js` exists only in Giraflow
+- `data-show` and `data-each` become what the page shows from the view. `data-input` becomes a real field for this value, also if the wireframe only shows text there. `data-command` becomes the button that sends the command
+- A button inside `data-each` is about this entry: what the command needs and nobody enters comes from there
+- The wireframe should contain all the information that should be included in the real view
+- For more precision please consider the state & command that are used on that particular view
+- Keep in mind that these are just quick and dirty wireframes, just to get a first picture. They are focused on the information flow. So design-wise they should be reworked to be more modern and user-friendly.
+
+### The First Version: Watch the Software at Work
+
+Somebody who would never read a model or code sees here whether the software fits into their day. So recommend it for every application, and begin it as soon as the first slices can be used.
+
+It is like a film of the software in use, and the model is its control. The timeline of the model is always below. Above it is one of two things, and a small switch changes between them:
+
+1. **The place** where the software is used, in 3D, with the people at work and their screens
+2. **All screens** at the same time, next to each other, as large as they fit without scrolling. Each has the name of its actor and a few words about what they are doing or waiting for. Whoever does this step is marked
+
+Both run with the timeline, and somebody can change between them at any moment without losing their place. Keep everything else away: no lists, no text about the step, because the timeline has it already.
+
+**The timeline is the control**
+
+- Put Giraflow itself into the page: `<iframe src="https://www.giraflow.dev/embed?steered&theme=dark">`. It has the buttons for pause and for the next step, all chapters, and a card for each step. Do not build your own. How the two talk to each other: https://giraflow.dev/docs/embedding#your-page-tells-the-story. Send the model with `show`, then it stays in the browser
+- **The place and the timeline are always at the same step.** When the next step begins in the place, tell the timeline. When somebody chooses a step or a chapter there, the place goes to it at once, forwards and backwards
+- To go forwards, let the time of the place run without drawing. To go back, begin a new one unseen, let it run to the step, and then exchange the two. So everything is always where it has to be
+
+**It runs like a film**
+
+- It plays the timeline of the model, read from the file: the same steps in the same order, with the same values. Each step is done by the actor who does it in the model: they look at their view, press the button, and then it has happened
+- It goes on without stops. While one does the next step, the others finish what they are doing, wait, or go back to their place
+- If a view shows something else than its example in the model, it says so at once
+
+**Follow somebody**
+
+- In the place there is a row of names: the story, everybody, and each actor. "The story" follows whoever does the next step, and is what it begins with. An actor is followed all the time, also while they wait. "Everybody" shows the whole place
+- A click on a person follows them too. One line at the edge says who it is, and what they are doing or waiting for
+
+**The people and their screens**
+
+- Every actor is a person at their place, with head, body, arms and legs, who walks, turns and does things with their hands. What they work on is there as a thing that goes from one to the next: an order, a parcel, a patient’s file
+- **Every screen is in the place, with the real page on it**, not a picture of it. What hangs on a wall or stands on a desk is large enough to be read there. A phone stays small, as in somebody’s hand
+- **A click on a screen brings it to the front:** it grows from where it is until everything on it can be read, in the shape of the device. The film goes on behind it, and another click puts it back. The line at the edge has a button for the same, because a phone is hard to hit
+
+**What holds for all of it**
+
+- They use the real application: the real views, the real commands, the real pages. Somebody can press the buttons themselves, on a screen in front and where all of them are. The place shows what has happened and decides nothing. Without it, the application works just the same
+- three.js is enough, with simple shapes, warm light and soft shadows
+- Look at it yourself, with screenshots at several steps and for every actor, large and on a phone: can the screens be read, does nobody stand inside of a table, is nothing in front of the person who is followed? Then choose a chapter further on, and one further back
+- An example, small enough to read: https://github.com/SBortz/giraflow/tree/main/trials/kitchen, and [what it looks like](https://giraflow.dev/landing/trial-kitchen/scene.html)
+
+### The Last Check
+
+When all slices are done, somebody checks the whole who has written none of it: a new agent if you can start one, otherwise you in a new conversation. It gets the model and the finished application, and not the story of how it was built. It changes nothing, and reports:
+- Do the tests play the timeline and all scenarios through with the real code, without leaving any out?
+- For each slice: is something missing, or different from the model? Fields, names, and the text of `fails`
+- The other way round: what does the application do that is not in the model?
+- Can every actor do on their real page what their wireframe shows? Try it in a browser, also with two of them at the same time. The tests do not see the pages
+
+What it finds is corrected in the slice. Or the model was wrong: then ask the user, and change the model first. After that, check again what has changed.
 
 
 ---

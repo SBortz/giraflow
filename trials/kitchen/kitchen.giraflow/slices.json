@@ -1,0 +1,776 @@
+[
+  {
+    "name": "PlaceOrder",
+    "type": "command",
+    "ticks": [
+      20
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "OrderPlaced",
+        "ticks": [
+          30
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "command",
+            "command": {
+              "name": "PlaceOrder",
+              "data": {
+                "table": 2,
+                "burgers": 1
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "OrderPlaced",
+                "data": {
+                  "order": "A",
+                  "table": 2,
+                  "burgers": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Nobody can order nothing",
+        "steps": [
+          {
+            "type": "command",
+            "when": {
+              "table": 2,
+              "burgers": 0
+            },
+            "fails": "Order at least one burger"
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 1,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 20,
+        "command": {
+          "type": "command",
+          "name": "PlaceOrder",
+          "tick": 20,
+          "example": {
+            "table": 2,
+            "burgers": 1
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "OrderPlaced",
+            "tick": 30,
+            "note": "Nobody can undo this. Everything that follows starts here.",
+            "producedBy": "PlaceOrder-20",
+            "example": {
+              "order": "A",
+              "table": 2,
+              "burgers": 1
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "table": 2,
+      "burgers": 1
+    }
+  },
+  {
+    "name": "GrillBoard",
+    "type": "state",
+    "ticks": [
+      40,
+      80
+    ],
+    "sourcedFrom": [
+      {
+        "name": "OrderPlaced",
+        "ticks": [
+          30
+        ]
+      },
+      {
+        "name": "PattiesGrilled",
+        "ticks": [
+          70
+        ]
+      }
+    ],
+    "produces": [],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "steps": [
+          {
+            "given": {
+              "event": "OrderPlaced",
+              "data": {
+                "order": "A",
+                "table": 2,
+                "burgers": 1
+              }
+            },
+            "then": {
+              "pattiesToGrill": 1
+            }
+          },
+          {
+            "given": {
+              "event": "PattiesGrilled",
+              "data": {
+                "count": 1
+              }
+            },
+            "then": {
+              "pattiesToGrill": 0
+            }
+          }
+        ]
+      },
+      {
+        "name": "Counts what is left to grill",
+        "initialState": {
+          "pattiesToGrill": 0
+        },
+        "steps": [
+          {
+            "given": {
+              "event": "OrderPlaced",
+              "data": {
+                "order": "A",
+                "table": 2,
+                "burgers": 1
+              }
+            },
+            "then": {
+              "pattiesToGrill": 1
+            }
+          },
+          {
+            "given": {
+              "event": "OrderPlaced",
+              "data": {
+                "order": "B",
+                "table": 5,
+                "burgers": 3
+              }
+            },
+            "then": {
+              "pattiesToGrill": 4
+            }
+          },
+          {
+            "given": {
+              "event": "PattiesGrilled",
+              "data": {
+                "count": 3
+              }
+            },
+            "then": {
+              "pattiesToGrill": 1
+            }
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 1,
+    "stateOccurrences": [
+      {
+        "tick": 40,
+        "state": {
+          "type": "state",
+          "name": "GrillBoard",
+          "tick": 40,
+          "note": "The grill does not need to know who has ordered.",
+          "sourcedFrom": [
+            "OrderPlaced",
+            "PattiesGrilled"
+          ],
+          "example": {
+            "pattiesToGrill": 1
+          }
+        }
+      },
+      {
+        "tick": 80,
+        "state": {
+          "type": "state",
+          "name": "GrillBoard",
+          "tick": 80,
+          "sourcedFrom": [
+            "OrderPlaced",
+            "PattiesGrilled"
+          ],
+          "example": {
+            "pattiesToGrill": 0
+          }
+        }
+      }
+    ],
+    "commandOccurrences": [],
+    "example": {
+      "pattiesToGrill": 1
+    }
+  },
+  {
+    "name": "GrillPatties",
+    "type": "command",
+    "ticks": [
+      60
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "PattiesGrilled",
+        "ticks": [
+          70
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "OrderPlaced",
+                "data": {
+                  "order": "A",
+                  "table": 2,
+                  "burgers": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "command": {
+              "name": "GrillPatties",
+              "data": {
+                "count": 1
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "PattiesGrilled",
+                "data": {
+                  "count": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Not more patties than were ordered",
+        "steps": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "OrderPlaced",
+                "data": {
+                  "order": "A",
+                  "table": 2,
+                  "burgers": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "when": {
+              "count": 2
+            },
+            "produces": [
+              {
+                "event": "PattiesGrilled",
+                "data": {
+                  "count": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "when": {
+              "count": 1
+            },
+            "fails": "Nothing to grill"
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 1,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 60,
+        "command": {
+          "type": "command",
+          "name": "GrillPatties",
+          "tick": 60,
+          "example": {
+            "count": 1
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "PattiesGrilled",
+            "tick": 70,
+            "producedBy": "GrillPatties-60",
+            "example": {
+              "count": 1
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "count": 1
+    }
+  },
+  {
+    "name": "AssemblyBoard",
+    "type": "state",
+    "ticks": [
+      90
+    ],
+    "sourcedFrom": [
+      {
+        "name": "OrderPlaced",
+        "ticks": [
+          30
+        ]
+      },
+      {
+        "name": "PattiesGrilled",
+        "ticks": [
+          70
+        ]
+      },
+      {
+        "name": "BurgerFinished",
+        "ticks": [
+          120
+        ]
+      }
+    ],
+    "produces": [],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "steps": [
+          {
+            "given": [
+              {
+                "event": "OrderPlaced",
+                "data": {
+                  "order": "A",
+                  "table": 2,
+                  "burgers": 1
+                }
+              },
+              {
+                "event": "PattiesGrilled",
+                "data": {
+                  "count": 1
+                }
+              }
+            ],
+            "then": {
+              "pattiesReady": 1,
+              "next": [
+                {
+                  "order": "A",
+                  "table": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [
+      {
+        "tick": 90,
+        "state": {
+          "type": "state",
+          "name": "AssemblyBoard",
+          "tick": 90,
+          "note": "The same events, but another view: only what the assembly needs.",
+          "sourcedFrom": [
+            "OrderPlaced",
+            "PattiesGrilled",
+            "BurgerFinished"
+          ],
+          "example": {
+            "pattiesReady": 1,
+            "next": [
+              {
+                "order": "A",
+                "table": 2
+              }
+            ]
+          }
+        }
+      }
+    ],
+    "commandOccurrences": [],
+    "example": {
+      "pattiesReady": 1,
+      "next": [
+        {
+          "order": "A",
+          "table": 2
+        }
+      ]
+    }
+  },
+  {
+    "name": "FinishBurger",
+    "type": "command",
+    "ticks": [
+      110
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "BurgerFinished",
+        "ticks": [
+          120
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "OrderPlaced",
+                "data": {
+                  "order": "A",
+                  "table": 2,
+                  "burgers": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "PattiesGrilled",
+                "data": {
+                  "count": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "command": {
+              "name": "FinishBurger",
+              "data": {
+                "order": "A"
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "BurgerFinished",
+                "data": {
+                  "order": "A"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 110,
+        "command": {
+          "type": "command",
+          "name": "FinishBurger",
+          "tick": 110,
+          "example": {
+            "order": "A"
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "BurgerFinished",
+            "tick": 120,
+            "producedBy": "FinishBurger-110",
+            "example": {
+              "order": "A"
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "order": "A"
+    }
+  },
+  {
+    "name": "CounterBoard",
+    "type": "state",
+    "ticks": [
+      130,
+      170
+    ],
+    "sourcedFrom": [
+      {
+        "name": "OrderPlaced",
+        "ticks": [
+          30
+        ]
+      },
+      {
+        "name": "BurgerFinished",
+        "ticks": [
+          120
+        ]
+      },
+      {
+        "name": "OrderHandedOver",
+        "ticks": [
+          160
+        ]
+      }
+    ],
+    "produces": [],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "steps": [
+          {
+            "given": [
+              {
+                "event": "OrderPlaced",
+                "data": {
+                  "order": "A",
+                  "table": 2,
+                  "burgers": 1
+                }
+              },
+              {
+                "event": "BurgerFinished",
+                "data": {
+                  "order": "A"
+                }
+              }
+            ],
+            "then": {
+              "ready": [
+                {
+                  "order": "A",
+                  "table": 2
+                }
+              ]
+            }
+          },
+          {
+            "given": {
+              "event": "OrderHandedOver",
+              "data": {
+                "order": "A"
+              }
+            },
+            "then": {
+              "ready": []
+            }
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [
+      {
+        "tick": 130,
+        "state": {
+          "type": "state",
+          "name": "CounterBoard",
+          "tick": 130,
+          "note": "And another one, for the counter.",
+          "sourcedFrom": [
+            "OrderPlaced",
+            "BurgerFinished",
+            "OrderHandedOver"
+          ],
+          "example": {
+            "ready": [
+              {
+                "order": "A",
+                "table": 2
+              }
+            ]
+          }
+        }
+      },
+      {
+        "tick": 170,
+        "state": {
+          "type": "state",
+          "name": "CounterBoard",
+          "tick": 170,
+          "sourcedFrom": [
+            "OrderPlaced",
+            "BurgerFinished",
+            "OrderHandedOver"
+          ],
+          "example": {
+            "ready": []
+          }
+        }
+      }
+    ],
+    "commandOccurrences": [],
+    "example": {
+      "ready": [
+        {
+          "order": "A",
+          "table": 2
+        }
+      ]
+    }
+  },
+  {
+    "name": "HandOverOrder",
+    "type": "command",
+    "ticks": [
+      150
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "OrderHandedOver",
+        "ticks": [
+          160
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "OrderPlaced",
+                "data": {
+                  "order": "A",
+                  "table": 2,
+                  "burgers": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "PattiesGrilled",
+                "data": {
+                  "count": 1
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "BurgerFinished",
+                "data": {
+                  "order": "A"
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "command": {
+              "name": "HandOverOrder",
+              "data": {
+                "order": "A"
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "OrderHandedOver",
+                "data": {
+                  "order": "A"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 150,
+        "command": {
+          "type": "command",
+          "name": "HandOverOrder",
+          "tick": 150,
+          "example": {
+            "order": "A"
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "OrderHandedOver",
+            "tick": 160,
+            "note": "Nothing was deleted on the way. There was only more to tell.",
+            "producedBy": "HandOverOrder-150",
+            "example": {
+              "order": "A"
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "order": "A"
+    }
+  }
+]

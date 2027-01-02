@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=390">
+  <script type="module" src="/lib/wired-elements.js"></script>
+  <style>
+    body { font-family: sans-serif; font-size: 1.5rem; padding: 1rem; }
+    wired-button, wired-input { font-size: 1.5rem; }
+    wired-card { display: block; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <wired-card>
+    <h2>Table <span data-input="table"></span></h2>
+    <p>How many burgers?</p>
+    <p><wired-input data-input="burgers"></wired-input></p>
+    <wired-button data-command="PlaceOrder">Order</wired-button>
+  </wired-card>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=768">
+  <script type="module" src="/lib/wired-elements.js"></script>
+  <style>
+    body { font-family: sans-serif; font-size: 2rem; padding: 1rem; }
+    wired-button, wired-input { font-size: 2rem; }
+    wired-card { display: block; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <wired-card>
+    <h2>Assembly</h2>
+    <p>Patties ready: <b data-show="pattiesReady"></b></p>
+    <wired-card data-each="next">
+      <h3>Order <span data-show="order"></span></h3>
+      <p>Table <span data-show="table"></span></p>
+      <wired-button data-command="FinishBurger">Finished</wired-button>
+    </wired-card>
+  </wired-card>
+</body>
+</html>

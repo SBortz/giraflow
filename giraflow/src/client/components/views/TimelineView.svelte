@@ -1,6 +1,6 @@
 <!-- What of the timeline is shown, and the story. How it looks is up to Timeline3dView -->
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { elementKey, modelStore } from '../../stores/model.svelte';
   import {
     arrangeItems,
@@ -14,8 +14,10 @@
     type Wanted,
   } from '../../lib/models';
   import { closeWithBack } from '../../lib/back.svelte';
+  import { hearPage, isSteered, tellPage } from '../../lib/steering';
   import { tellStory } from '../../lib/story';
   import Findings from '../shared/Findings.svelte';
+  import StoryBar from '../shared/StoryBar.svelte';
   import StoryPlayer from '../shared/StoryPlayer.svelte';
   import TimelineFilter from '../shared/TimelineFilter.svelte';
   import TimelineFocus from '../shared/TimelineFocus.svelte';
@@ -66,6 +68,7 @@
   /** The step that is told now. Null without a story */
   let storyId = $state<string | null>(null);
   let isInterrupted = $state(false);
+  let isPlaying = $state(true);
   let story = $derived(storyId === null ? [] : tellStory(items, focus?.connections ?? connections, viewModel.chapters));
   let storyStep = $derived(story.find(s => s.id === storyId) ?? null);
 
@@ -84,6 +87,26 @@
     const start = items.find(i => i.id === markedId) ?? items.find(i => i.element.tick === activeTick) ?? items[0];
     storyId = start?.id ?? null;
   }
+
+  /** Somebody has chosen a step. If the page around it tells the story, it hears about it */
+  function goToStep(id: string) {
+    storyId = id;
+    const element = items.find(i => i.id === id)?.element;
+    if (isSteered && element) tellPage('go', { tick: element.tick, name: element.name });
+  }
+
+  onMount(() =>
+    hearPage(({ giraflow, tick, name, isPlaying: plays }) => {
+      if (!isSteered || giraflow !== 'at') return;
+      const there = items.filter(i => i.element.tick === tick);
+      storyId = (there.find(i => i.element.name === name) ?? there[0])?.id ?? storyId;
+      if (typeof plays === 'boolean') isPlaying = plays;
+    })
+  );
+  // Then there is nothing but the story
+  $effect(() => {
+    if (isSteered && storyId === null) startStory();
+  });
 
   // The step may be gone, because somebody has changed the model or the filter
   $effect(() => {
@@ -113,6 +136,10 @@
   {#if !focus && !modelStore.embedded}<TimelineFilter {parts} items={all.items} />{/if}
 {/snippet}
 
+{#if isSteered && storyStep}
+  <StoryBar chapters={viewModel.chapters} steps={story} current={storyStep.id} onStep={goToStep} bind:isPlaying />
+{/if}
+
 <Timeline3dView
   {viewModel}
   allItems={all.items}
@@ -124,18 +151,18 @@
   {storyStep}
   {goTo}
   {controls}
-  onTell={id => (storyId = id)}
+  onTell={goToStep}
   onStory={startStory}
   bind:isInterrupted
   bind:markedId
   bind:activeTick
 />
 
-{#if storyStep}
+{#if storyStep && !isSteered}
   <StoryPlayer
     steps={story}
     current={storyStep.id}
-    onStep={id => (storyId = id)}
+    onStep={goToStep}
     onClose={() => (storyId = null)}
     bind:isInterrupted
   />
