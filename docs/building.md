@@ -9,8 +9,8 @@ The model is finished, and everybody agrees with it. Now it shall become softwar
 ## What Matters
 
 1. **Begin in the browser.** Before anybody thinks about servers, everything runs simulated in the browser, with [BoundlessDB](https://boundlessdb.dev) as its memory. Nothing to set up, and you see within a short time whether it is what you meant. It can move later: [Stacks](stacks.md).
-2. **Settle four things first:** what to build it with, what the place looks like where it is used, what is simulated, and what is still open in the model. Your AI makes a suggestion for each, so a "yes" is enough.
-3. **One slice, one agent.** A [slice](to-code.md#slices) is one command or one view. Each goes to a new agent that sees only its own part of the model. It cannot copy from the others, so it has to follow the model.
+2. **Settle five things first:** what to build it with, what the place looks like where it is used, what is simulated, what is still open in the model, and how many agents build at the same time. Your AI makes a suggestion for each, so a "yes" is enough.
+3. **One slice, one agent.** A [slice](to-code.md#slices) is one command or one view. Each goes to a new agent that sees only its own part of the model. It cannot copy from the others, so it has to follow the model. Another one checks it, and that goes back and forth until nothing relevant is found any more.
 4. **Questions, not guesses.** What the model does not say comes back to you. Answer it in the model, best as a [scenario](scenarios.md), and not only in the chat. Otherwise the next one asks again.
 5. **Watch it at work.** The first version shows the place where the software is used. The timeline of your model plays it like a film, and you follow one person after the other and see their real screens.
 6. **One last check, by somebody who has built none of it.** What is missing, what is different, and what is there that nobody has asked for?
@@ -78,10 +78,22 @@ Here somebody sees at once what is easily overlooked in a diagram. The guest has
 
 It took three attempts. The first place was pretty, but the screens in it were tiny, so you saw people running around, and not the software. In the second one, everything could be read, but there was too much of it at the same time. Only when the timeline of the model became the control, everything else could go.
 
+## Does Another AI Make the Same?
+
+We wanted to know whether this only works for us. So we gave another AI, from another company, a model that it had never seen: a bike repair shop with three people. It got the instructions and the starter kit, and nobody helped it.
+
+![A bike repair shop in 3D. A mechanic stands at a blue bicycle on a repair stand, the owner behind the counter, the customer at the pickup. Below is the timeline of the model](images/building-bike-shop.jpg)
+
+*Finished after eight and a half minutes. [Watch it work](https://giraflow.dev/landing/trial-bike-shop/index.html), or [read the code](https://github.com/SBortz/giraflow/tree/main/trials/bike-shop).*
+
+All rules of the model hold, also the one that a bike is not finished as long as the customer has not agreed to the price. It wrote down what the model leaves open, for example who assigns the number of a repair. And it found a mistake that we had overlooked: the list of the mechanic shows "new brakes", but the model did not say where that comes from.
+
+It had thought of the workshop by itself, with the tools on the wall, and the bicycle that goes from the counter to the stand and to the pickup.
+
 ## What We Do Not Know Yet
 
-- **Whether it works as well without us.** We led the trial ourselves, and we have written the instructions. The place comes from agents, but the page around it, with the timeline as the control, is from us. It is now [the starter kit](https://github.com/SBortz/giraflow/tree/main/starter).
 - **How it is with a large model.** Seven slices are few.
-- **The way back into the model.** We have collected the questions, but not answered them yet. The kitchen above still lives with the assumptions.
+- **Whether the loop of building and checking pays off.** It has helped us in another project. In both trials here, there was only one check, or none by somebody else.
+- **The way back into the model.** We have collected the questions, but not answered them yet. Both applications still live with the assumptions.
 
 If you try it: [tell us](https://github.com/SBortz/giraflow/issues) what your agents asked.

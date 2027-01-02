@@ -5,7 +5,7 @@ It shows any Giraflow model as a film of the software in use, from the first min
 ```bash
 npm install
 npm run dev     # the film, at http://localhost:5173. It is loaded again with every change, and goes on where it was
-npm test        # the model against the real code: the timeline and every scenario. What is not built yet is "todo"
+npm test        # the model against the real code: the timeline as far as it is built, and every scenario. The rest is "todo"
 npm run check   # the types
 ```
 

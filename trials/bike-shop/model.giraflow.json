@@ -1,0 +1,337 @@
+{
+  "$schema": "https://www.giraflow.dev/giraflow.schema.json",
+  "name": "Bike repair shop",
+  "description": "Made in one conversation",
+  "timeline": [
+    {
+      "type": "chapter",
+      "name": "The bike comes in",
+      "tick": 10,
+      "note": "Somebody brings a bike."
+    },
+    {
+      "type": "actor",
+      "name": "Owner",
+      "tick": 10,
+      "role": "Owner",
+      "readsView": [],
+      "sendsCommand": "CheckInBike",
+      "wireframes": [
+        "wireframes/check-in.html"
+      ]
+    },
+    {
+      "type": "command",
+      "name": "CheckInBike",
+      "tick": 20,
+      "example": {
+        "bike": "Blue city bike",
+        "customer": "Mia",
+        "problem": "Flat tire",
+        "price": 60
+      }
+    },
+    {
+      "type": "event",
+      "name": "BikeCheckedIn",
+      "tick": 30,
+      "producedBy": "CheckInBike-20",
+      "example": {
+        "repair": "R-1",
+        "bike": "Blue city bike",
+        "customer": "Mia",
+        "problem": "Flat tire",
+        "price": 60
+      }
+    },
+    {
+      "type": "chapter",
+      "name": "In the workshop",
+      "tick": 40,
+      "note": "The mechanic has to know what is waiting."
+    },
+    {
+      "type": "state",
+      "name": "Workbench",
+      "tick": 40,
+      "sourcedFrom": [
+        "BikeCheckedIn",
+        "ExtraCostReported",
+        "ExtraCostAccepted",
+        "RepairFinished"
+      ],
+      "example": {
+        "waiting": [
+          {
+            "repair": "R-1",
+            "bike": "Blue city bike",
+            "customer": "Mia",
+            "problem": "Flat tire"
+          }
+        ]
+      },
+      "note": "Keep the reason private until approval. Show “new brakes” for “The brakes are worn”, otherwise append the approved reason."
+    },
+    {
+      "type": "actor",
+      "name": "Mechanic",
+      "tick": 50,
+      "role": "Mechanic",
+      "readsView": [
+        "Workbench"
+      ],
+      "sendsCommand": "ReportExtraCost",
+      "wireframes": [
+        "wireframes/extra.html"
+      ]
+    },
+    {
+      "type": "command",
+      "name": "ReportExtraCost",
+      "tick": 60,
+      "example": {
+        "repair": "R-1",
+        "reason": "The brakes are worn",
+        "extra": 45
+      }
+    },
+    {
+      "type": "event",
+      "name": "ExtraCostReported",
+      "tick": 70,
+      "producedBy": "ReportExtraCost-60",
+      "example": {
+        "repair": "R-1",
+        "reason": "The brakes are worn",
+        "extra": 45
+      }
+    },
+    {
+      "type": "chapter",
+      "name": "The customer decides",
+      "tick": 80,
+      "note": "Nobody had written this down before."
+    },
+    {
+      "type": "state",
+      "name": "PriceQuestion",
+      "tick": 80,
+      "note": "The total is the price on the tag and the extra cost.",
+      "sourcedFrom": [
+        "BikeCheckedIn",
+        "ExtraCostReported"
+      ],
+      "example": {
+        "repair": "R-1",
+        "bike": "Blue city bike",
+        "reason": "The brakes are worn",
+        "price": 60,
+        "extra": 45,
+        "total": 105
+      }
+    },
+    {
+      "type": "actor",
+      "name": "Customer",
+      "tick": 90,
+      "role": "Customer",
+      "readsView": [
+        "PriceQuestion"
+      ],
+      "sendsCommand": "AcceptExtraCost",
+      "wireframes": [
+        "wireframes/question.html"
+      ]
+    },
+    {
+      "type": "command",
+      "name": "AcceptExtraCost",
+      "tick": 100,
+      "example": {
+        "repair": "R-1"
+      }
+    },
+    {
+      "type": "event",
+      "name": "ExtraCostAccepted",
+      "tick": 110,
+      "producedBy": "AcceptExtraCost-100",
+      "example": {
+        "repair": "R-1",
+        "total": 105
+      }
+    },
+    {
+      "type": "chapter",
+      "name": "Ready",
+      "tick": 120,
+      "note": "And only now the brakes are changed."
+    },
+    {
+      "type": "state",
+      "name": "Workbench",
+      "tick": 120,
+      "sourcedFrom": [
+        "BikeCheckedIn",
+        "ExtraCostReported",
+        "ExtraCostAccepted",
+        "RepairFinished"
+      ],
+      "example": {
+        "waiting": [
+          {
+            "repair": "R-1",
+            "bike": "Blue city bike",
+            "customer": "Mia",
+            "problem": "Flat tire, new brakes"
+          }
+        ]
+      },
+      "note": "Keep the reason private until approval. Show “new brakes” for “The brakes are worn”, otherwise append the approved reason."
+    },
+    {
+      "type": "actor",
+      "name": "Mechanic",
+      "tick": 130,
+      "role": "Mechanic",
+      "readsView": [
+        "Workbench"
+      ],
+      "sendsCommand": "FinishRepair",
+      "wireframes": [
+        "wireframes/workbench.html"
+      ]
+    },
+    {
+      "type": "command",
+      "name": "FinishRepair",
+      "tick": 140,
+      "example": {
+        "repair": "R-1"
+      }
+    },
+    {
+      "type": "event",
+      "name": "RepairFinished",
+      "tick": 150,
+      "producedBy": "FinishRepair-140",
+      "example": {
+        "repair": "R-1"
+      }
+    },
+    {
+      "type": "state",
+      "name": "RepairStatus",
+      "tick": 160,
+      "note": "The status is Ready as soon as the repair is finished.",
+      "sourcedFrom": [
+        "BikeCheckedIn",
+        "RepairFinished",
+        "ExtraCostAccepted"
+      ],
+      "example": {
+        "bike": "Blue city bike",
+        "status": "Ready",
+        "price": 105
+      }
+    },
+    {
+      "type": "actor",
+      "name": "Customer",
+      "tick": 170,
+      "role": "Customer",
+      "readsView": [
+        "RepairStatus"
+      ],
+      "wireframes": [
+        "wireframes/ready.html"
+      ]
+    }
+  ],
+  "specifications": [
+    {
+      "type": "command",
+      "name": "FinishRepair",
+      "scenarios": [
+        {
+          "name": "No extra work without a yes",
+          "steps": [
+            {
+              "type": "events-only",
+              "events": [
+                {
+                  "event": "BikeCheckedIn",
+                  "data": {
+                    "repair": "R-1",
+                    "price": 60
+                  }
+                },
+                {
+                  "event": "ExtraCostReported",
+                  "data": {
+                    "repair": "R-1",
+                    "reason": "The brakes are worn",
+                    "extra": 45
+                  }
+                }
+              ]
+            },
+            {
+              "type": "command",
+              "when": {
+                "repair": "R-1"
+              },
+              "fails": "The customer has not answered yet"
+            }
+          ]
+        },
+        {
+          "name": "After a yes, it can go on",
+          "steps": [
+            {
+              "type": "events-only",
+              "events": [
+                {
+                  "event": "BikeCheckedIn",
+                  "data": {
+                    "repair": "R-1",
+                    "price": 60
+                  }
+                },
+                {
+                  "event": "ExtraCostReported",
+                  "data": {
+                    "repair": "R-1",
+                    "reason": "The brakes are worn",
+                    "extra": 45
+                  }
+                },
+                {
+                  "event": "ExtraCostAccepted",
+                  "data": {
+                    "repair": "R-1",
+                    "total": 105
+                  }
+                }
+              ]
+            },
+            {
+              "type": "command",
+              "when": {
+                "repair": "R-1"
+              },
+              "produces": [
+                {
+                  "event": "RepairFinished",
+                  "data": {
+                    "repair": "R-1"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

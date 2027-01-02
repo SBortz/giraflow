@@ -336,12 +336,13 @@ Giraflow can go through the timeline step by step, and shows each step large wit
 
 ### Before the First Line of Code
 
-Settle these four things with the user, all in one message. Say for each what you would do, so that a "yes" is enough:
+Settle these five things with the user, all in one message. Say for each what you would do, so that a "yes" is enough:
 
 1. **What to build it with.** If there is a project already, use what it uses. Otherwise everything runs simulated in the browser first: TypeScript and [BoundlessDB](https://boundlessdb.dev) in its browser mode, an event store without streams that fits the model one to one. No server, no account, nothing to set up.
 2. **The place where it is used.** A kitchen, a surgery, an office: who stands where, and what goes from hand to hand? You need it for the film of the software (see below).
 3. **What is simulated.** Other systems, devices and the time, each with a button or a clock.
 4. **What is still open in the model.** Look at **Still open** in `feedback.md`. A command without a scenario is one of which nobody has said when the answer is no.
+5. **How many agents build at the same time,** if you can start some. One after the other is calm and cheap. Three at once are a good suggestion from about ten slices on. Say that every slice needs at least two agents, one that builds and one that checks, and more if something has to be corrected.
 
 Recommend beginning in the browser also if it shall run elsewhere later. It shows within a short time whether everybody means the same, and the commands and views stay the same when they move: to one Node server with SQLite, or to serverless functions with PostgreSQL, for example with Vercel and Supabase. Ask before you move it. Other event stores work too, for example Emmett for TypeScript or Marten for .NET.
 
@@ -353,12 +354,19 @@ Recommend beginning in the browser also if it shall run elsewhere later. It show
 
 ### Slice by Slice
 
-- Build one complete slice at a time, and finish it before you begin the next
 - Begin with the starter kit (see "The First Version"), and with what all slices share: the events as types, and their keys. The test that reads the model is there already, and so is a page that says how a command, a view and a page look
-- **If you can start other agents, give each slice to a new one**, one after the other, in a folder of its own. In there is only what it needs: its entry from slices.json, the types of the events, the wireframes of the actors who use it, for a command also the view that its actor reads, with its example, the README of the starter kit, and a test that plays only the scenarios of this slice. The code of other slices is not there, so that it builds what the model says and not what somebody else has built. You put the slices together
+- **If you can start other agents, give each slice to a new one**, and never more at the same time than you have agreed on. Each one works in a folder of its own: a fresh copy of the starter kit, with the events that you have written. Everything else is played from the model there, so it can test its slice and see it in the film all alone. Tell it which slice is its own, and nothing about the others. So it builds what the model says, and not what somebody else has built. You put the slices together
+- If you cannot start any, build one complete slice after the other yourself
 - The page of an actor belongs to the slice of the command that they send. Who only looks has a page in the slice of the view
 - **Whoever builds a slice invents nothing.** If something is missing or does not add up, they write it down as a question, with what they have assumed. Ask the user all of them together, because several slices often have the same one. The answer goes into the model first, best as a scenario, and then into the code
-- A slice is done when its scenarios pass with the real code. Do not write into the model how far you are: it says what the system does, not who is working on it. Keep that wherever you keep your tasks
+- **Every slice goes through a loop of building and checking**, until nothing relevant is found any more:
+  1. Somebody builds it, until its scenarios pass
+  2. Somebody else checks it, a new agent each time. They get the same folder, the finished slice and its page in a browser, and not what the builder has said about it. They change nothing, and write a list: what is wrong, where, and how one can see it
+  3. The builder corrects what is relevant. Then a new one checks again
+- **Relevant is** what is different from the model, what an actor cannot do or cannot read, and what gets lost or breaks. Taste is not, and neither is code that could be nicer. What the model does not say is a question, and not a mistake
+- After three rounds, stop, and show the user what is left. Something in the model is probably not clear then
+- Put a finished slice into the application at once, and look at it in the film. Only one at a time goes in, also if several are being built
+- A slice is done when its scenarios pass with the real code, and the last check has found nothing relevant. Do not write into the model how far you are: it says what the system does, not who is working on it. Keep that wherever you keep your tasks
 
 ### Isolation Over DRY
 
@@ -415,7 +423,7 @@ It is like a film of the software in use, and the model is its control. The time
 4. For every event that one can see: what appears, or goes on to the next one (`happens`). What somebody works on has to be there as a thing, from the first step to the last
 5. In plain words what everybody does and waits for. "Waits for the parts", not "Waits for WorkshopBoard"
 
-Then look at it yourself, with screenshots at several steps, for every actor, large and as on a phone, until all points under "When Is It Good?" in the README are right. Once from the beginning to the end without touching anything, and then with jumps forwards and backwards.
+The place goes through the same loop as a slice. Whoever checks it makes screenshots at several steps, for every actor, large and as on a phone, and goes through "When Is It Good?" in the README. Once from the beginning to the end without touching anything, and then with jumps forwards and backwards.
 
 If the application is built with something else than TypeScript, or already exists, the kit is still worth it: as a film of the model, with the place, and the wireframes instead of the real pages.
 

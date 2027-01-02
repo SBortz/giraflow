@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=768">
+  <script type="module" src="/lib/wired-elements.js"></script>
+  <style>
+    body { font-family: sans-serif; font-size: 2rem; padding: 1rem; }
+    wired-button, wired-input { font-size: 2rem; }
+    wired-card { display: block; padding: 1rem; }
+    .price { font-size: 3.4rem; margin: .4rem 0; }
+  </style>
+</head>
+<body>
+  <wired-card>
+    <h2>A new repair</h2>
+    <p>Bike<br><wired-input data-input="bike"></wired-input></p>
+    <p>Customer<br><wired-input data-input="customer"></wired-input></p>
+    <p>What is wrong?<br><wired-input data-input="problem"></wired-input></p>
+    <p>Price<br><wired-input data-input="price"></wired-input></p>
+    <wired-button data-command="CheckInBike">Check in</wired-button>
+  </wired-card>
+</body>
+</html>

@@ -11,7 +11,6 @@ import { commands, consistency, views } from '../src/application';
 const model = file as any, steps = model.timeline.filter((e: any) => e.type !== 'chapter').sort((a: any, b: any) => a.tick - b.tick);
 const names = (type: string): string[] => [...new Set<string>(steps.filter((e: any) => e.type === type).map((e: any) => e.name))];
 const event = (e: { event: string; data?: any }) => ({ type: e.event, data: e.data ?? {} });
-const isBuilt = names('command').every(name => name in commands) && names('state').every(name => name in views);
 
 for (const [kind, built] of [['command', commands], ['state', views]] as const) for (const name of names(kind)) if (!(name in built)) it.todo(`${name} is not built yet`);
 it('has nothing that is not in the model', () => {
@@ -20,17 +19,21 @@ it('has nothing that is not in the model', () => {
   for (const name of Object.keys(consistency.eventTypes)) expect(names('event')).toContain(name);
 });
 
-it.runIf(isBuilt)('plays the timeline', async () => {
-  const store = createEventStore({ storage: new InMemoryStorage(), consistency }), all: any[] = [];
+/** A command that is not built yet lets its events happen as they are in the model. So every slice is tested in the story from its first minute */
+it('plays the timeline, as far as it is built', async () => {
+  const types = { ...Object.fromEntries(names('event').map(name => [name, { keys: [] }])), ...consistency.eventTypes };
+  const store = createEventStore({ storage: new InMemoryStorage(), consistency: { ...consistency, eventTypes: types } }), all: any[] = [];
   let happened: any[] = [], expected: any[] = [];
   for (const { type, name, tick, example = {}, producedBy } of steps) {
     if (type === 'command') {
       expect(happened).toEqual(expected);
-      happened = (await store.execute(commands[name](example))).events.map(({ type, data }: any) => ({ type, data }));
+      const model = steps.filter((e: any) => e.type === 'event' && e.producedBy === `${name}-${tick}`).map(({ name, example = {} }: any) => ({ type: name, data: example }));
+      if (name in commands) happened = (await store.execute(commands[name](example))).events.map(({ type, data }: any) => ({ type, data }));
+      else { happened = model; if (model.length) await store.append(model, null); }
       all.push(...happened); expected = [];
     } else if (type === 'event' && producedBy) expected.push({ type: name, data: example });
     else if (type === 'event') { await store.append([{ type: name, data: example }], null); all.push({ type: name, data: example }); }
-    else if (type === 'state') expect(all.reduce((state, event) => views[name].evolve(state, event) ?? views[name].init(), views[name].init()), `${name} @${tick}`).toEqual(example);
+    else if (type === 'state' && name in views) expect(all.reduce((state, event) => views[name].evolve(state, event) ?? views[name].init(), views[name].init()), `${name} @${tick}`).toEqual(example);
   }
   expect(happened).toEqual(expected);
 });
