@@ -1,6 +1,10 @@
 <script lang="ts">
   import TimelineView from './components/views/TimelineView.svelte';
+  import { isSteered } from './lib/steering';
   import { modelStore } from './stores/model.svelte';
+
+  // Above the timeline is the bar with the chapters
+  if (isSteered) document.documentElement.style.setProperty('--page-header-height', '3.1rem');
 </script>
 
 {#if modelStore.model}

@@ -6,7 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **The instructions for your AI say how to build with several agents.** Each slice goes to a new one that sees only its own part. In the end, one that has written none of the code compares everything with the model.
+- **[Building it with your AI](docs/building.md)**, a new page for people: what matters when the model becomes software, and what we have learned when nine agents built a kitchen from one.
+- **The instructions for your AI say how to build it.** First it settles five things with you. Then everything runs simulated in the browser, without a server and without an account. Each slice goes to a new agent that sees only its own part, and is built and checked in a loop until nothing relevant is found any more. Questions come back to you instead of guesses. In the end, one that has written none of the code compares everything with the model.
+- **The starter kit.** `giraflow copy-starter shop.giraflow.json` makes a film of the software in use from any model, before there is any code: the place in 3D with the people and their screens, or all screens at once, and the timeline as the control. Slice by slice it becomes the real application, and says how many are built.
+- **Watch the software at work.** The first version is like a film: the place where the software is used, in 3D, the real screen of whoever you follow, and the timeline of the model as the control.
+- **Your page tells the story.** With `steered`, the embedded timeline becomes the control of a film, a 3D scene or a demo that you show yourself: all chapters and steps as a bar, and the timeline below it, always at the same step. And a page can bring the model itself, without an address. See [In your own page](docs/embedding.md#your-page-tells-the-story).
 
 ### Changed
 

@@ -69,6 +69,7 @@ And this is one slice after the other:
 |---|---|
 | `giraflow create [output]` | Asks for the elements, one after the other, and writes a model |
 | `giraflow copy-example [name]` | Copies an [example](getting-started.md#examples) |
+| `giraflow copy-starter model.giraflow.json [folder]` | Begins [an application](building.md#begin-with-the-starter-kit) from a model |
 | `giraflow copy-ai-instructions` | Copies the [instructions for your AI](with-your-ai.md) |
 | `giraflow copy-schema` | Copies the [schema](format.md#the-schema) |
 

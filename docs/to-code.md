@@ -1,6 +1,6 @@
 # From Model to Code
 
-Giraflow does not generate code. But a model that says what everybody sees, does and refuses is most of what somebody needs to write it, a person or an AI.
+Giraflow does not generate code. But a model that says what everybody sees, does and refuses is most of what somebody needs to write it, a person or an AI. How to go about it, and what we have learned, is in [Building it with your AI](building.md).
 
 ## Slices
 
@@ -16,7 +16,7 @@ Slices are not in the model, because they follow from it. Giraflow writes them i
 
 ## With an AI
 
-The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. An AI that can start others gives each slice to a new one, which sees only its own part. In the end, one that has written none of the code compares everything with the model. It asks which [stack](stacks.md) you want, and suggests one if you do not know.
+The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. An AI that can start others gives each slice to a new one, which sees only its own part. In the end, one that has written none of the code compares everything with the model. If you do not say what it shall be built with, everything runs simulated in the browser first, without a server and without an account. See [Stacks](stacks.md).
 
 How far the work is does not stand in the model, on purpose. The model says what the system does, and that stays true, whoever builds it and however far they are. What is done, [the tests](#tests-from-the-model) say, and everything else belongs wherever you keep your tasks.
 

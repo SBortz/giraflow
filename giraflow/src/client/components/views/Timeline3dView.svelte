@@ -2,6 +2,7 @@
   import { onMount, type Snippet, untrack } from 'svelte';
   import { buildPath, type Connection, type TimelineItem, type TimelineViewModel, type Wanted } from '../../lib/models';
   import { closeWithBack } from '../../lib/back.svelte';
+  import { isSteered } from '../../lib/steering';
   import type { StoryStep } from '../../lib/story';
   import { NAME } from '../../lib/card-text';
   import { theme } from '../../lib/theme.svelte';
@@ -97,7 +98,7 @@
     const { focusId, isWholeWay, timelineFilter: filter } = modelStore;
     untrack(() => {
       if (storyStep) {
-        scene!.makeRoom(storyStep.id);
+        scene!.makeRoom(storyStep.id, isSteered);
         scene!.tell(storyStep.id, storyStep.sources, null);
       } else scene!.highlight(selected?.id ?? null, path);
       if (isPlaced) {
@@ -162,7 +163,8 @@
     const drafts = modelStore.wireframeDrafts;
     const edited = modelStore.editedWireframes;
     const wanted = viewModel.items.flatMap(({ id, element }) =>
-      element.type === 'actor'
+      // The page around it has more room for them
+      element.type === 'actor' && !isSteered
         ? (element.wireframes ?? []).map(name => ({ id, src: modelStore.getWireframePath(name) }))
         : []
     );
@@ -183,7 +185,7 @@
       if (isStale) return;
       scene?.showScreens(screens.filter(s => s !== null));
       if (storyStep) {
-        scene?.makeRoom(storyStep.id);
+        scene?.makeRoom(storyStep.id, isSteered);
         scene?.tell(storyStep.id, storyStep.sources, null);
       } else if (isFocused) scene?.overview();
       else if (following.length > 0) scene?.flyToAll(following);
@@ -274,7 +276,7 @@
     if (!scene) return;
     if (storyStep) {
       const before = toldId;
-      scene.makeRoom(storyStep.id);
+      scene.makeRoom(storyStep.id, isSteered);
       toldId = storyStep.id;
       const { id, sources } = storyStep;
       untrack(() => {
@@ -291,6 +293,7 @@
   });
 
   function choose(id: string | null) {
+    if (isSteered) return void (id && onTell(id));
     selectedId = id;
     const item = allItems.find(i => i.id === id);
     if (!item) return;
@@ -322,6 +325,7 @@
 <svelte:window onkeydown={handleKeydown} onmessage={hear} />
 
 <div class="view">
+  {#if !isSteered}
   <TimelineHeader count={viewModel.count} totalCount={allItems.length} countLabel="elements">
     {#if !isFlat}
     <div class="toggle-group">
@@ -335,6 +339,7 @@
     {/if}
     {@render controls()}
   </TimelineHeader>
+  {/if}
   <div class="stage">
     <div class="scene" class:told={storyStep !== null} bind:clientWidth={width}>
       <div
@@ -354,7 +359,7 @@
         aria-label="The timeline in space. The arrow keys go from one element to the next"
       ></div>
       <TimelineList {viewModel} currentId={storyStep?.id ?? selected?.id ?? null} isVisible={isFlat} onChoose={select} />
-      {#if viewModel.chapters.length > 0 && scene}
+      {#if viewModel.chapters.length > 0 && scene && !isSteered}
         <ChapterStrip
           chapters={viewModel.chapters}
           {spans}
@@ -363,7 +368,7 @@
           onChoose={chooseChapter}
         />
       {/if}
-      {#if storyStep && scene}
+      {#if storyStep && scene && !isSteered}
         <StoryStage
           step={storyStep}
           items={viewModel.items}
@@ -378,7 +383,7 @@
           {symbols[hoveredElement.type]} {hoveredElement.name} @{hoveredElement.tick}
         </p>
       {/if}
-      {#if scene}
+      {#if scene && !isSteered}
         <TurnPad
           onTurn={(x, y) => {
             hasMoved = true;

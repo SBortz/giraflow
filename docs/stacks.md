@@ -13,7 +13,7 @@ The first three are one application. The commands and views are the same, only t
 
 ## Which One
 
-- **You do not know yet, or want to show something soon:** only the browser. Nothing has to be set up, and the code moves to a server later as it is.
+- **You do not know yet, or want to show something soon:** only the browser. This is how an AI with our instructions begins, if you do not say anything else. All actors are on one page, and other systems and devices are simulated. Nothing has to be set up, and the commands and views move to a server later as they are.
 - **People should use it together:** one server, if you have one. Serverless, if you do not want to look after one.
 - **Your company has a stack already:** take that. An event store without streams is not a must either. For TypeScript with streams there is [Emmett](https://event-driven-io.github.io/emmett/), for .NET [Marten](https://martendb.io).
 

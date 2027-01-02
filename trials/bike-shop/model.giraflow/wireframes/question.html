@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=390">
+  <script type="module" src="/lib/wired-elements.js"></script>
+  <style>
+    body { font-family: sans-serif; font-size: 1.5rem; padding: 1rem; }
+    wired-button, wired-input { font-size: 1.5rem; }
+    wired-card { display: block; padding: 1rem; }
+    .price { font-size: 3.4rem; margin: .4rem 0; }
+  </style>
+</head>
+<body>
+  <wired-card>
+    <h2 data-show="bike"></h2>
+    <p data-show="reason"></p>
+    <p><span data-show="price"></span> + <span data-show="extra"></span></p>
+    <p class="price" data-show="total"></p>
+    <wired-button data-command="AcceptExtraCost">Yes, do it</wired-button>
+  </wired-card>
+</body>
+</html>

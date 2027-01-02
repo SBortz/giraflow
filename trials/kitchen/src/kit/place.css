@@ -1,0 +1,34 @@
+* { box-sizing: border-box; margin: 0; } button { border: 0; font: inherit; cursor: pointer; color: inherit; }
+body { height: 100dvh; min-height: 0; padding: 0; overflow: hidden; background: #0f141f; color: #e8ecf4; font: 16px/1.35 system-ui, sans-serif; }
+[hidden] { display: none !important; }
+#place { position: absolute; inset: 0; overflow: hidden; background: #fbf4e8; } #place > * { position: absolute !important; inset: 0; } .screens #place { visibility: hidden; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+/* On top of it: whom to follow, and what to see. Below: what they are doing */
+header { position: absolute; inset: 12px 12px auto; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; }
+nav { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(15, 20, 31, .88); pointer-events: auto; overflow-x: auto; scrollbar-width: none; } #view { flex: none; }
+nav button { flex: none; padding: 7px 14px; border-radius: 999px; background: none; color: #c6d0e0; font-size: 15px; font-weight: 600; white-space: nowrap; }
+nav button.now { box-shadow: inset 0 0 0 2px #ff9e64; } nav button[aria-pressed=true] { background: #3a66dd; color: #fff; } .screens #who { visibility: hidden; }
+button:focus-visible { outline: 3px solid #8fb2ff; outline-offset: 2px; }
+header > div { display: flex; flex: none; align-items: center; gap: 8px; } #built { padding: 9px 16px; border-radius: 999px; background: rgba(15, 20, 31, .88); color: #ffc98a; font-size: 15px; font-weight: 600; white-space: nowrap; } #built:empty { display: none; }
+footer { position: absolute; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 16px; border-radius: 999px; background: rgba(15, 20, 31, .88); font-variant-numeric: tabular-nums; } .screens footer { display: none; }
+footer span { color: #aab6c8; } #open { padding: 6px 13px; border-radius: 999px; background: #2b364c; font-size: 14px; }
+#differs { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); padding: 8px 16px; border-radius: 10px; background: #5b2432; color: #ffd5dd; white-space: pre-line; } #differs:empty { display: none; }
+
+/* One screen in front, or all of them */
+#screens > article > h2, #front > article > h2 { font-size: 20px; } #screens > article > p, #front > article > p { min-height: 1.35em; color: #94a3b8; font-variant-numeric: tabular-nums; }
+#screens { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; gap: 18px 26px; padding: 70px 20px 14px; overflow: auto; }
+#screens > article { display: grid; align-content: start; gap: 2px; padding: 12px 14px; border-radius: 16px; } #screens > article.now { background: #1d2536; box-shadow: 0 0 0 2px #ff9e64; }
+#front { position: absolute; inset: 74px 28px auto auto; margin: 0; width: max-content; padding: 18px 20px 20px; border: 0; border-radius: 20px; background: rgba(15, 20, 31, .95); color: inherit; box-shadow: 0 24px 80px rgba(0, 0, 0, .55); overflow: auto; }
+#front > article { display: grid; gap: 2px; } #front h2 { padding-right: 50px; } #close { position: absolute; right: 12px; top: 12px; width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #2b364c; font-size: 16px; }
+.station { display: block; position: relative; overflow: hidden; background: #f8f9fc; }
+#screens .station, #front .station { box-sizing: content-box; margin: 16px 10px 10px; border-radius: 16px; box-shadow: 0 0 0 11px #3b4457; zoom: var(--zoom, 1); justify-self: center; } #screens .phone, #front .phone { border-radius: 34px; box-shadow: 0 0 0 13px #3b4457; }
+
+/* A phone */
+@media (max-width: 700px) {
+  header { inset: 8px 8px auto; flex-direction: column-reverse; align-items: start; gap: 6px; } nav { max-width: 100%; } nav button { padding: 6px 11px; font-size: 14px; } header > div { align-self: end; } #built { padding: 6px 12px; font-size: 13px; }
+  .screens header { inset-block-start: 8px; } .screens #who { display: none; }
+  footer { left: 8px; bottom: 8px; max-width: calc(100% - 16px); padding-left: 12px; font-size: 14px; } #doing { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #name, #open { flex: none; }
+  #screens { gap: 10px; padding: 58px 6px 10px; align-content: start; } #screens > article { padding: 6px; } #screens > article > h2 { font-size: 16px; } #screens > article > p { max-width: 165px; min-height: 2.7em; font-size: 13px; }
+  #front { inset: 96px 50% auto auto; translate: 50% 0; padding: 14px; }
+}

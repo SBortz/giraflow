@@ -1,0 +1,819 @@
+[
+  {
+    "name": "CheckInBike",
+    "type": "command",
+    "ticks": [
+      20
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "BikeCheckedIn",
+        "ticks": [
+          30
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "command",
+            "command": {
+              "name": "CheckInBike",
+              "data": {
+                "bike": "Blue city bike",
+                "customer": "Mia",
+                "problem": "Flat tire",
+                "price": 60
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "BikeCheckedIn",
+                "data": {
+                  "repair": "R-1",
+                  "bike": "Blue city bike",
+                  "customer": "Mia",
+                  "problem": "Flat tire",
+                  "price": 60
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 20,
+        "command": {
+          "type": "command",
+          "name": "CheckInBike",
+          "tick": 20,
+          "example": {
+            "bike": "Blue city bike",
+            "customer": "Mia",
+            "problem": "Flat tire",
+            "price": 60
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "BikeCheckedIn",
+            "tick": 30,
+            "producedBy": "CheckInBike-20",
+            "example": {
+              "repair": "R-1",
+              "bike": "Blue city bike",
+              "customer": "Mia",
+              "problem": "Flat tire",
+              "price": 60
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "bike": "Blue city bike",
+      "customer": "Mia",
+      "problem": "Flat tire",
+      "price": 60
+    }
+  },
+  {
+    "name": "Workbench",
+    "type": "state",
+    "ticks": [
+      40,
+      120
+    ],
+    "sourcedFrom": [
+      {
+        "name": "BikeCheckedIn",
+        "ticks": [
+          30
+        ]
+      },
+      {
+        "name": "ExtraCostReported",
+        "ticks": [
+          70
+        ]
+      },
+      {
+        "name": "ExtraCostAccepted",
+        "ticks": [
+          110
+        ]
+      },
+      {
+        "name": "RepairFinished",
+        "ticks": [
+          150
+        ]
+      }
+    ],
+    "produces": [],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "steps": [
+          {
+            "given": {
+              "event": "BikeCheckedIn",
+              "data": {
+                "repair": "R-1",
+                "bike": "Blue city bike",
+                "customer": "Mia",
+                "problem": "Flat tire",
+                "price": 60
+              }
+            },
+            "then": {
+              "waiting": [
+                {
+                  "repair": "R-1",
+                  "bike": "Blue city bike",
+                  "customer": "Mia",
+                  "problem": "Flat tire"
+                }
+              ]
+            }
+          },
+          {
+            "given": [
+              {
+                "event": "ExtraCostReported",
+                "data": {
+                  "repair": "R-1",
+                  "reason": "The brakes are worn",
+                  "extra": 45
+                }
+              },
+              {
+                "event": "ExtraCostAccepted",
+                "data": {
+                  "repair": "R-1",
+                  "total": 105
+                }
+              }
+            ],
+            "then": {
+              "waiting": [
+                {
+                  "repair": "R-1",
+                  "bike": "Blue city bike",
+                  "customer": "Mia",
+                  "problem": "Flat tire, new brakes"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [
+      {
+        "tick": 40,
+        "state": {
+          "type": "state",
+          "name": "Workbench",
+          "tick": 40,
+          "sourcedFrom": [
+            "BikeCheckedIn",
+            "ExtraCostReported",
+            "ExtraCostAccepted",
+            "RepairFinished"
+          ],
+          "example": {
+            "waiting": [
+              {
+                "repair": "R-1",
+                "bike": "Blue city bike",
+                "customer": "Mia",
+                "problem": "Flat tire"
+              }
+            ]
+          },
+          "note": "Keep the reason private until approval. Show “new brakes” for “The brakes are worn”, otherwise append the approved reason."
+        }
+      },
+      {
+        "tick": 120,
+        "state": {
+          "type": "state",
+          "name": "Workbench",
+          "tick": 120,
+          "sourcedFrom": [
+            "BikeCheckedIn",
+            "ExtraCostReported",
+            "ExtraCostAccepted",
+            "RepairFinished"
+          ],
+          "example": {
+            "waiting": [
+              {
+                "repair": "R-1",
+                "bike": "Blue city bike",
+                "customer": "Mia",
+                "problem": "Flat tire, new brakes"
+              }
+            ]
+          },
+          "note": "Keep the reason private until approval. Show “new brakes” for “The brakes are worn”, otherwise append the approved reason."
+        }
+      }
+    ],
+    "commandOccurrences": [],
+    "example": {
+      "waiting": [
+        {
+          "repair": "R-1",
+          "bike": "Blue city bike",
+          "customer": "Mia",
+          "problem": "Flat tire"
+        }
+      ]
+    }
+  },
+  {
+    "name": "ReportExtraCost",
+    "type": "command",
+    "ticks": [
+      60
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "ExtraCostReported",
+        "ticks": [
+          70
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "BikeCheckedIn",
+                "data": {
+                  "repair": "R-1",
+                  "bike": "Blue city bike",
+                  "customer": "Mia",
+                  "problem": "Flat tire",
+                  "price": 60
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "command": {
+              "name": "ReportExtraCost",
+              "data": {
+                "repair": "R-1",
+                "reason": "The brakes are worn",
+                "extra": 45
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "ExtraCostReported",
+                "data": {
+                  "repair": "R-1",
+                  "reason": "The brakes are worn",
+                  "extra": 45
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 60,
+        "command": {
+          "type": "command",
+          "name": "ReportExtraCost",
+          "tick": 60,
+          "example": {
+            "repair": "R-1",
+            "reason": "The brakes are worn",
+            "extra": 45
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "ExtraCostReported",
+            "tick": 70,
+            "producedBy": "ReportExtraCost-60",
+            "example": {
+              "repair": "R-1",
+              "reason": "The brakes are worn",
+              "extra": 45
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "repair": "R-1",
+      "reason": "The brakes are worn",
+      "extra": 45
+    }
+  },
+  {
+    "name": "PriceQuestion",
+    "type": "state",
+    "ticks": [
+      80
+    ],
+    "sourcedFrom": [
+      {
+        "name": "BikeCheckedIn",
+        "ticks": [
+          30
+        ]
+      },
+      {
+        "name": "ExtraCostReported",
+        "ticks": [
+          70
+        ]
+      }
+    ],
+    "produces": [],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "steps": [
+          {
+            "given": [
+              {
+                "event": "BikeCheckedIn",
+                "data": {
+                  "repair": "R-1",
+                  "bike": "Blue city bike",
+                  "customer": "Mia",
+                  "problem": "Flat tire",
+                  "price": 60
+                }
+              },
+              {
+                "event": "ExtraCostReported",
+                "data": {
+                  "repair": "R-1",
+                  "reason": "The brakes are worn",
+                  "extra": 45
+                }
+              }
+            ],
+            "then": {
+              "repair": "R-1",
+              "bike": "Blue city bike",
+              "reason": "The brakes are worn",
+              "price": 60,
+              "extra": 45,
+              "total": 105
+            }
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [
+      {
+        "tick": 80,
+        "state": {
+          "type": "state",
+          "name": "PriceQuestion",
+          "tick": 80,
+          "note": "The total is the price on the tag and the extra cost.",
+          "sourcedFrom": [
+            "BikeCheckedIn",
+            "ExtraCostReported"
+          ],
+          "example": {
+            "repair": "R-1",
+            "bike": "Blue city bike",
+            "reason": "The brakes are worn",
+            "price": 60,
+            "extra": 45,
+            "total": 105
+          }
+        }
+      }
+    ],
+    "commandOccurrences": [],
+    "example": {
+      "repair": "R-1",
+      "bike": "Blue city bike",
+      "reason": "The brakes are worn",
+      "price": 60,
+      "extra": 45,
+      "total": 105
+    }
+  },
+  {
+    "name": "AcceptExtraCost",
+    "type": "command",
+    "ticks": [
+      100
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "ExtraCostAccepted",
+        "ticks": [
+          110
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "BikeCheckedIn",
+                "data": {
+                  "repair": "R-1",
+                  "bike": "Blue city bike",
+                  "customer": "Mia",
+                  "problem": "Flat tire",
+                  "price": 60
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ExtraCostReported",
+                "data": {
+                  "repair": "R-1",
+                  "reason": "The brakes are worn",
+                  "extra": 45
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "command": {
+              "name": "AcceptExtraCost",
+              "data": {
+                "repair": "R-1"
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "ExtraCostAccepted",
+                "data": {
+                  "repair": "R-1",
+                  "total": 105
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 100,
+        "command": {
+          "type": "command",
+          "name": "AcceptExtraCost",
+          "tick": 100,
+          "example": {
+            "repair": "R-1"
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "ExtraCostAccepted",
+            "tick": 110,
+            "producedBy": "AcceptExtraCost-100",
+            "example": {
+              "repair": "R-1",
+              "total": 105
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "repair": "R-1"
+    }
+  },
+  {
+    "name": "FinishRepair",
+    "type": "command",
+    "ticks": [
+      140
+    ],
+    "sourcedFrom": [],
+    "produces": [
+      {
+        "name": "RepairFinished",
+        "ticks": [
+          150
+        ]
+      }
+    ],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "rows": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "BikeCheckedIn",
+                "data": {
+                  "repair": "R-1",
+                  "bike": "Blue city bike",
+                  "customer": "Mia",
+                  "problem": "Flat tire",
+                  "price": 60
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ExtraCostReported",
+                "data": {
+                  "repair": "R-1",
+                  "reason": "The brakes are worn",
+                  "extra": 45
+                }
+              }
+            ]
+          },
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "ExtraCostAccepted",
+                "data": {
+                  "repair": "R-1",
+                  "total": 105
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "command": {
+              "name": "FinishRepair",
+              "data": {
+                "repair": "R-1"
+              }
+            },
+            "producedEvents": [
+              {
+                "event": "RepairFinished",
+                "data": {
+                  "repair": "R-1"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "No extra work without a yes",
+        "steps": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "BikeCheckedIn",
+                "data": {
+                  "repair": "R-1",
+                  "price": 60
+                }
+              },
+              {
+                "event": "ExtraCostReported",
+                "data": {
+                  "repair": "R-1",
+                  "reason": "The brakes are worn",
+                  "extra": 45
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "when": {
+              "repair": "R-1"
+            },
+            "fails": "The customer has not answered yet"
+          }
+        ]
+      },
+      {
+        "name": "After a yes, it can go on",
+        "steps": [
+          {
+            "type": "events-only",
+            "events": [
+              {
+                "event": "BikeCheckedIn",
+                "data": {
+                  "repair": "R-1",
+                  "price": 60
+                }
+              },
+              {
+                "event": "ExtraCostReported",
+                "data": {
+                  "repair": "R-1",
+                  "reason": "The brakes are worn",
+                  "extra": 45
+                }
+              },
+              {
+                "event": "ExtraCostAccepted",
+                "data": {
+                  "repair": "R-1",
+                  "total": 105
+                }
+              }
+            ]
+          },
+          {
+            "type": "command",
+            "when": {
+              "repair": "R-1"
+            },
+            "produces": [
+              {
+                "event": "RepairFinished",
+                "data": {
+                  "repair": "R-1"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 2,
+    "stateOccurrences": [],
+    "commandOccurrences": [
+      {
+        "tick": 140,
+        "command": {
+          "type": "command",
+          "name": "FinishRepair",
+          "tick": 140,
+          "example": {
+            "repair": "R-1"
+          }
+        },
+        "producedEvents": [
+          {
+            "type": "event",
+            "name": "RepairFinished",
+            "tick": 150,
+            "producedBy": "FinishRepair-140",
+            "example": {
+              "repair": "R-1"
+            }
+          }
+        ]
+      }
+    ],
+    "example": {
+      "repair": "R-1"
+    }
+  },
+  {
+    "name": "RepairStatus",
+    "type": "state",
+    "ticks": [
+      160
+    ],
+    "sourcedFrom": [
+      {
+        "name": "BikeCheckedIn",
+        "ticks": [
+          30
+        ]
+      },
+      {
+        "name": "RepairFinished",
+        "ticks": [
+          150
+        ]
+      },
+      {
+        "name": "ExtraCostAccepted",
+        "ticks": [
+          110
+        ]
+      }
+    ],
+    "produces": [],
+    "attachments": [],
+    "scenarios": [
+      {
+        "name": "Timeline Scenario",
+        "steps": [
+          {
+            "given": [
+              {
+                "event": "BikeCheckedIn",
+                "data": {
+                  "repair": "R-1",
+                  "bike": "Blue city bike",
+                  "customer": "Mia",
+                  "problem": "Flat tire",
+                  "price": 60
+                }
+              },
+              {
+                "event": "ExtraCostAccepted",
+                "data": {
+                  "repair": "R-1",
+                  "total": 105
+                }
+              },
+              {
+                "event": "RepairFinished",
+                "data": {
+                  "repair": "R-1"
+                }
+              }
+            ],
+            "then": {
+              "bike": "Blue city bike",
+              "status": "Ready",
+              "price": 105
+            }
+          }
+        ]
+      }
+    ],
+    "specScenarioCount": 0,
+    "stateOccurrences": [
+      {
+        "tick": 160,
+        "state": {
+          "type": "state",
+          "name": "RepairStatus",
+          "tick": 160,
+          "note": "The status is Ready as soon as the repair is finished.",
+          "sourcedFrom": [
+            "BikeCheckedIn",
+            "RepairFinished",
+            "ExtraCostAccepted"
+          ],
+          "example": {
+            "bike": "Blue city bike",
+            "status": "Ready",
+            "price": 105
+          }
+        }
+      }
+    ],
+    "commandOccurrences": [],
+    "example": {
+      "bike": "Blue city bike",
+      "status": "Ready",
+      "price": 105
+    }
+  }
+]

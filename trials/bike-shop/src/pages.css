@@ -1,0 +1,66 @@
+.page {
+  background: #fffdf7;
+  color: #153733;
+  overflow-wrap: anywhere;
+  border-top: 0.32em solid #eb753f;
+}
+.page h2 {
+  letter-spacing: -0.045em;
+  font-size: 1.62em;
+  margin-bottom: 0.55em;
+}
+.page h3 {
+  border-top: 1px dashed #acbcb6;
+  padding-top: 0.65em;
+}
+.page label {
+  display: block;
+  font-weight: 600;
+  color: #3d5653;
+}
+.page input:not([type='hidden']),
+.page select {
+  display: block;
+  width: 100%;
+  margin-top: 0.2em;
+  border: 1px solid #9cb4ab;
+  border-radius: 0.34em;
+  font-weight: 400;
+}
+.page :focus-visible {
+  outline: 3px solid #ef8c51;
+  outline-offset: 2px;
+}
+.page button {
+  display: block;
+  width: 100%;
+  background: #006557;
+  border-radius: 0.38em;
+  font-weight: 700;
+  margin-top: 1em;
+}
+.page button:hover,
+.page button.pressed {
+  background: #003d36;
+}
+.page strong {
+  display: block;
+  font-size: 2.25em;
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  color: #006557;
+  margin: 0;
+}
+.page .sum {
+  padding: 0.8em 0;
+  border-bottom: 1px dashed #96b3ab;
+  font-size: 1.3em;
+  margin-bottom: 0.7em;
+}
+.page small {
+  color: #53726a;
+  font-weight: 600;
+}
+.page p b {
+  font-size: 1.16em;
+}

@@ -40,6 +40,8 @@ An AI does not see the browser. So Giraflow writes into a file next to the model
 
 With the installed version, `giraflow copy-ai-instructions` puts it into the current folder. For the browser version, the sentence that you copy contains its address.
 
+When the model is finished, the same instructions tell your AI how to build it: [Building it with your AI](building.md).
+
 ## If There Is a Model Already
 
 Open its folder and say what should change. The instructions ask the AI to keep names, order and look, and to change only what is needed.

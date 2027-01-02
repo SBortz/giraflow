@@ -82,4 +82,10 @@ if (fs.existsSync(examplesSource)) {
   console.warn('  ⚠ example-giraflows not found');
 }
 
+// 4. Copy the starter kit for applications, without what belongs to somebody who works on it here
+const starterDest = path.join(serverDistDir, 'starter');
+fs.rmSync(starterDest, { recursive: true, force: true });
+fs.cpSync(path.join(repoRoot, 'starter'), starterDest, { recursive: true, filter: source => !/[\\/](node_modules|dist|package-lock\.json)$/.test(source) });
+console.log('  ✓ starter/');
+
 console.log('\nDone!\n');

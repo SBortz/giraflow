@@ -50,6 +50,7 @@ export default defineConfig({
           { text: 'Information Completeness Check', link: '/information-completeness' },
           { text: 'In the terminal', link: '/terminal' },
           { text: 'In your own page', link: '/embedding' },
+          { text: 'Building it with your AI', link: '/building' },
           { text: 'From model to code', link: '/to-code' },
           { text: 'Stacks', link: '/stacks' },
         ],
