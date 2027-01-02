@@ -1,0 +1,29 @@
+body { display: grid; grid-template-columns: 1fr 430px; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; background: #fbf4e8; color: #3a2c22; font-size: 16px; line-height: 1.35; }
+#place { position: relative; min-width: 0; min-height: 0; overflow: hidden; } #place > * { position: absolute !important; inset: 0; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+aside { display: flex; flex-direction: column; gap: 12px; min-height: 0; padding: 16px; overflow: auto; }
+[hidden] { display: none !important; } aside button:focus-visible { outline: 3px solid #2f57c4; outline-offset: 2px; }
+
+#story { display: grid; gap: 6px; } #story h1 { font-size: 22px; } #note { color: #6f5c4c; font-size: 15px; } #story > div { display: grid; grid-template-columns: repeat(4, auto); gap: 5px; }
+#step { padding: 5px 10px; border-radius: 8px; background: #e7e2da; font-size: 15px; font-weight: 600; } #step[data-kind=Command] { background: #cfdcff; } #step[data-kind=Event] { background: #ffd9a3; } #step[data-kind=View] { background: #cdebc4; }
+#differs { max-height: 8.5em; overflow: auto; padding: 5px 10px; border-radius: 8px; background: #ffd5d5; color: #8c1230; font-size: 15px; font-weight: 600; white-space: pre-line; } #differs:empty { display: none; }
+#story button, #who button { padding: 7px 6px; white-space: nowrap; border-radius: 9px; background: #ecdcc2; color: inherit; font-size: 15px; } #story button:disabled, #who button:disabled { opacity: .5; cursor: default; }
+#who { display: flex; gap: 5px; } #who button { flex: auto; padding: 8px 6px; } #who button.now { background: #ffd48a; } #who button[aria-pressed=true] { background: #2f57c4; color: #fff; }
+
+#screens > article { display: grid; align-content: start; gap: 4px; padding: 10px; border: 0; border-radius: 12px; background: #f3e7d2; } #screens > article.now { background: #ffe0a8; }
+#screens > article > h2 { font-size: 17px; } #screens > article > p { min-height: 1.35em; font-size: 15px; } time { font-variant-numeric: tabular-nums; }
+#screens .station { margin-top: 4px; border-radius: 10px; box-shadow: 0 0 0 5px #20242c; }
+#screens:not(.all) .station { zoom: 1.2; } #screens:not(.all) .phone { width: 230px; justify-self: center; }
+#screens.all { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #screens.all .station { zoom: .74; } #screens.all > article > p { min-height: 2.7em; font-size: 14px; }
+
+/* The pages on the devices, in the scene and next to it */
+.station { position: relative; padding: 12px 14px; color: #16203a; font-size: 18px; line-height: 1.35; } #place .station { overflow: hidden; border-radius: 0; }
+.station .page { gap: 8px; } .station form { gap: 8px; } .station .number { font-size: 56px; } .station input { padding: 5px 8px; max-width: 90px; } .station button { padding: 9px 14px; } .station .says { min-height: 1.35em; margin-top: 4px; font-size: 16px; }
+.station button.pressed { background: #16307c; transform: scale(.96); }
+
+/* Upright screens: the scene above, the screen below */
+@media (max-aspect-ratio: 1/1) {
+  body { grid-template-columns: 1fr; grid-template-rows: 43dvh 1fr; } aside { padding: 8px 10px; gap: 8px; }
+  #story { gap: 4px; } #story h1 { font-size: 18px; } #note { font-size: 13px; } #step, #differs { max-height: 8.5em; overflow: auto; font-size: 14px; } #story button { font-size: 14px; } #who { gap: 4px; } #who button { padding: 8px 3px; font-size: 13px; }
+  #screens:not(.all) .station { zoom: .9; }
+}

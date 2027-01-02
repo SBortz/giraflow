@@ -6,10 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- **The instructions for your AI say how to build with several agents.** Each slice goes to a new one that sees only its own part. In the end, one that has written none of the code compares everything with the model.
-
-- **First, everything runs simulated in the browser.** If you do not say what your application shall be built with, your AI begins like this, without a server and without an account.
-- **Watch them at work.** The instructions recommend a 3D scene for every application, in which every actor is a figure that uses the real software.
+- **[Building it with your AI](docs/building.md)**, a new page for people: what matters when the model becomes software, and what we have learned when nine agents built a kitchen from one.
+- **The instructions for your AI say how to build it.** First it settles four things with you. Then everything runs simulated in the browser, without a server and without an account. Each slice goes to a new agent that sees only its own part, and questions come back to you instead of guesses. In the end, one that has written none of the code compares everything with the model.
+- **Watch the software at work.** The first version shows the place where it is used, in 3D, with the real screens in it. It plays the story of the model, and you can follow every role.
 
 ### Changed
 
