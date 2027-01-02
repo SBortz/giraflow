@@ -53,7 +53,7 @@ test('a page around it tells the story, and hears what somebody chooses in the t
   await inside.getByRole('button', { name: 'Chapter 2: Inside' }).click();
   await inside.getByRole('button', { name: 'Pause' }).click();
   await inside.getByRole('button', { name: 'Go on' }).click();
-  expect((await said(page)).slice(1)).toEqual([
+  await expect.poll(async () => (await said(page)).slice(1)).toEqual([
     { giraflow: 'go', tick: 2, name: 'Knock' },
     { giraflow: 'go', tick: 4, name: 'Bell' },
     { giraflow: 'pause' },
