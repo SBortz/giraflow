@@ -16,7 +16,7 @@ Slices are not in the model, because they follow from it. Giraflow writes them i
 
 ## With an AI
 
-The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. It asks which [stack](stacks.md) you want, and suggests one if you do not know.
+The [instructions](with-your-ai.md#the-instructions) have a part about the implementation: one slice after the other, exactly the data of the model, and a question if something has to change. An AI that can start others gives each slice to a new one, which sees only its own part. In the end, one that has written none of the code compares everything with the model. It asks which [stack](stacks.md) you want, and suggests one if you do not know.
 
 How far the work is does not stand in the model, on purpose. The model says what the system does, and that stays true, whoever builds it and however far they are. What is done, [the tests](#tests-from-the-model) say, and everything else belongs wherever you keep your tasks.
 

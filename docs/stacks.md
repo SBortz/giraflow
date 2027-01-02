@@ -88,3 +88,4 @@ And the timeline is one, too. A test reads the model and plays it through with t
 2. One slice after the other, along the timeline, until its scenarios pass.
 3. The page or the loop that belongs to it. After a few slices, there is something to click.
 4. Where it runs comes last. Until then, the store can be in memory.
+5. One last check by somebody who has not written the code: is everything as it is in the model, and is there nothing that is not in it?

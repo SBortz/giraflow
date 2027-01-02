@@ -344,6 +344,8 @@ Giraflow can go through the timeline step by step, and shows each step large wit
    - Implement one complete vertical slice at a time
    - Finish and verify one slice before starting the next
    - Respect the exact models from the giraflow model
+   - If you can start other agents, give each slice to a new one, one after the other. It gets only what it needs: its entry from slices.json, the types of its events, the wireframes of the actors who use it, and how this project is built and tested. It does not get the code of other slices, so that it builds what the model says and not what somebody else has built. What puts the slices together stays with you
+   - Whoever builds a slice invents nothing. If something is missing or does not add up, it is a question for the user, and the answer goes into the model first
    - A slice is done when its scenarios pass with the real code. Do not write into the model how far you are: it says what the system does, not who is working on it. Keep that wherever you keep your tasks
 
 3. **No Shared Components | Isolation Over DRY**
@@ -371,7 +373,17 @@ Giraflow can go through the timeline step by step, and shows each step large wit
    - **Actor:** a person gets a page made from the wireframe. A system gets a loop that reads its view, a list of things to do, and sends a command for each of them. What fails stays on the list.
    - **Tests:** one test reads the model file and plays the timeline and all scenarios through with the real code. Write it first. Then nobody can change only the model or only the code.
 
-6. **Frontend**
+6. **The last check**
+
+   When all slices are done, somebody checks the whole who has written none of it: a new agent if you can start one, otherwise you in a new conversation. It gets the model and the finished application, and not the story of how it was built. It changes nothing, and reports:
+   - Do the tests play the timeline and all scenarios through with the real code, without leaving any out?
+   - For each slice: is something missing, or different from the model? Fields, names, and the text of `fails`
+   - The other way round: what does the application do that is not in the model?
+   - Can every actor do on their real page what their wireframe shows?
+
+   What it finds is corrected in the slice. Or the model was wrong: then ask the user, and change the model first. After that, check again what has changed.
+
+7. **Frontend**
    - Use the wireframes as the template for a view
    - A wireframe is a sketch, so do not copy its code. `wired-*` elements become the normal ones of your technology, and `/lib/wired-elements.js` exists only in Giraflow
    - `data-show` and `data-each` become what the page shows from the view. `data-input` becomes a real field for this value, also if the wireframe only shows text there. `data-command` becomes the button that sends the command
