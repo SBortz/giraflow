@@ -581,14 +581,15 @@ export class TimelineScene {
   }
 
   /** Makes room for the story above the timeline. A long one goes along with the step that is told */
-  makeRoom(id: string): void {
+  /** @param isAlone Nothing is shown above it, so it can be larger and with fewer steps */
+  makeRoom(id: string, isAlone = false): void {
     const card = this.cards.get(id);
     if (!card) return;
     // As many places as can still be told apart
-    const window = Math.max(6, Math.round(this.camera.aspect * 13)) * this.place;
+    const window = (isAlone ? Math.max(2, this.camera.aspect * 1.3) : Math.max(6, Math.round(this.camera.aspect * 13))) * this.place;
     const from = Math.max(0, Math.min(this.length - window, card.place.x - window / 2));
     const to = Math.min(this.length, from + window);
-    const { target, position } = this.frameOf(from, to, { x: [-0.95, 0.95], y: [-0.66, -0.26] });
+    const { target, position } = this.frameOf(from, to, isAlone ? { x: [-0.97, 0.97], y: [-0.92, 0.92] } : { x: [-0.95, 0.95], y: [-0.66, -0.26] }, isAlone ? ANGLES[1] : undefined);
     this.controls.maxDistance = Infinity;
     this.isTelling = true;
     const [goal] = this.flight?.to ?? [this.controls.target];
@@ -714,12 +715,12 @@ export class TimelineScene {
   }
 
   /** Where to look from to see a part of the timeline, as near as possible, from the side that somebody has chosen */
-  private frameOf(from: number, to: number, area?: Area) {
+  private frameOf(from: number, to: number, area?: Area, angle = this.angle) {
     const box = new THREE.Box3(
       new THREE.Vector3(from - this.cardWidth / 2, this.bottom, -LANE_DEPTH / 2),
       new THREE.Vector3(to + this.cardWidth / 2, this.top, LANE_DEPTH / 2)
     );
-    return frameBox(box, this.angle, this.camera.fov, this.camera.aspect, area);
+    return frameBox(box, angle, this.camera.fov, this.camera.aspect, area);
   }
 
   private look(from: number, to: number, isFlight: boolean): void {

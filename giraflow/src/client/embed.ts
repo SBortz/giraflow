@@ -4,10 +4,18 @@
  */
 import { mount } from 'svelte';
 import Embed from './Embed.svelte';
+import { hearPage, tellPage } from './lib/steering';
 import { modelStore } from './stores/model.svelte';
 import './styles/fonts.css';
 import './styles/global.css';
 
-void modelStore.openEmbedded(new URLSearchParams(location.search).get('model') ?? '');
+const address = new URLSearchParams(location.search).get('model');
+// Without an address, the page around it sends the model
+if (address || window.parent === window) void modelStore.openEmbedded(address ?? '');
+hearPage(({ giraflow, model, wireframes }) => {
+  if (giraflow === 'show') modelStore.showSent(model, wireframes);
+});
 
-export default mount(Embed, { target: document.getElementById('app')! });
+const app = mount(Embed, { target: document.getElementById('app')! });
+tellPage('ready');
+export default app;
