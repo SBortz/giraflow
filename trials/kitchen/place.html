@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kitchen</title><link rel="icon" href="data:,"></head>
+<body>
+  <div id="place"><canvas id="scene" aria-label="A small burger restaurant, seen from slightly above. Click somebody to follow them, and a screen to open it"></canvas></div>
+  <div id="screens" hidden></div>
+  <header><nav id="who" aria-label="Whom to follow"></nav><nav id="view" aria-label="What to see"></nav></header>
+  <p id="differs" role="alert"></p>
+  <footer><b id="name"></b> <span id="doing"></span> <button id="open">Open the screen</button></footer>
+  <dialog id="front"><button id="close" aria-label="Put the screen back">✕</button></dialog>
+  <script type="module" src="/src/scene/main.ts"></script>
+</body>
+</html>

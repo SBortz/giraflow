@@ -249,7 +249,7 @@ class Guest implements Actor {
       await me.walk([[table.beside[0], LANE], table.beside]); await me.face(table.angle); await me.sit(table.chair, true);
     });
     me.left = null; me.right = device;
-    await Promise.all([move(device, table.stand, [0, 0, 0], 0.7), tween(0.7, k => device.scale.setScalar(0.25 + 0.75 * k))]);
+    await Promise.all([move(device, table.stand, [0, 0, 0], 0.7), tween(0.7, k => device.scale.setScalar(0.25 + 0.2 * k))]);
     me.right = null;
     this.stay();
   }
@@ -272,7 +272,7 @@ class Guest implements Actor {
       orders.delete(order.name);
     }
     place.does('Leaves');
-    me.right = device; await Promise.all([move(device, me.body, [-0.1, 0.1, 0.25]), tween(0.3, k => device.scale.setScalar(1 - 0.75 * k))]); device.removeFromParent();
+    me.right = device; await Promise.all([move(device, me.body, [-0.1, 0.1, 0.25]), tween(0.3, k => device.scale.setScalar(0.45 - 0.2 * k))]); device.removeFromParent();
     const [stack, ...more] = table.serve.children;
     for (const tray of more) stack.attach(tray);
     await inTheLane(async () => {
@@ -296,22 +296,3 @@ export const actorOf = (name: string, example?: Data) => actors.find(({ place })
 export const rest = (except?: Actor) => { for (const one of staff) if (one !== except) one.rest(); };
 /** Everybody does what follows from the things that have happened */
 export const settle = () => Promise.all(staff.map(async one => { await one.resting; await one.settle(); }));
-
-/** After the story: everybody looks at their view and does what is to be done there */
-export function goOn() {
-  for (const one of staff) live(one);
-  guests.forEach(async (guest, i) => { for (;;) { await until(() => !guest.place.person); await wait(1 + i * 6 + Math.random() * 6); await guest.look(); await turn(guest); } });
-}
-async function live(one: Staff) {
-  for (;;) {
-    await one.resting; await one.settle();
-    if (one.todo()) { await one.look(); await turn(one); }
-    else { await one.rest(); await until(() => !!one.todo()); }
-  }
-}
-async function turn(actor: Actor) {
-  const data = actor.todo();
-  if (!data) return;
-  await actor.work(data); await actor.look();
-  await actor.place.press(actor.command, data, () => !actor.todo());
-}

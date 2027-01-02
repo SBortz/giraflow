@@ -21,6 +21,8 @@ export class Director {
   }
   resize(width: number, height: number) { this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.turned = false; }
   cut() { this.turned = false; }
+  /** At once, without the way there */
+  jump() { this.turned = false; this.started = false; }
 
   /** Once for every picture, softly towards where it should be */
   update(place: Place | undefined, dt: number) {

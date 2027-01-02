@@ -7,7 +7,8 @@ What came out when one agent built each slice of [the small kitchen](../../examp
 | `src/slices`, `src/pages` | Built by seven agents, one slice each. Only the path of an import is different |
 | `questions` | What they asked, and what they assumed. Nobody has answered them yet |
 | `src/events.ts`, `src/kitchen.ts`, `src/main.ts`, `test` | What holds the slices together |
-| `src/scene`, `scene.html` | The place, and everybody at work in it |
+| `src/scene`, `place.html` | The place, and everybody at work in it |
+| `src/scene/watch.ts`, `scene.html` | The film: the place above, Giraflow below as its control |
 
 It is a trial, not a template. For example, a burger can be finished without a patty, because the model does not say anything about it.
 

@@ -1,20 +1,19 @@
 /** The timeline of the model, step by step, done by the actors. The model says what comes next, the real application says what has happened */
 import model from '../../kitchen.giraflow.json';
-import { actorOf, goOn, rest, settle, type Actor } from './actors';
+import { actorOf, rest, settle, type Actor } from './actors';
 import { happened, listen, states, type Data } from './app';
-import { until, wait } from './time';
+import { wait } from './time';
 
-type Step = { type: 'chapter' | 'actor' | 'command' | 'event' | 'state'; name: string; note?: string; example?: Data; readsView?: string | string[]; sendsCommand?: string };
-const timeline = model.timeline as Step[], count = timeline.filter(({ type }) => type !== 'chapter').length;
-const kinds = { chapter: 'Chapter', actor: 'Actor', command: 'Command', event: 'Event', state: 'View' };
+type Step = { type: 'chapter' | 'actor' | 'command' | 'event' | 'state'; name: string; example?: Data; readsView?: string | string[]; sendsCommand?: string };
+const timeline = model.timeline as Step[];
 
 export const story = {
-  chapter: model.name, note: model.description, kind: '', name: '', text: '', number: 0, count, over: false,
+  /** Which step it is, counted without the chapters */
+  step: -1, over: false,
   /** Where the application and the model do not say the same */
   differs: [] as string[],
   /** Whose turn it is */
   actor: undefined as Actor | undefined,
-  stopped: false, /** Stops again after this step */ once: false,
 };
 
 /** Values in words: "order A, table 2" */
@@ -43,9 +42,9 @@ export async function tell() {
   const first = actorOf(timeline.find(({ type }) => type === 'actor')!.name, command(0));
   first.look(); rest(first);
   for (const [i, step] of timeline.entries()) {
-    const { type, name, note, example = {} } = step;
-    if (type === 'chapter') { Object.assign(story, { chapter: name, note: note ?? '' }); await wait(1.5); continue; }
-    Object.assign(story, { kind: kinds[type], name, text: type === 'actor' ? '' : words(example), number: story.number + 1 });
+    const { type, name, example = {} } = step;
+    if (type === 'chapter') continue;
+    story.step++;
 
     if (type === 'state') story.actor = reader(name, i) ?? story.actor;
     if (type === 'actor') story.actor = actorOf(name, command(i));
@@ -54,7 +53,7 @@ export async function tell() {
 
     if (type === 'state') {
       view = step; compare();
-      await actor.look(name); await wait(1.5);
+      await actor.look(name); await wait(1);
     }
     if (type === 'actor') { await actor.look(); await wait(0.7); }
     if (type === 'command') {
@@ -66,11 +65,10 @@ export async function tell() {
       const at = happened.findIndex((event, i) => i >= told && event.type === name), data = happened[at]?.data;
       if (at < 0) story.differs.push(`${name} did not happen.`); else told = at + 1;
       if (data && !same(data, example)) story.differs.push(`${name} says ${words(data)}. In the model it is ${words(example)}.`);
-      await wait(1.5); await settle();
+      await wait(0.8); await settle();
     }
-    if (story.once) { story.once = false; story.stopped = true; await until(() => !story.stopped); }
   }
   view = undefined;
-  Object.assign(story, { over: true, actor: undefined, chapter: 'And so it goes on', note: 'The story of the model is over. Now everybody looks at their view and does what is to be done there.' });
-  rest(); goOn();
+  Object.assign(story, { over: true, actor: undefined });
+  rest();
 }

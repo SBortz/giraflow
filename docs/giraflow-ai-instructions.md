@@ -394,13 +394,12 @@ Recommend beginning in the browser also if it shall run elsewhere later. It show
 
 Somebody who would never read a model or code sees here whether the software fits into their day. So recommend it for every application, and begin it as soon as the first slices can be used.
 
-It is like a film of the software in use, and the model is its control. On one page there are three things, and nothing else:
+It is like a film of the software in use, and the model is its control. The timeline of the model is always below. Above it is one of two things, and a small switch changes between them:
 
-1. **The place** where the software is used, in 3D, with the people at work. It takes the most room
-2. **One screen**, large: the real page of whoever is followed, with their name and a few words about what they are doing or waiting for
-3. **The timeline of the model**, as Giraflow shows it, with all chapters and steps
+1. **The place** where the software is used, in 3D, with the people at work and their screens
+2. **All screens** at the same time, next to each other, as large as they fit without scrolling. Each has the name of its actor and a few words about what they are doing or waiting for. Whoever does this step is marked
 
-On a phone, they stand below each other in this order.
+Both run with the timeline, and somebody can change between them at any moment without losing their place. Keep everything else away: no lists, no text about the step, because the timeline has it already.
 
 **The timeline is the control**
 
@@ -416,18 +415,18 @@ On a phone, they stand below each other in this order.
 
 **Follow somebody**
 
-- A row of names above the screen: the story, everybody, and each actor. "The story" follows whoever does the next step, and is what it begins with. An actor is followed all the time, also while they wait. "Everybody" shows the whole place
-- A click on somebody in the place follows them too
+- In the place there is a row of names: the story, everybody, and each actor. "The story" follows whoever does the next step, and is what it begins with. An actor is followed all the time, also while they wait. "Everybody" shows the whole place
+- A click on a person follows them too. One line at the edge says who it is, and what they are doing or waiting for
 
 **The people and their screens**
 
 - Every actor is a person at their place, with head, body, arms and legs, who walks, turns and does things with their hands. What they work on is there as a thing that goes from one to the next: an order, a parcel, a patient’s file
-- **What hangs on a wall or stands on a desk can be read in the place itself:** large, turned to whoever looks, with the real page on it, not a picture of it
-- **A phone or a small tablet is in somebody’s hand or in front of them, as small as it is.** Nobody can read it there. So it is the large screen next to the place that counts, in the shape of the device
+- **Every screen is in the place, with the real page on it**, not a picture of it. What hangs on a wall or stands on a desk is large enough to be read there. A phone stays small, as in somebody’s hand
+- **A click on a screen brings it to the front:** it grows from where it is until everything on it can be read, in the shape of the device. The film goes on behind it, and another click puts it back. The line at the edge has a button for the same, because a phone is hard to hit
 
 **What holds for all of it**
 
-- They use the real application: the real views, the real commands, the real pages. Somebody can press the buttons on the large screen themselves. The place shows what has happened and decides nothing. Without it, the application works just the same
+- They use the real application: the real views, the real commands, the real pages. Somebody can press the buttons themselves, on a screen in front and where all of them are. The place shows what has happened and decides nothing. Without it, the application works just the same
 - three.js is enough, with simple shapes, warm light and soft shadows
 - Look at it yourself, with screenshots at several steps and for every actor, large and on a phone: can the screens be read, does nobody stand inside of a table, is nothing in front of the person who is followed? Then choose a chapter further on, and one further back
 - An example, small enough to read: https://github.com/SBortz/giraflow/tree/main/trials/kitchen, and [what it looks like](https://giraflow.dev/landing/trial-kitchen/scene.html)

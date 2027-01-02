@@ -2,9 +2,9 @@
 
 The model is finished, and everybody agrees with it. Now it shall become software. Giraflow does not do that, and does not want to: your AI builds, and [the instructions](giraflow-ai-instructions.md) tell it how. This page is for you. It says what matters, and what we have learned when we tried it ourselves.
 
-![A small restaurant in 3D. Three guests sit at tables with a device each, a cook, an assembler and a counter person work behind them, and above every place hangs its real screen. Next to it are the same screens once more](images/building-everybody.jpg)
+![A small restaurant in 3D, with a guest at a table, a cook, an assembler and somebody at the counter. Their real screens hang above them. Below it is the timeline of the model, at the same step](images/building-everybody.jpg)
 
-*This kitchen was built by nine agents from [a model with 17 steps](https://giraflow.dev/app). **[Watch it work](https://giraflow.dev/landing/trial-kitchen/scene.html)**, or [read the code](https://github.com/SBortz/giraflow/tree/main/trials/kitchen).*
+*This kitchen was built from [a model with 17 steps](https://giraflow.dev/app), by seven agents for the software and two for the place. The timeline below is Giraflow. **[Watch it work](https://giraflow.dev/landing/trial-kitchen/scene.html)**, or [read the code](https://github.com/SBortz/giraflow/tree/main/trials/kitchen).*
 
 ## What Matters
 
@@ -12,7 +12,7 @@ The model is finished, and everybody agrees with it. Now it shall become softwar
 2. **Settle four things first:** what to build it with, what the place looks like where it is used, what is simulated, and what is still open in the model. Your AI makes a suggestion for each, so a "yes" is enough.
 3. **One slice, one agent.** A [slice](to-code.md#slices) is one command or one view. Each goes to a new agent that sees only its own part of the model. It cannot copy from the others, so it has to follow the model.
 4. **Questions, not guesses.** What the model does not say comes back to you. Answer it in the model, best as a [scenario](scenarios.md), and not only in the chat. Otherwise the next one asks again.
-5. **Watch it at work.** The first version shows the place where the software is used. You follow one person after the other and see their real screens, while the story of your model happens.
+5. **Watch it at work.** The first version shows the place where the software is used. The timeline of your model plays it like a film, and you follow one person after the other and see their real screens.
 6. **One last check, by somebody who has built none of it.** What is missing, what is different, and what is there that nobody has asked for?
 
 ## What We Tried
@@ -53,17 +53,21 @@ It also found two things that nobody had planted: a view had one field more than
 
 ## Watching Shows What Nobody Has Asked
 
-![The cook from behind, in front of a large screen that says: patties to grill, 1. Next to the scene is the same screen once more, with the step of the model above it](images/building-follow.jpg)
+![Somebody assembles a burger. Their screen has come to the front. Below, the timeline of the model shows the same step](images/building-follow.jpg)
 
-The scene plays the timeline of the model: the same steps, the same values, each done by the person who does it in the model. They look at their real screen, and press the real button. You can follow one of them, stop, and go on step by step.
+The place plays the model like a film: the same steps, the same values, each done by the person who does it in the model. They look at their real screen, and press the real button. Giraflow is below it as the control. Click a chapter or a card, and everybody is where they have to be at this step.
+
+You can follow one person, and bring their screen to the front. Or you look at all screens at once, and see how one tap changes the others:
+
+![All four screens next to each other, above the same timeline: the phone of the guest, the grill, the assembly and the counter](images/building-screens.jpg)
 
 Here somebody sees at once what is easily overlooked in a diagram. The guest has ordered, sits there, and waits. **How do they know that their food is coming?** The model does not say anything about it.
 
-Our first scene was pretty, but the screens in it were tiny. So you saw people running around, and not the software. Since then, the instructions say: every screen can be read in the scene, is there once more next to it, and you can follow every role.
+It took three attempts. The first place was pretty, but the screens in it were tiny, so you saw people running around, and not the software. In the second one, everything could be read, but there was too much of it at the same time. Only when the timeline of the model became the control, everything else could go.
 
 ## What We Do Not Know Yet
 
-- **Whether it works as well without us.** We led the trial ourselves, and we have written the instructions. So far, only the last scene comes from an agent that had nothing but their text to go by.
+- **Whether it works as well without us.** We led the trial ourselves, and we have written the instructions. The place comes from agents, but the page around it, with the timeline as the control, is from us.
 - **How it is with a large model.** Seven slices are few.
 - **The way back into the model.** We have collected the questions, but not answered them yet. The kitchen above still lives with the assumptions.
 
