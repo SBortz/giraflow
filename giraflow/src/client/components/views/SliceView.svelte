@@ -1026,7 +1026,7 @@
       width: 3rem;
       height: 3rem;
       border-radius: 50%;
-      background: var(--text-command);
+      background: var(--fill-command);
       color: white;
       border: none;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);

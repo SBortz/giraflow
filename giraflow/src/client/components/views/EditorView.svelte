@@ -187,15 +187,15 @@
   }
 
   .btn-primary {
-    background: var(--text-command);
+    background: var(--fill-command);
     color: white;
-    border-color: var(--text-command);
+    border-color: var(--fill-command);
   }
 
   .btn-primary:hover:not(:disabled) {
     opacity: 0.9;
-    background: var(--text-command);
-    border-color: var(--text-command);
+    background: var(--fill-command);
+    border-color: var(--fill-command);
   }
 
   .unsaved-indicator {

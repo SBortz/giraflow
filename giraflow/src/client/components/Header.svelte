@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isDark } from '../lib/theme';
   import { modelStore } from '../stores/model.svelte';
   import { examples } from '../lib/examples';
   import NewModelDialog from './NewModelDialog.svelte';
@@ -41,7 +42,7 @@
 
 <header class="header">
   <div class="header-left">
-    <img src="/logo.svg" alt="Giraflow" class="logo" />
+    <img src={isDark ? '/logo-dark.svg' : '/logo.svg'} alt="Giraflow" class="logo" />
   </div>
   <div class="header-right">
     {#if modelStore.folder}

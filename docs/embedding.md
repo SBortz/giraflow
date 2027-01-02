@@ -37,6 +37,14 @@ Add a tick to the address, and the timeline opens there:
 https://giraflow.dev/embed?model=https://example.com/shop.giraflow.json#timeline/tick-50
 ```
 
+## On a Dark Page
+
+With `&theme=dark` before the `#`, the timeline is dark:
+
+```
+https://giraflow.dev/embed?model=https://example.com/shop.giraflow.json&theme=dark
+```
+
 ## What Others Can See
 
 Everything that is in the file. It is public as soon as it is on the web, also without the embedding. The page reads it in the browser of your reader and sends nothing anywhere.

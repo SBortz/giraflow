@@ -1,6 +1,7 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { modelStore } from './stores/model.svelte';
+import './lib/theme';
 import './styles/fonts.css';
 import './styles/global.css';
 

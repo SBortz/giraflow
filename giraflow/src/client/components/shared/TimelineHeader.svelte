@@ -101,9 +101,9 @@
   }
 
   .header-controls :global(.ctrl-btn.active) {
-    background: var(--text-command);
+    background: var(--fill-command);
     color: white;
-    border-color: var(--text-command);
+    border-color: var(--fill-command);
   }
 
   /* Grouped toggle styles */
@@ -136,13 +136,13 @@
     gap: 0.3rem;
     width: auto;
     padding: 0 0.7rem 0 0.5rem;
-    background: var(--text-command);
-    border-color: var(--text-command);
+    background: var(--fill-command);
+    border-color: var(--fill-command);
     color: white;
   }
 
   .header-controls :global(.story:hover) {
-    background: var(--text-command);
+    background: var(--fill-command);
     color: white;
     opacity: 0.9;
   }

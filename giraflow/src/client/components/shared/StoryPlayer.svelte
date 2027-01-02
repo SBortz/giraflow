@@ -195,7 +195,7 @@
   .progress span {
     display: block;
     height: 100%;
-    background: var(--text-command);
+    background: var(--fill-command);
     transition: width 0.4s;
   }
 
@@ -296,12 +296,12 @@
 
   .play {
     padding: 0.5rem;
-    background: var(--text-command);
+    background: var(--fill-command);
     color: white;
   }
 
   .play:hover:not(:disabled) {
-    background: var(--text-command);
+    background: var(--fill-command);
     opacity: 0.9;
   }
 </style>

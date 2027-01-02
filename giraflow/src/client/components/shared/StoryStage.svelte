@@ -262,7 +262,7 @@
     overflow: hidden;
     border: 2px solid var(--color);
     border-radius: 0.6rem;
-    background: color-mix(in srgb, var(--color) 16%, white);
+    background: color-mix(in srgb, var(--color) 16%, var(--bg-card));
     box-shadow: 0 1rem 3rem rgba(26, 29, 38, 0.25);
     color: var(--text-primary);
     font-family: var(--font-mono);
@@ -291,6 +291,7 @@
     display: flex;
     padding: 0.45rem 0.9rem;
     background: var(--color);
+    color: var(--text-on-color);
     font-size: 1.05rem;
     font-weight: 600;
     line-height: 23px;
@@ -331,7 +332,7 @@
     overflow: hidden;
     border-radius: 34px;
     background: white;
-    outline: 18px solid #1f2430;
+    outline: 18px solid var(--device);
     box-shadow: 0 2rem 6rem 18px rgba(26, 29, 38, 0.35);
   }
 

@@ -346,9 +346,9 @@
   }
 
   .tick-chip:hover {
-    background: var(--text-command);
+    background: var(--fill-command);
     color: white;
-    border-color: var(--text-command);
+    border-color: var(--fill-command);
   }
 
   @media (max-width: 900px) {

@@ -40,3 +40,19 @@ test('a browser that cannot show it gets a list', async ({ page, open }) => {
   await page.keyboard.press('Escape');
   await expect(panel(page)).toHaveCount(0);
 });
+
+test('the page is dark if the address says so, and does not follow the system', async ({ page, open }) => {
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await open({ [FILE]: text(shop) });
+  await expect(page.locator('.canvas canvas')).toBeVisible();
+  expect(await background()).toBe('rgb(248, 249, 251)');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto(`${new URL(page.url()).origin}/?theme=dark`);
+  await expect(page.locator('.canvas canvas')).toBeVisible();
+  expect(await background()).toBe('rgb(5, 7, 12)');
+  // It stays like that in the other views
+  await page.getByRole('button', { name: 'JSON' }).or(page.getByRole('link', { name: 'JSON' })).first().click();
+  await expect(page.locator('.cm-content')).toBeVisible();
+  expect(await background()).toBe('rgb(5, 7, 12)');
+});

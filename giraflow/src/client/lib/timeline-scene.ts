@@ -48,7 +48,6 @@ const BODY: Record<Device, { screen: number; edge: number; radius: number; foot:
   tablet: { screen: 4.2, edge: 0.16, radius: 0.18, foot: 0 },
   desktop: { screen: 2.2, edge: 0.1, radius: 0.08, foot: 0.75 },
 };
-const DEVICE_COLOR = '#1f2430';
 /** From where the timeline can be seen with a tap. The first is where it begins */
 const ANGLES = [
   new THREE.Vector3(-0.24, 0.34, 1).normalize(),
@@ -133,7 +132,7 @@ export class TimelineScene {
   private highlighted: { id: string | null; path: Path } = { id: null, path: { before: new Set(), after: new Set() } };
   /** Of all fingers that are on the screen */
   private readonly fingers = new Set<number>();
-  private colors: Record<Type | 'text' | 'muted' | 'background' | 'again', string>;
+  private colors: Record<Type | 'card' | 'name' | 'device' | 'text' | 'muted' | 'background' | 'again', string>;
   private lineColors: Record<Type, string>;
   /** The same as in the details beside the timeline */
   private kindColors: Record<Kind, string>;
@@ -223,6 +222,9 @@ export class TimelineScene {
       state: color('--color-state'),
       command: color('--color-command'),
       actor: color('--color-actor'),
+      card: color('--bg-card'),
+      name: color('--text-on-color'),
+      device: color('--device'),
       text: color('--text-primary'),
       muted: color('--text-secondary'),
       background: color('--bg-primary'),
@@ -449,7 +451,7 @@ export class TimelineScene {
     const width = (screen * pixels.width) / pixels.height;
     const depth = 0.1;
     const body = new THREE.Group();
-    const material = new THREE.MeshBasicMaterial({ color: DEVICE_COLOR, transparent: true });
+    const material = new THREE.MeshBasicMaterial({ color: this.colors.device, transparent: true });
     const side = new THREE.MeshBasicMaterial({ color: '#4a5163', transparent: true });
     const add = (geometry: THREE.BufferGeometry, materials: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) => {
       const mesh = new THREE.Mesh(geometry, materials);
@@ -901,7 +903,7 @@ export class TimelineScene {
       const color = this.colors[element.type];
       const head = headOf(content.name);
       // The name on the colour that says what it is, and below it a light one on which everything can be read
-      context.fillStyle = 'white';
+      context.fillStyle = this.colors.card;
       context.fillRect(0, 0, width, height);
       context.globalAlpha = 0.16;
       context.fillStyle = color;
@@ -912,7 +914,7 @@ export class TimelineScene {
       context.strokeStyle = color;
       context.strokeRect(0, 0, width, height);
 
-      context.fillStyle = element.type === 'actor' ? 'white' : this.colors.text;
+      context.fillStyle = element.type === 'actor' ? 'white' : this.colors.name;
       context.font = `600 ${TEXT.name}px ${FONT}`;
       const symbol = `${SYMBOLS[element.type]} `;
       context.fillText(symbol, pad, 32);

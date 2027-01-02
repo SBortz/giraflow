@@ -30,6 +30,13 @@
   --text-error: #b3213f;
   --text-warning: #8a5a00;
   --text-link: #2f57c4;
+  /* On --color-event, --color-state and --color-command */
+  --text-on-color: #1a1d26;
+  /* Under white text */
+  --fill-command: #2f57c4;
+  --fill-chapter: #174ea6;
+  /* What is around the screens */
+  --device: #1f2430;
 
   --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
 
@@ -37,6 +44,37 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   --page-header-height: 108px;
+}
+
+/* ?theme=dark (see theme.ts). The colours that say what something is stay the same, only what is around them changes */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-primary: #05070c;
+  --bg-secondary: #171d2a;
+  --bg-card: #0f141f;
+  --text-primary: #e8ecf4;
+  --text-secondary: #94a3b8;
+  --border: #2a3344;
+
+  --bg-chapter: #14264a;
+  --text-chapter: #a9c7ff;
+
+  /* Bright enough to be read on the dark cards (at least 4.5 to 1) */
+  --text-event: #ff9e64;
+  --text-state: #9ece6a;
+  --text-command: #8fb2ff;
+  --text-success: #9ece6a;
+  --text-error: #ff8fa3;
+  --text-warning: #e6bd7c;
+  --text-link: #8fb2ff;
+  --color-look-again: #ff5c7c;
+
+  --fill-command: #3a66dd;
+  --fill-chapter: #2f74ec;
+  --device: #3b4457;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 @media (max-width: 900px) {

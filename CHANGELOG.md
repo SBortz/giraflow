@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **A dark page.** With `?theme=dark` in the address, for example on a stage or in a recording. All views are dark then, also the timeline in space and a model in your own page. Blue, orange and green stay what they are. Without it, everything looks as before, whatever the system prefers.
+
 ## [0.13.0] - 2027-01-01
 
 ### Added

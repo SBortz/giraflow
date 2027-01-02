@@ -273,7 +273,7 @@
     flex-shrink: 0;
     width: 2.5rem;
     height: 2.5rem;
-    background: var(--text-command);
+    background: var(--fill-command);
     color: white;
     border-radius: 50%;
     display: flex;
@@ -322,7 +322,7 @@
 
   .download-button {
     display: inline-block;
-    background: var(--text-command);
+    background: var(--fill-command);
     color: white;
     padding: 0.5rem 1rem;
     border-radius: 0.375rem;

@@ -79,7 +79,7 @@
   }
 
   button:hover {
-    background: var(--text-chapter);
+    background: var(--fill-chapter);
     color: white;
   }
 

@@ -3,11 +3,13 @@
   import { EditorState } from '@codemirror/state';
   import { EditorView, keymap, lineNumbers, highlightActiveLineGutter, highlightSpecialChars, drawSelection, highlightActiveLine } from '@codemirror/view';
   import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
-  import { syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter, foldKeymap } from '@codemirror/language';
+  import { HighlightStyle, syntaxHighlighting, defaultHighlightStyle, bracketMatching, foldGutter, foldKeymap } from '@codemirror/language';
   import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
   import { search, searchKeymap } from '@codemirror/search';
   import { html } from '@codemirror/lang-html';
   import { json, jsonParseLinter } from '@codemirror/lang-json';
+  import { tags } from '@lezer/highlight';
+  import { isDark } from '../../lib/theme';
   import { nodeAt } from '../../lib/json-position';
   import type { Finding } from '../../lib/validation';
 
@@ -28,6 +30,14 @@
   // Track if we're currently updating from external
   let isUpdatingFromExternal = false;
 
+  /** As on the cards. The colours that CodeMirror brings are too dark for a dark page */
+  const darkStyle = HighlightStyle.define([
+    { tag: [tags.string, tags.attributeValue], color: 'var(--text-warning)' },
+    { tag: [tags.number, tags.tagName], color: 'var(--text-command)' },
+    { tag: [tags.bool, tags.attributeName], color: 'var(--text-state)' },
+    { tag: [tags.null, tags.comment, tags.meta, tags.angleBracket], color: 'var(--text-secondary)' },
+  ]);
+
   function createEditor() {
     const extensions = [
       lineNumbers(),
@@ -37,7 +47,7 @@
       foldGutter(),
       drawSelection(),
       EditorState.allowMultipleSelections.of(true),
-      syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+      syntaxHighlighting(isDark ? darkStyle : defaultHighlightStyle, { fallback: true }),
       bracketMatching(),
       highlightActiveLine(),
       keymap.of([
@@ -96,7 +106,7 @@
         '.cm-cursor': {
           borderLeftColor: 'var(--text-primary)',
         },
-      }),
+      }, { dark: isDark }),
     ];
 
     const state = EditorState.create({

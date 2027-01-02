@@ -498,7 +498,7 @@
       transform: translateX(-50%);
       border: none;
       border-radius: 2rem;
-      background: var(--text-command);
+      background: var(--fill-command);
       box-shadow: 0 0.4rem 1.4rem rgba(26, 29, 38, 0.3);
       color: white;
       font: 600 1.1rem var(--font-sans);
@@ -517,7 +517,7 @@
     padding: 0.25rem 0.6rem;
     border-radius: 0.375rem;
     background: var(--text-primary);
-    color: white;
+    color: var(--bg-primary);
     font-size: 0.75rem;
     white-space: nowrap;
     pointer-events: none;
