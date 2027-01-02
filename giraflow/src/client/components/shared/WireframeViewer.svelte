@@ -285,7 +285,7 @@
   }
 
   .toggle-switch input:checked + .toggle-slider {
-    background: var(--text-command);
+    background: var(--fill-command);
   }
 
   .toggle-switch input:checked + .toggle-slider::after {
@@ -380,7 +380,7 @@
     font-weight: 500;
     border: 1px solid var(--border, #ccc);
     border-radius: 4px;
-    background: var(--text-command);
+    background: var(--fill-command);
     color: white;
     cursor: pointer;
     transition: opacity 0.2s;

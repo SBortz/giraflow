@@ -4,6 +4,7 @@
   import { closeWithBack } from '../../lib/back.svelte';
   import type { StoryStep } from '../../lib/story';
   import { NAME } from '../../lib/card-text';
+  import { theme } from '../../lib/theme.svelte';
   import type { Screen, TimelineScene } from '../../lib/timeline-scene';
   import { DEVICES, type Device, deviceOf, isImage, latest, loadWireframe, momentOf, pageAt, SANDBOX } from '../../lib/wireframes';
   import { elementKey, modelStore, wireframeReloadSignal } from '../../stores/model.svelte';
@@ -89,6 +90,7 @@
   let wasWholeWay = false;
   $effect(() => {
     if (!scene) return;
+    void theme.isDark;
     const arriving = untrack(() => viewModel.items.filter(i => fresh.get(i.id) === 'new').map(i => i.id));
     untrack(() => scene!.underline(underlined));
     scene.show(viewModel, shownConnections, arriving);
@@ -129,6 +131,7 @@
   $effect(() => {
     // Also after the model was shown again, because then the marks are gone
     void viewModel;
+    void theme.isDark;
     scene?.mark(fresh);
   });
 
@@ -153,6 +156,8 @@
   // What the actors see, also if it is not saved yet
   $effect(() => {
     if (!scene) return;
+    // They go away when the cards are painted again
+    void theme.isDark;
     const version = wireframeReloadSignal.value;
     const drafts = modelStore.wireframeDrafts;
     const edited = modelStore.editedWireframes;
@@ -498,7 +503,7 @@
       transform: translateX(-50%);
       border: none;
       border-radius: 2rem;
-      background: var(--text-command);
+      background: var(--fill-command);
       box-shadow: 0 0.4rem 1.4rem rgba(26, 29, 38, 0.3);
       color: white;
       font: 600 1.1rem var(--font-sans);
@@ -517,7 +522,7 @@
     padding: 0.25rem 0.6rem;
     border-radius: 0.375rem;
     background: var(--text-primary);
-    color: white;
+    color: var(--bg-primary);
     font-size: 0.75rem;
     white-space: nowrap;
     pointer-events: none;

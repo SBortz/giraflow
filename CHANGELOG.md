@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.14.0] - 2027-01-02
+
+### Added
+
+- **Day and night.** The small moon at the top right makes the whole page dark, also the timeline in space and the story, and the sun makes it light again. Blue, orange and green stay what they are. Giraflow remembers it in your browser. It begins light, whatever the system prefers.
+- **`?theme=dark` in the address** does the same, for a recording, a stage, or a model in your own dark page. See [On a dark page](docs/embedding.md#on-a-dark-page).
+
 ## [0.13.0] - 2027-01-01
 
 ### Added

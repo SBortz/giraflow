@@ -104,8 +104,8 @@
   }
 
   .buttons .primary {
-    border-color: var(--text-command);
-    background: var(--text-command);
+    border-color: var(--fill-command);
+    background: var(--fill-command);
     color: white;
   }
 
