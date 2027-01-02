@@ -72,6 +72,12 @@ export function getBundledExamplesPath(): string | null {
   return null;
 }
 
+/** The starter kit for applications, in the package or in the repository */
+export function getStarterPath(): string | null {
+  const here = dirname(fileURLToPath(import.meta.url));
+  return [join(here, '..', 'starter'), join(here, '..', '..', '..', '..', 'starter')].find(existsSync) ?? null;
+}
+
 /**
  * Prints what does not fit the schema, and hints about the rest
  *

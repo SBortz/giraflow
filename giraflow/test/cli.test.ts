@@ -80,4 +80,15 @@ describe('giraflow', { timeout: 30_000 }, () => {
     expect(giraflow(cwd, 'copy-example', 'shopping', '--force').status).toBe(0);
     expect(fs.readFileSync(path.join(cwd, name), 'utf-8')).toContain('timeline');
   });
+
+  it('begins an application with the model of somebody, and not with the one of the kit', () => {
+    const cwd = folderWith({ 'order.giraflow.json': text(order), 'order.giraflow/wireframes/a.html': 'Mine' });
+    expect(giraflow(cwd, 'copy-starter', 'order.giraflow.json').status).toBe(0);
+    const read = (file: string) => fs.readFileSync(path.join(cwd, 'app', file), 'utf-8');
+    expect(JSON.parse(read('model.giraflow.json'))).toEqual(order);
+    expect(fs.readdirSync(path.join(cwd, 'app/model.giraflow/wireframes'))).toEqual(['a.html']);
+    expect(read('src/application.ts')).toContain('commands: Commands = {}');
+    expect(giraflow(cwd, 'copy-starter', 'order.giraflow.json').stderr).toMatch(/app is not empty/);
+    expect(giraflow(cwd, 'copy-starter', 'nothing.giraflow.json', 'other').stderr).toMatch(/There is no nothing/);
+  });
 });

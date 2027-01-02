@@ -1,1 +1,8 @@
-{"name":"kitchen","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","test":"vitest run","check":"tsc --noEmit"},"dependencies":{"boundlessdb":"^0.16.0","three":"^0.188.0"},"devDependencies":{"@types/node":"^26.6.12","@types/three":"^0.188.0","sql.js":"^1.17.0","typescript":"^5.9.3","vite":"^8.4.6","vitest":"^5.1.2"}}
+{
+  "name": "my-application",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build --base ./", "test": "vitest run", "check": "tsc --noEmit" },
+  "dependencies": { "boundlessdb": "^0.16.0", "three": "^0.188.0" },
+  "devDependencies": { "@types/node": "^26.6.12", "@types/three": "^0.188.0", "typescript": "^5.9.3", "vite": "^8.4.6", "vitest": "^5.1.2" }
+}

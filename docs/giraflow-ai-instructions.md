@@ -339,7 +339,7 @@ Giraflow can go through the timeline step by step, and shows each step large wit
 Settle these four things with the user, all in one message. Say for each what you would do, so that a "yes" is enough:
 
 1. **What to build it with.** If there is a project already, use what it uses. Otherwise everything runs simulated in the browser first: TypeScript and [BoundlessDB](https://boundlessdb.dev) in its browser mode, an event store without streams that fits the model one to one. No server, no account, nothing to set up.
-2. **The place where it is used.** A kitchen, a surgery, an office: who stands where, and what goes from hand to hand? You need it for the first version (see below).
+2. **The place where it is used.** A kitchen, a surgery, an office: who stands where, and what goes from hand to hand? You need it for the film of the software (see below).
 3. **What is simulated.** Other systems, devices and the time, each with a button or a clock.
 4. **What is still open in the model.** Look at **Still open** in `feedback.md`. A command without a scenario is one of which nobody has said when the answer is no.
 
@@ -354,8 +354,8 @@ Recommend beginning in the browser also if it shall run elsewhere later. It show
 ### Slice by Slice
 
 - Build one complete slice at a time, and finish it before you begin the next
-- Begin with what all of them share: the events as types, the test that reads the model (see "The Pattern"), and a page that says in a few lines how a command, a view and a page look in this project and how they are tested
-- **If you can start other agents, give each slice to a new one**, one after the other, in a folder of its own. In there is only what it needs: its entry from slices.json, the types of the events, the wireframes of the actors who use it, for a command also the view that its actor reads, with its example, the page about this project, and a test that plays only the scenarios of this slice. The code of other slices is not there, so that it builds what the model says and not what somebody else has built. You put the slices together
+- Begin with the starter kit (see "The First Version"), and with what all slices share: the events as types, and their keys. The test that reads the model is there already, and so is a page that says how a command, a view and a page look
+- **If you can start other agents, give each slice to a new one**, one after the other, in a folder of its own. In there is only what it needs: its entry from slices.json, the types of the events, the wireframes of the actors who use it, for a command also the view that its actor reads, with its example, the README of the starter kit, and a test that plays only the scenarios of this slice. The code of other slices is not there, so that it builds what the model says and not what somebody else has built. You put the slices together
 - The page of an actor belongs to the slice of the command that they send. Who only looks has a page in the slice of the view
 - **Whoever builds a slice invents nothing.** If something is missing or does not add up, they write it down as a question, with what they have assumed. Ask the user all of them together, because several slices often have the same one. The answer goes into the model first, best as a scenario, and then into the code
 - A slice is done when its scenarios pass with the real code. Do not write into the model how far you are: it says what the system does, not who is working on it. Keep that wherever you keep your tasks
@@ -376,7 +376,7 @@ Recommend beginning in the browser also if it shall run elsewhere later. It show
 - **View:** `init` and `evolve` over the events in `sourcedFrom`. It gives exactly the fields of the model. If it has to remember more to work them out, that does not come out.
 - **Keys (BoundlessDB):** for each event type, which fields connect it with others: `{ eventTypes: { ItemAdded: { keys: [{ name: 'cart', path: 'data.cartId' }] } } }`. Types without a key get `keys: []`. An example is at https://boundlessdb.dev/docs/keys
 - **Actor:** a person gets a page made from the wireframe. A system gets a loop that reads its view, a list of things to do, and sends a command for each of them. What fails stays on the list.
-- **Tests:** one test reads the model file and plays the timeline and all scenarios through with the real code. Write it first. Then nobody can change only the model or only the code.
+- **Tests:** one test reads the model file and plays the timeline and all scenarios through with the real code. In the starter kit it is there already, and lists what is not built yet. Then nobody can change only the model or only the code.
 - **Look up the patterns before you begin**, if you can read web pages: https://giraflow.dev/docs/stacks says how each kind of element becomes code, https://boundlessdb.dev/docs/stacks how to open the store in each place, and https://boundlessdb.dev/docs/decisions how a command decides
 - **A whole application to read**, with its model and one file for each slice: https://github.com/SBortz/understanding-eventsourcing-dotnet/tree/main/04-boundless-typescript
 
@@ -392,44 +392,32 @@ Recommend beginning in the browser also if it shall run elsewhere later. It show
 
 ### The First Version: Watch the Software at Work
 
-Somebody who would never read a model or code sees here whether the software fits into their day. So recommend it for every application, and begin it as soon as the first slices can be used.
+Somebody who would never read a model or code sees here whether the software fits into their day. So recommend it for every application, and **begin with it, before the first slice**. There is a starter kit, and it runs with every model at once:
 
-It is like a film of the software in use, and the model is its control. The timeline of the model is always below. Above it is one of two things, and a small switch changes between them:
+```bash
+npx giraflow copy-starter [model].giraflow.json app
+cd app && npm install && npm run dev
+```
 
-1. **The place** where the software is used, in 3D, with the people at work and their screens
-2. **All screens** at the same time, next to each other, as large as they fit without scrolling. Each has the name of its actor and a few words about what they are doing or waiting for. Whoever does this step is marked
+It is like a film of the software in use, and the model is its control. The timeline of the model is always below. Above it is either the place where the software is used, in 3D, with the people at work and their screens, or all screens at once. Whoever watches can go to any step, follow every actor, and bring every screen to the front. What is not built yet is played from the model, with its wireframes and example values. Slice by slice it becomes the real application, and it says how many are built. So open it for the user at the beginning, and let them watch it grow.
 
-Both run with the timeline, and somebody can change between them at any moment without losing their place. Keep everything else away: no lists, no text about the step, because the timeline has it already.
+**Read `README.md` in the starter kit before you begin.** It says where everything goes, and how a command, a view, a page and the place are written. In short:
 
-**The timeline is the control**
+- `src/kit/`, `index.html`, `place.html` and `test/` stay as they are. So every application looks and works the same way, and you only write what is yours
+- From now on, the model in there is the one that counts. Open it with Giraflow, and change it there
+- For each slice: its file in `src/slices/`, its page in `src/pages/` if it has one, and its name in `src/application.ts`. Then look at the film. Something red at the top means that the application and the model do not say the same
 
-- Put Giraflow itself into the page: `<iframe src="https://www.giraflow.dev/embed?steered&theme=dark">`. It has the buttons for pause and for the next step, all chapters, and a card for each step. Do not build your own. How the two talk to each other: https://giraflow.dev/docs/embedding#your-page-tells-the-story. Send the model with `show`, then it stays in the browser
-- **The place and the timeline are always at the same step.** When the next step begins in the place, tell the timeline. When somebody chooses a step or a chapter there, the place goes to it at once, forwards and backwards
-- To go forwards, let the time of the place run without drawing. To go back, begin a new one unseen, let it run to the step, and then exchange the two. So everything is always where it has to be
+**The place is yours, and it makes the difference.** Without `src/place.ts`, everybody has a desk in a plain room. Make the real place out of it, in this order:
 
-**It runs like a film**
+1. Ask, or say what you assume: what kind of place is it, who works where, and what goes from hand to hand? An order, a parcel, a patient’s file, a bicycle
+2. The room and its furniture, in the colours of such a place. A few large, clear things are better than many small ones. Somebody has to recognise at first sight where they are
+3. For every actor: what they look like, where they stand, and what they do with their hands before they press the button (`work`)
+4. For every event that one can see: what appears, or goes on to the next one (`happens`). What somebody works on has to be there as a thing, from the first step to the last
+5. In plain words what everybody does and waits for. "Waits for the parts", not "Waits for WorkshopBoard"
 
-- It plays the timeline of the model, read from the file: the same steps in the same order, with the same values. Each step is done by the actor who does it in the model: they look at their view, press the button, and then it has happened
-- It goes on without stops. While one does the next step, the others finish what they are doing, wait, or go back to their place
-- If a view shows something else than its example in the model, it says so at once
+Then look at it yourself, with screenshots at several steps, for every actor, large and as on a phone, until all points under "When Is It Good?" in the README are right. Once from the beginning to the end without touching anything, and then with jumps forwards and backwards.
 
-**Follow somebody**
-
-- In the place there is a row of names: the story, everybody, and each actor. "The story" follows whoever does the next step, and is what it begins with. An actor is followed all the time, also while they wait. "Everybody" shows the whole place
-- A click on a person follows them too. One line at the edge says who it is, and what they are doing or waiting for
-
-**The people and their screens**
-
-- Every actor is a person at their place, with head, body, arms and legs, who walks, turns and does things with their hands. What they work on is there as a thing that goes from one to the next: an order, a parcel, a patient’s file
-- **Every screen is in the place, with the real page on it**, not a picture of it. What hangs on a wall or stands on a desk is large enough to be read there. A phone stays small, as in somebody’s hand
-- **A click on a screen brings it to the front:** it grows from where it is until everything on it can be read, in the shape of the device. The film goes on behind it, and another click puts it back. The line at the edge has a button for the same, because a phone is hard to hit
-
-**What holds for all of it**
-
-- They use the real application: the real views, the real commands, the real pages. Somebody can press the buttons themselves, on a screen in front and where all of them are. The place shows what has happened and decides nothing. Without it, the application works just the same
-- three.js is enough, with simple shapes, warm light and soft shadows
-- Look at it yourself, with screenshots at several steps and for every actor, large and on a phone: can the screens be read, does nobody stand inside of a table, is nothing in front of the person who is followed? Then choose a chapter further on, and one further back
-- An example, small enough to read: https://github.com/SBortz/giraflow/tree/main/trials/kitchen, and [what it looks like](https://giraflow.dev/landing/trial-kitchen/scene.html)
+If the application is built with something else than TypeScript, or already exists, the kit is still worth it: as a film of the model, with the place, and the wireframes instead of the real pages.
 
 ### The Last Check
 

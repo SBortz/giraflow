@@ -12,6 +12,7 @@ import { createCommand } from './cli/commands/create.js';
 import { copySchemaCommand } from './cli/commands/copy-schema.js';
 import { copyAiInstructionsCommand } from './cli/commands/copy-ai-instructions.js';
 import { copyExampleCommand } from './cli/commands/copy-example.js';
+import { copyStarterCommand } from './cli/commands/copy-starter.js';
 import { generateSlicesCommand } from './cli/commands/generate-slices.js';
 import { colors } from './cli/colors.js';
 import { checkModel } from '../shared/check-model.js';
@@ -58,6 +59,7 @@ program.addCommand(createCommand());
 program.addCommand(copySchemaCommand());
 program.addCommand(copyAiInstructionsCommand());
 program.addCommand(copyExampleCommand());
+program.addCommand(copyStarterCommand());
 program.addCommand(generateSlicesCommand());
 
 program.addHelpText('after', `
@@ -66,6 +68,7 @@ ${colors.dim('Examples:')}
   ${colors.white('giraflow')} ${colors.cyan('view model.giraflow.json -v table')}   ${colors.dim('# Show table view')}
   ${colors.white('giraflow')} ${colors.cyan('create')}                        ${colors.dim('# Interactive model wizard')}
   ${colors.white('giraflow')} ${colors.cyan('copy-example')}                  ${colors.dim('# Copy an example project')}
+  ${colors.white('giraflow')} ${colors.cyan('copy-starter model.giraflow.json')} ${colors.dim('# Begin an application from a model')}
 
 ${colors.dim('Symbol Legend:')}
   ${colors.event('● Event')}   ${colors.state('◆ State View')}   ${colors.command('▶ Command')}   ${colors.actor('○ Actor')}

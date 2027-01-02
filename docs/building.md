@@ -4,7 +4,7 @@ The model is finished, and everybody agrees with it. Now it shall become softwar
 
 ![A small restaurant in 3D, with a guest at a table, a cook, an assembler and somebody at the counter. Their real screens hang above them. Below it is the timeline of the model, at the same step](images/building-everybody.jpg)
 
-*This kitchen was built from [a model with 17 steps](https://giraflow.dev/app), by seven agents for the software and two for the place. The timeline below is Giraflow. **[Watch it work](https://giraflow.dev/landing/trial-kitchen/scene.html)**, or [read the code](https://github.com/SBortz/giraflow/tree/main/trials/kitchen).*
+*This kitchen was built from [a model with 17 steps](https://giraflow.dev/app), by seven agents for the software and two for the place. The timeline below is Giraflow. **[Watch it work](https://giraflow.dev/landing/trial-kitchen/index.html)**, or [read the code](https://github.com/SBortz/giraflow/tree/main/trials/kitchen).*
 
 ## What Matters
 
@@ -14,6 +14,19 @@ The model is finished, and everybody agrees with it. Now it shall become softwar
 4. **Questions, not guesses.** What the model does not say comes back to you. Answer it in the model, best as a [scenario](scenarios.md), and not only in the chat. Otherwise the next one asks again.
 5. **Watch it at work.** The first version shows the place where the software is used. The timeline of your model plays it like a film, and you follow one person after the other and see their real screens.
 6. **One last check, by somebody who has built none of it.** What is missing, what is different, and what is there that nobody has asked for?
+
+## Begin With the Starter Kit
+
+You do not have to wait for the first slice to see something. With one command, every model becomes a film of the software in use:
+
+```bash
+npx giraflow copy-starter shop.giraflow.json app
+cd app && npm install && npm run dev
+```
+
+At first, it plays the wireframes with the example values, in a plain room. Then your AI builds one slice after the other, and the screens become real in front of your eyes. At the top it says how many are finished. Ask your AI to open it for you right at the beginning.
+
+The kit keeps what is the same everywhere: the timeline as the control, the people, the camera, the screens that come to the front. What your AI makes is the software itself, and the place where it is used.
 
 ## What We Tried
 
@@ -67,7 +80,7 @@ It took three attempts. The first place was pretty, but the screens in it were t
 
 ## What We Do Not Know Yet
 
-- **Whether it works as well without us.** We led the trial ourselves, and we have written the instructions. The place comes from agents, but the page around it, with the timeline as the control, is from us.
+- **Whether it works as well without us.** We led the trial ourselves, and we have written the instructions. The place comes from agents, but the page around it, with the timeline as the control, is from us. It is now [the starter kit](https://github.com/SBortz/giraflow/tree/main/starter).
 - **How it is with a large model.** Seven slices are few.
 - **The way back into the model.** We have collected the questions, but not answered them yet. The kitchen above still lives with the assumptions.
 

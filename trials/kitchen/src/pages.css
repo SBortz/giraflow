@@ -1,0 +1,4 @@
+/* For all pages. They are as wide as the devices of the wireframes: 390, 768 or 1280 pixels */
+.number { font-size: 4em; font-weight: 700; line-height: 1; }
+form button { display: block; width: 100%; }
+label input { margin-left: .3em; }

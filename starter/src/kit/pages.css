@@ -1,0 +1,9 @@
+/* What every page begins with. Your own styles in ../pages.css come after it */
+* { box-sizing: border-box; margin: 0; }
+.page { position: relative; display: flow-root; min-height: 100%; padding: 1.1em 1.2em; overflow: hidden; background: #f8f9fc; color: #16203a; font: 400 var(--size)/1.4 system-ui, sans-serif; }
+h1, h2 { font-size: 1.45em; line-height: 1.2; } h3 { font-size: 1.15em; } small { color: #5a677f; font-size: .8em; } ul { padding: 0; list-style: none; }
+.page > * + *, form > * + *, article > * + *, section > * + *, li + li { margin-top: .6em; } article, .card { padding: .8em; border: 1px solid #d5dbe7; border-radius: .6em; background: #fff; }
+input, textarea, select { max-width: 100%; padding: .45em .6em; border: 1px solid #aeb8ca; border-radius: .4em; background: #fff; color: inherit; font: inherit; } input[type=number] { width: 5em; } input[type=checkbox], input[type=radio] { width: 1.1em; height: 1.1em; vertical-align: middle; }
+button { padding: .55em 1em; border: 0; border-radius: .5em; background: #2f57c4; color: #fff; font: inherit; font-weight: 600; cursor: pointer; } button.pressed { background: #16307c; transform: scale(.95); }
+.says { position: absolute; inset: auto 0 0; padding: .5em 1.2em; background: #b3213f; color: #fff; font: 600 var(--size)/1.4 system-ui, sans-serif; } .says:empty { display: none; }
+.not-built { position: absolute; right: 0; top: 0; padding: .15em .7em; border-radius: 0 0 0 .5em; background: #e4e8f0; color: #5a677f; font: 600 calc(var(--size) * .62)/1.5 system-ui, sans-serif; }
